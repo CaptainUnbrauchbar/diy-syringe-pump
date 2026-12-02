@@ -1,0 +1,42 @@
+; Step pulses for the TMC2209 from a PIO state machine (2026-10-29: the step interrupt starved the main
+; loop above 6 mm/s). Assemble with the pioasm of the Arduino-Pico core:
+;   pioasm -o c-sdk stepgen.pio stepgen.pio.h
+; hw/StepGen.cpp loads both programs (see there for the clocks and the CPU side). No IRQ flags are used
+; (the first version with "irq nowait 0 rel" and a shared PIO interrupt restarted the board at the first
+; motion, 2026-10-29); the CPU polls the FIFO level and the program counter from a timer.
+
+; Step generator, 10 MHz (0.1 us per tick). One segment = two TX FIFO words: n - 1 (steps) and the delay
+; count y. Each step: the delay (y + 1 ticks), the limit switch of the travel direction (JMP_PIN, high =
+; pressed: the NC switch or a broken wire) - pressed: no step, stop at "halt" -, then STEP high for
+; 8 ticks. One step takes y + 13 ticks, a segment 3 ticks more (the pulls). With an empty FIFO the machine
+; waits at the first pull.
+.program stepgen
+.wrap_target
+    pull block
+    out x, 32           ; n - 1
+    pull block          ; y stays in the OSR for the whole segment
+step:
+    mov y, osr
+delay:
+    jmp y-- delay
+    jmp pin halt        ; the limit switch in the travel direction is pressed
+    set pins, 1 [7]     ; STEP high 0.8 us (TMC2209: 100 ns minimum)
+    set pins, 0
+    jmp x-- step
+.wrap
+halt:
+    jmp halt            ; the CPU sees the program counter here: stopped at the switch
+
+; Step counter, system clock. Counts the rising edges of STEP (JMP_PIN = STEP) in X, downwards. The CPU
+; reads X with forced instructions (mov isr, x; push) - the loop never stalls, so they run at once.
+; Pulses = 0 - X.
+.program stepcount
+.wrap_target
+low:
+    jmp pin rise
+    jmp low
+rise:
+    jmp x-- high        ; X counts down, both ways continue at high
+high:
+    jmp pin high        ; until STEP is low again
+.wrap
