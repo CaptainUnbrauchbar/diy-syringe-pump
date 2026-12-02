@@ -1,0 +1,229 @@
+% DIY-Perfusor portfolio
+% Build: tectonic main.tex   (or Overleaf with pdfLaTeX or XeLaTeX)
+% Images: images/ (rebuild with tools/make_images.py)
+% All texts are in the CONTENT part below the line "\begin{document}".
+\documentclass[10pt,a4paper]{article}
+
+% ---------------------------------------------------------------- engine and font
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{tgheros}
+\else
+  \usepackage{fontspec}
+  \setmainfont{texgyreheros}[
+    Extension = .otf,
+    UprightFont = *-regular, BoldFont = *-bold,
+    ItalicFont = *-italic, BoldItalicFont = *-bolditalic]
+  \setsansfont{texgyreheros}[
+    Extension = .otf,
+    UprightFont = *-regular, BoldFont = *-bold,
+    ItalicFont = *-italic, BoldItalicFont = *-bolditalic]
+\fi
+\renewcommand{\familydefault}{\sfdefault}
+
+% ---------------------------------------------------------------- packages
+\usepackage[a4paper, margin=15mm, bottom=18mm, footskip=8mm]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{images/}}
+
+% ---------------------------------------------------------------- settings (edit here)
+\newcommand{\authorname}{Florian Frankreiter}
+\newcommand{\projectperiod}{May -- October 2026}
+\def\repolink{} % e.g. \def\repolink{https://github.com/<user>/diy-syringe-pump} (empty = not shown)
+
+% ---------------------------------------------------------------- colours
+\definecolor{accent}{HTML}{1F5FBF}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{5F6368}
+\definecolor{tile}{HTML}{EEF3FB}
+\definecolor{rule}{HTML}{D5DCE6}
+\color{ink}
+
+% ---------------------------------------------------------------- layout helpers
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\linespread{1.08}
+\setlength{\fboxsep}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{muted}DIY-Perfusor \textperiodcentered{} \authorname}
+\fancyfoot[R]{\footnotesize\color{muted}\thepage\,/\,\pageref*{LastPage}}
+
+% bullets: small accent square
+\setlist[itemize]{label={\color{accent}\rule[0.25ex]{0.9ex}{0.9ex}},
+  leftmargin=1.3em, itemsep=2pt, topsep=2pt, parsep=0pt}
+
+% section heading with a thin rule
+\newcommand{\portsection}[1]{%
+  \par\vspace{6pt}%
+  {\color{accent}\large\bfseries #1}\par\vspace{-4pt}%
+  {\color{rule}\rule{\linewidth}{0.6pt}}\par\vspace{-2pt}}
+
+% lead sentence of a section
+\newcommand{\lead}[1]{{\small\color{muted}#1}\par}
+
+% image with caption: \photo{width}{file}{caption}
+\newcommand{\photo}[3]{%
+  \begin{minipage}[t]{#1}%
+    \includegraphics[width=\linewidth]{#2}\par\vspace{2pt}%
+    {\footnotesize\color{muted}#3}%
+  \end{minipage}}
+
+% key figure tile: \keyfig{number}{text}
+\newcommand{\keyfig}[2]{%
+  \colorbox{tile}{\begin{minipage}[t][16mm][t]{0.2335\linewidth}%
+    \vspace{2.2mm}\hspace*{3mm}{\color{accent}\fontsize{17}{19}\selectfont\bfseries #1}\par
+    \vspace{0.4mm}\leftskip=3mm\rightskip=2mm plus 1fil\relax{\footnotesize #2\par}
+  \end{minipage}}}
+
+% ================================================================ CONTENT
+\begin{document}
+
+% ---------------------------------------------------------------- title
+{\color{accent}\footnotesize\bfseries PORTFOLIO PROJECT}\par\vspace{1pt}
+{\fontsize{26}{30}\selectfont\bfseries DIY-Perfusor}\par\vspace{2pt}
+{\large A syringe pump developed like a medical device}\par\vspace{4pt}
+{\small\color{muted}\authorname{} \textperiodcentered{} \projectperiod{} \textperiodcentered{}
+  Mechanics \textperiodcentered{} Electronics \textperiodcentered{} Firmware%
+  \ifx\repolink\empty\else{} \textperiodcentered{} \url{\repolink}\fi}\par
+\vspace{6pt}
+
+\includegraphics[width=\linewidth]{hero.jpg}\par
+{\footnotesize\color{muted}Working prototype with a 50\,ml syringe clamped.}\par
+\vspace{4pt}
+
+A syringe pump for the 50\,ml B.\,Braun Perfusor syringe, modelled on the clinical Perfusor Space.
+Mechanics, electronics and firmware were developed end to end. Built as a portfolio project,
+not a medical device.
+
+\vspace{4pt}
+\noindent
+\keyfig{4}{design generations in 5 months}\hfill
+\keyfig{47}{printed parts, built from 48 Python macros}\hfill
+\keyfig{200+}{parts on a 4-layer carrier board}\hfill
+\keyfig{18k}{lines of C++, 58 automated tests}\par
+\vspace{3pt}
+{\footnotesize\color{muted}\textbf{Tools:} FreeCAD 1.1 \textperiodcentered{} Python \textperiodcentered{}
+  KiCad 10 \textperiodcentered{} C++ on RP2350 (Pico 2 W) \textperiodcentered{} JLCPCB assembly
+  \textperiodcentered{} Git}\par
+
+% ---------------------------------------------------------------- engineering approach
+\portsection{Engineering approach}
+\lead{Developed with the methods of medical-device engineering: risks analysed first,
+one source of truth, every change verified.}
+\vspace{2pt}
+{\small
+\rowcolors{2}{tile}{white}
+\begin{tabularx}{\linewidth}{@{\hspace{2mm}}>{\bfseries}p{37mm}X@{\hspace{2mm}}}
+\toprule
+\rowcolor{white}\textcolor{muted}{Practice} & \textcolor{muted}{\textbf{How it is applied here}}\\
+\midrule
+Risk analysis & FMEA with 17 failure modes, each with hardware and firmware detection and a defined reaction\\
+Single source of truth & All dimensions live in one parameter table; scripts rebuild the full model from scratch\\
+Automated checks & Every CAD macro ends with clearance and collision checks in four drive positions, plus assembly paths for all parts\\
+Design reviews & Independent schematic reviews; an external review checked point by point against datasheets\\
+Datasheet-driven layout & Decoupling, current loops and sensor traces placed and measured against datasheet rules\\
+Traceability & Decision log, part numbers per position, build guides and full version history in Git\\
+\bottomrule
+\end{tabularx}}
+
+% ---------------------------------------------------------------- design iterations
+\portsection{Design iterations}
+\lead{Four generations in five months, from an open lab rig to a compact housing 70\,mm high.}
+\vspace{2pt}
+\includegraphics[width=\linewidth]{design_evolution.png}\par
+
+\newpage
+% ---------------------------------------------------------------- mechanical design
+\portsection{Mechanical design}
+\lead{Lead-screw drive with force sensing and automatic syringe clamping in a four-part printed housing.}
+\vspace{2pt}
+\begin{itemize}
+  \item \textbf{Drive:} NEMA 17 stepper, belt 20:40 onto a Tr8$\times$2 lead screw, 3\,200 steps per mm.
+  \item \textbf{Force sensing:} a load cell at the syringe flange measures plunger force for the occlusion alarm.
+  \item \textbf{Auto clamping:} two servo grippers catch the plunger flange; a magnetic slip clutch protects
+        the servos when an arm is pulled by hand (slips at 0.07\,Nm, snaps back).
+  \item \textbf{Housing:} four parts joined by magnets and hidden screws; PETG near the motor, TPU pads in the rod clamp.
+\end{itemize}
+\vspace{4pt}
+\noindent
+\photo{0.578\linewidth}{assembly_open.jpg}{Full assembly with the lid off: drive, load cell, flange fork and board.}\hfill
+\photo{0.385\linewidth}{drive_head.jpg}{Drive head with servo grippers and plunger pad.}\par
+
+% ---------------------------------------------------------------- electronics
+\portsection{Electronics}
+\lead{Carrier board v2 runs the pump from mains or a 3S Li-Po battery and keeps it safe when either fails.}
+\vspace{2pt}
+\noindent
+\begin{minipage}[t]{0.5\linewidth}
+  \vspace{0pt}
+  \includegraphics[width=\linewidth]{pcb_v2_render.png}\par\vspace{2pt}
+  {\footnotesize\color{muted}Carrier board v2, 3D view from KiCad.}\par\vspace{5pt}
+  \includegraphics[width=\linewidth]{open_board.jpg}\par\vspace{2pt}
+  {\footnotesize\color{muted}Assembled board in the lower housing, front panel in front.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.465\linewidth}
+  \vspace{0pt}
+  \small\raggedright
+  \begin{itemize}[itemsep=5pt]
+    \item \textbf{Power path:} medical-grade 15\,V supply (Mean Well GSM36E15, 2$\times$MOPP);
+          seamless switch to battery (TI BQ24133).
+    \item \textbf{Battery safety:} cell protection and balancing on board (TI BQ77915);
+          current and charge measured (TI INA226).
+    \item \textbf{Fail-safe:} external watchdog (ST STWD100); on/off controller (ADI LTC2955)
+          that asks before switching off during an infusion.
+    \item \textbf{Power-loss alarm:} 3 $\times$ 2\,200\,µF capacitors keep the buzzer sounding
+          for about 3--4\,s after a total failure.
+    \item \textbf{Memory:} FRAM keeps infusion progress for resume after a reset.
+    \item \textbf{Build:} 4 layers, over 200 parts, ERC and DRC with 0 errors,
+          SMD assembly by JLCPCB.
+  \end{itemize}
+\end{minipage}
+
+\newpage
+% ---------------------------------------------------------------- firmware
+\portsection{Firmware and verification}
+\lead{Firmware 0.4 runs on the RP2350 and follows the operating concept of clinical pumps:
+check, start, monitor, alarm.}
+\vspace{3pt}
+\includegraphics[width=\linewidth]{firmware_screens.png}\par
+{\footnotesize\color{muted}Five of the 240 firmware screens (display texts in German).}\par
+\vspace{2pt}
+\begin{itemize}
+  \item \textbf{Structure:} about 18\,000 lines of C++ in three layers: hardware drivers, application logic, screens.
+  \item \textbf{Safety logic:} occlusion detection from the load cell, syringe and end-stop monitoring,
+        alarms that must be acknowledged.
+  \item \textbf{Power handling:} resume after power loss from FRAM, battery runtime estimate, mains/battery indicator.
+  \item \textbf{Tests:} 58 automated logic tests; a scripted tour renders all 240 screens on the PC.
+  \item \textbf{Simulator:} runs the real firmware against a simulated board in the browser, with power supply,
+        battery, syringe and injected faults.
+  \item \textbf{Bring-up:} a separate program tests the new board block by block before the firmware goes on.
+\end{itemize}
+
+% ---------------------------------------------------------------- status
+\portsection{Status and next steps}
+\lead{The prototype is printed and assembled, with carrier board v2 manufactured and installed.}
+\vspace{3pt}
+\noindent
+\photo{0.536\linewidth}{prototype_side.jpg}{Assembled prototype, front panel with 8 keys.}\hfill
+\photo{0.427\linewidth}{power_inlet.jpg}{Power inlet with labelled rating, syringe holder on top.}\par
+\vspace{4pt}
+\begin{itemize}
+  \item \textbf{Next:} board bring-up, firmware on the real hardware, water tests on mains and battery
+        (adapter pulled during an infusion).
+  \item \textbf{Board v3 ideas:} STM32 placed directly on the board with USB-C, passive buzzer for tone sequences.
+\end{itemize}
+
+\end{document}

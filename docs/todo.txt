@@ -1,0 +1,6 @@
+Neu:
+- Auf D14_Tastentraeger fehlt eine Schraube zwischen LED und Start/Stopp Taste sodass sich der tastenträger verbiegt
+- Spritze Symbol unvollständig/asymetrisch
+- Firmware (echt)
+- Motor wahrscheinlich falsch verdrahtet
+- Evtl blende zum schutz der kabel

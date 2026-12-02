@@ -1,0 +1,942 @@
+Zeile;Typ;Abschnitt;Alias;Inhalt;Wert;Einheit;Quelle;Beschreibung;Spalte_E;Extra;n_Ausdruck;n_Formel;Makros;Klasse
+1;ohne Alias;;;Wert;Wert;Einheit;Quelle;Beschreibung;Alias;;0;0;;kaputt
+3;Abschnitt;Gehäuse;;;;;;Gehäuse;;;;;;
+4;Parameter;Gehäuse;Gehaeuse_L;=Loslager_X0 + Lager_B + Luft_Wand + Wand;168;mm;Formel;Gehäuselänge in X, ergibt sich aus der Anordnung;Gehaeuse_L;;50;6;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D17_Elektroniktraeger.FCMacro, D19_Schienenstopper.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Hub_Korrektur_1.FCMacro, Pico_Versatz_1.FCMacro, STL_Export_2.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+5;Parameter;Gehäuse;Gehaeuse_T;100;100;mm;Annahme;Gehäusetiefe in Y;Gehaeuse_T;;47;2;D04_Zell_Lagerbock.FCMacro, D10_Niederhalter.FCMacro, D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+6;Parameter;Gehäuse;Gehaeuse_H;80;80;mm;Annahme;Gehäusehöhe in Z (ohne Flanschbock);Gehaeuse_H;;25;5;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D10_Niederhalter.FCMacro, D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+7;Parameter;Gehäuse;Wand;2.5;2.5;mm;Annahme;Wandstärke Gehäuse;Wand;;40;17;D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, D10_Niederhalter.FCMacro, D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D14_D16_Frontblende_2.FCMacro, D17_Elektroniktraeger.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D19_Schienenstopper.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kaufteile_Elektronik.FCMacro, Kinematik_Controller.FCMacro, Pico_Versatz_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+8;Parameter;Gehäuse;Boden;2;2;mm;Annahme;Bodenstärke Unterschale;Boden;;27;1;D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro, D11_Unterschale.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+9;Parameter;Gehäuse;Teilung_Z;28;28;mm;Annahme;Trennfuge Unterschale / Deckel (abgesenkt für Front- und Rückblende);Teilung_Z;;38;4;D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro, Pico_Versatz_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+10;Parameter;Gehäuse;Ecke_R;8;8;mm;Annahme;Radius der oberen Gehäusekanten;Ecke_R;;8;2;D07_Flanschgabel_3.FCMacro, D10_Niederhalter.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+11;Parameter;Gehäuse;Grundplatte_Z;=Boden;2;mm;Formel;Unterkante Grundplatte, liegt auf dem Boden der Unterschale;Grundplatte_Z;;40;1;D04_Zell_Lagerbock.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+12;Parameter;Gehäuse;Grundplatte_T;4;4;mm;Annahme;Dicke Grundplatte (PLA jetzt, Alu später);Grundplatte_T;;27;1;D04_Zell_Lagerbock.FCMacro, D19_Schienenstopper.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+13;Parameter;Gehäuse;Grundplatte_OK;=Grundplatte_Z + Grundplatte_T;6;mm;Formel;Oberkante Grundplatte;Grundplatte_OK;;49;7;D02_Korrektur_1.FCMacro, D03_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D17_Elektroniktraeger.FCMacro, D19_Schienenstopper.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Kaufteile_Elektronik.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+14;Abschnitt;Spritze B. Braun Original Perfusor 50 ml;;;;;;Spritze B. Braun Original Perfusor 50 ml;;;;;;
+15;Parameter;Spritze B. Braun Original Perfusor 50 ml;Zylinder_D;30.7;30.7;mm;Platzhalter;Zylinder außen;Zylinder_D;;1;5;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D10_Niederhalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+16;Parameter;Spritze B. Braun Original Perfusor 50 ml;Zylinder_Di;29;29;mm;Platzhalter;Zylinder innen (für den Hub);Zylinder_Di;;1;0;Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+17;Parameter;Spritze B. Braun Original Perfusor 50 ml;Flansch_B;50;50;mm;gemessen;Zylinderflansch Breite, Ecken stark gerundet;Flansch_B;;1;2;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+18;Parameter;Spritze B. Braun Original Perfusor 50 ml;Flansch_H;35;35;mm;gemessen;Zylinderflansch Höhe;Flansch_H;;2;2;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D10_Niederhalter.FCMacro, Kaufteile_Elektronik.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+19;Parameter;Spritze B. Braun Original Perfusor 50 ml;Flansch_T;3.2;3.2;mm;gemessen;Zylinderflansch Dicke;Flansch_T;;3;2;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+20;Parameter;Spritze B. Braun Original Perfusor 50 ml;Kolbenflansch_D;30;30;mm;gemessen;Kolbenflansch Durchmesser;Kolbenflansch_D;;1;2;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+21;Parameter;Spritze B. Braun Original Perfusor 50 ml;Kolbenflansch_T;2;2;mm;gemessen;Kolbenflansch Dicke;Kolbenflansch_T;;1;2;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+22;Parameter;Spritze B. Braun Original Perfusor 50 ml;Kolben_Abstand_leer;35.7;35.7;mm;gemessen;Kolbenflansch bis Zylinderflansch bei leerer Spritze;Kolben_Abstand_leer;;2;1;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+23;Parameter;Spritze B. Braun Original Perfusor 50 ml;Zylinder_Lang;124;124;mm;gemessen;Zylinderflansch bis Konusschulter;Zylinder_Lang;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+24;Parameter;Spritze B. Braun Original Perfusor 50 ml;Achse_Y;=Wand + Luft_Wand + Flansch_B / 2;28.5;mm;Formel;Spritzenachse hinter der Front, Flansch 1 mm hinter der Frontwand;Achse_Y;;55;7;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D09_Greifer_Kinematik.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, D10_Niederhalter.FCMacro, D12_Deckel.FCMacro, Kinematik_Controller.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+25;Parameter;Spritze B. Braun Original Perfusor 50 ml;Achse_Z;86;86;mm;Annahme;Spritzenachse über dem Boden;Achse_Z;;31;8;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D09_Greifer_Kinematik.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, D10_Niederhalter.FCMacro, D12_Deckel.FCMacro, Kaufteile_Elektronik.FCMacro, Kinematik_Controller.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+26;Parameter;Spritze B. Braun Original Perfusor 50 ml;Flansch_Abstand_Ende;10.5;10.5;mm;Annahme;Linke Fläche Zylinderflansch bis rechtes Gehäuseende;Flansch_Abstand_Ende;;0;1;Spritzenpumpe_Makro_5.FCMacro;Formel
+27;Parameter;Spritze B. Braun Original Perfusor 50 ml;Flansch_X;=Gehaeuse_L - Flansch_Abstand_Ende;157.5;mm;Formel;Linke Fläche des Zylinderflansches;Flansch_X;;5;4;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+28;Parameter;Spritze B. Braun Original Perfusor 50 ml;Kopf_Flaeche_X;=Flansch_X + Flansch_T + Kolben_Abstand_leer + Kolbenflansch_T;198.4;mm;Formel;Druckfläche Antriebskopf bei leerer Spritze;Kopf_Flaeche_X;;10;4;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+29;Parameter;Spritze B. Braun Original Perfusor 50 ml;Mulde_R;=Zylinder_D / 2 + 0.5;15.85;mm;Formel;Radius Spritzenmulde;Mulde_R;;3;2;D07_Flanschgabel_3.FCMacro, D10_Niederhalter.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+30;Parameter;Spritze B. Braun Original Perfusor 50 ml;Hub;82;82;mm;gemessen;Hub: gemessen ca. 81 mm, dazu 1 mm Reserve;Hub;;0;3;D02_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D19_Schienenstopper.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Hub_Korrektur_1.FCMacro, Kinematik_Controller.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Formel
+31;Abschnitt;Flanschlager F608ZZ (gemessen);;;;;;Flanschlager F608ZZ (gemessen);;;;;;
+32;Parameter;Flanschlager F608ZZ (gemessen);Lager_d;8;8;mm;Norm;Bohrung;Lager_d;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+33;Parameter;Flanschlager F608ZZ (gemessen);Lager_D;22;22;mm;Norm;Außendurchmesser;Lager_D;;11;6;D04_Zell_Lagerbock.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+34;Parameter;Flanschlager F608ZZ (gemessen);Lager_B;7;7;mm;Norm;Breite inkl. Flansch;Lager_B;;46;6;D04_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+35;Parameter;Flanschlager F608ZZ (gemessen);Lager_Flansch_D;25;25;mm;gemessen;Flanschdurchmesser (gemessen 24,97);Lager_Flansch_D;;9;1;D04_Zell_Lagerbock.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+36;Parameter;Flanschlager F608ZZ (gemessen);Lager_Flansch_T;1.5;1.5;mm;gemessen;Flanschdicke (gemessen 1,47);Lager_Flansch_T;;11;3;D04_Zell_Lagerbock.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+37;Abschnitt;Linearführung MGN12H (Datenblatt);;;;;;Linearführung MGN12H (Datenblatt);;;;;;
+38;Parameter;Linearführung MGN12H (Datenblatt);Schiene_L;150;150;mm;Annahme;Schienenlänge;Schiene_L;;1;3;D19_Schienenstopper.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+39;Parameter;Linearführung MGN12H (Datenblatt);Schiene_B;12;12;mm;Datenblatt;Breite WR;Schiene_B;;4;2;D02_Korrektur_1.FCMacro, D19_Schienenstopper.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+40;Parameter;Linearführung MGN12H (Datenblatt);Schiene_H;8;8;mm;Datenblatt;Höhe HR;Schiene_H;;5;1;D02_Korrektur_1.FCMacro, D19_Schienenstopper.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+41;Parameter;Linearführung MGN12H (Datenblatt);Schiene_Raster;25;25;mm;Datenblatt;Lochabstand P;Schiene_Raster;;18;1;D11_Unterschale.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+42;Parameter;Linearführung MGN12H (Datenblatt);Schiene_Loch_D;3.5;3.5;mm;Datenblatt;Durchgang d;Schiene_Loch_D;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+43;Parameter;Linearführung MGN12H (Datenblatt);Schiene_Senkung_D;6;6;mm;Datenblatt;Senkung D;Schiene_Senkung_D;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+44;Parameter;Linearführung MGN12H (Datenblatt);Schiene_Senkung_T;4.5;4.5;mm;Datenblatt;Senkungstiefe h;Schiene_Senkung_T;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+45;Parameter;Linearführung MGN12H (Datenblatt);Schiene_E;=(Schiene_L - floor((Schiene_L - 20) / Schiene_Raster) * Schiene_Raster) / 2;12.5;mm;Formel;Schienenende bis erstes Loch;Schiene_E;;19;1;D11_Unterschale.FCMacro, D19_Schienenstopper.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+46;Parameter;Linearführung MGN12H (Datenblatt);Schiene_Y;72;72;mm;Annahme;Schienenmitte Y;Schiene_Y;;31;5;D02_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D11_Unterschale.FCMacro, D19_Schienenstopper.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+47;Parameter;Linearführung MGN12H (Datenblatt);Wagen_L;45.4;45.4;mm;Datenblatt;Wagenlänge L (MGN12C: 34,7);Wagen_L;;7;3;D05_Mitnehmer.FCMacro, D19_Schienenstopper.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+48;Parameter;Linearführung MGN12H (Datenblatt);Wagen_L1;32.4;32.4;mm;Datenblatt;Stahlkörper L1 (MGN12C: 21,7);Wagen_L1;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+49;Parameter;Linearführung MGN12H (Datenblatt);Wagen_B;27;27;mm;Datenblatt;Wagenbreite W;Wagen_B;;2;2;D04_Zell_Lagerbock.FCMacro, D19_Schienenstopper.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+50;Parameter;Linearführung MGN12H (Datenblatt);Wagen_H;13;13;mm;Datenblatt;Höhe Schienenunterkante bis Wagenoberkante H;Wagen_H;;1;3;D02_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+51;Parameter;Linearführung MGN12H (Datenblatt);Wagen_H1;3;3;mm;Datenblatt;Luft unter dem Wagen H1;Wagen_H1;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+52;Parameter;Linearführung MGN12H (Datenblatt);Wagen_Loch_B;20;20;mm;Datenblatt;Lochabstand quer B;Wagen_Loch_B;;6;0;D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+53;Parameter;Linearführung MGN12H (Datenblatt);Wagen_Loch_C;20;20;mm;Datenblatt;Lochabstand längs C (MGN12C: 15);Wagen_Loch_C;;6;2;D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+54;Parameter;Linearführung MGN12H (Datenblatt);Wagen_Gewinde_T;3.5;3.5;mm;Datenblatt;Gewindetiefe M3;Wagen_Gewinde_T;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+55;Abschnitt;Spindel Tr8x2 und Anti-Backlash-Mutter;;;;;;Spindel Tr8x2 und Anti-Backlash-Mutter;;;;;;
+56;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Spindel_D;8;8;mm;Norm;Nenndurchmesser;Spindel_D;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+57;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Spindel_Steigung;2;2;mm;Datenblatt;Steigung, eingängig;Spindel_Steigung;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+58;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Spindel_Y;83;83;mm;Annahme;Spindelachse Y;Spindel_Y;;31;6;D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D12_Deckel.FCMacro, D18_Modulhalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+59;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Spindel_Z;40;40;mm;Annahme;Spindelachse Z;Spindel_Z;;31;7;D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D12_Korrektur_1.FCMacro, D15_Rueckwand.FCMacro, D18_Modulhalter.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+60;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter_Flansch_D;22;22;mm;Datenblatt;Flanschdurchmesser;Mutter_Flansch_D;;1;1;D05_Mitnehmer.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D15_Rueckwand.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+61;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter_Lochkreis;16;16;mm;Datenblatt;Lochkreis;Mutter_Lochkreis;;8;0;D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+62;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter_Loch_D;3.5;3.5;mm;Datenblatt;4 Befestigungslöcher;Mutter_Loch_D;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+63;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter_Laenge;15;15;mm;Datenblatt;Mutter 1 gesamt;Mutter_Laenge;;2;0;D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+64;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter_Flansch_T;3.5;3.5;mm;Platzhalter;Flanschdicke Mutter 1;Mutter_Flansch_T;;2;1;D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+65;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter_Koerper_D;10.2;10.2;mm;Platzhalter;Körperdurchmesser Mutter 1;Mutter_Koerper_D;;2;0;D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+66;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter2_Bund_D;14;14;mm;Datenblatt;Bund Mutter 2;Mutter2_Bund_D;;1;1;D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+67;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter2_Laenge;15;15;mm;Datenblatt;Mutter 2 gesamt;Mutter2_Laenge;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+68;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter2_Bund_T;4;4;mm;Platzhalter;Bunddicke Mutter 2;Mutter2_Bund_T;;2;0;D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+69;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Feder_D;12.3;12.3;mm;Datenblatt;Federdurchmesser;Feder_D;;1;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+70;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Feder_L;34;34;mm;Datenblatt;Feder ungespannt;Feder_L;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+71;Parameter;Spindel Tr8x2 und Anti-Backlash-Mutter;Mutter_Paket_L;30;30;mm;Gemessen;Mutter komplett zusammengesteckt, Flansch bis Ende;Mutter_Paket_L;;2;1;D05_Mitnehmer.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+72;Abschnitt;Zahnriemen und Räder;;;;;;Zahnriemen und Räder;;;;;;
+73;Parameter;Zahnriemen und Räder;Rad_gross_Z;40;40;;Datenblatt;Zähne Spindelrad;Rad_gross_Z;;0;2;Spritzenpumpe_Makro_5.FCMacro;Formel
+74;Parameter;Zahnriemen und Räder;Rad_klein_Z;20;20;;bestellt;Zähne Motorrad;Rad_klein_Z;;0;2;Spritzenpumpe_Makro_5.FCMacro;Formel
+75;Parameter;Zahnriemen und Räder;Rad_gross_D;=Rad_gross_Z * 2 / pi;25.4648;mm;Formel;Teilkreis Spindelrad;Rad_gross_D;;0;1;Spritzenpumpe_Makro_5.FCMacro;Formel
+76;Parameter;Zahnriemen und Räder;Rad_klein_D;=Rad_klein_Z * 2 / pi;12.7324;mm;Formel;Teilkreis Motorrad;Rad_klein_D;;0;1;Spritzenpumpe_Makro_5.FCMacro;Formel
+77;Parameter;Zahnriemen und Räder;Uebersetzung;=Rad_gross_Z / Rad_klein_Z;2;;Formel;Untersetzung Motor zu Spindel;Uebersetzung;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+78;Parameter;Zahnriemen und Räder;Riemen_L;160;160;mm;Datenblatt;GT2-Endlosriemen (bestellt);Riemen_L;;0;1;Spritzenpumpe_Makro_5.FCMacro;Formel
+79;Parameter;Zahnriemen und Räder;Achsabstand;=(Riemen_L - pi * (Rad_gross_D + Rad_klein_D) / 2 + sqrt((Riemen_L - pi * (Rad_gross_D + Rad_klein_D) / 2) ^ 2 - 2 * (Rad_gross_D - Rad_klein_D) ^ 2)) / 4;49.5914;mm;Formel;Achsabstand für diese Riemenlänge;Achsabstand;;0;1;Spritzenpumpe_Makro_5.FCMacro;Formel
+80;Parameter;Zahnriemen und Räder;Rad_gross_B;17;17;mm;Datenblatt;Gesamtbreite;Rad_gross_B;;0;2;Spritzenpumpe_Makro_5.FCMacro;Formel
+81;Parameter;Zahnriemen und Räder;Rad_gross_Zahn_B;7;7;mm;Datenblatt;Zahnbreite;Rad_gross_Zahn_B;;3;6;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+82;Parameter;Zahnriemen und Räder;Rad_gross_Zahn_D;25;25;mm;Datenblatt;Außendurchmesser Verzahnung;Rad_gross_Zahn_D;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+83;Parameter;Zahnriemen und Räder;Rad_gross_Bord_D;27.5;27.5;mm;Datenblatt;Borddurchmesser;Rad_gross_Bord_D;;2;0;D18_Modulhalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+84;Parameter;Zahnriemen und Räder;Rad_gross_Bord_T;1;1;mm;Platzhalter;Borddicke;Rad_gross_Bord_T;;4;6;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+85;Parameter;Zahnriemen und Räder;Rad_gross_Nabe_D;16;16;mm;Datenblatt;Nabendurchmesser;Rad_gross_Nabe_D;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+86;Parameter;Zahnriemen und Räder;Rad_gross_Nabe_L;=Rad_gross_B - Rad_gross_Zahn_B - 2 * Rad_gross_Bord_T;8;mm;Formel;Nabenlänge;Rad_gross_Nabe_L;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+87;Parameter;Zahnriemen und Räder;Rad_klein_B;16;16;mm;Platzhalter;Gesamtbreite (typisch für 20 Z);Rad_klein_B;;0;2;Spritzenpumpe_Makro_5.FCMacro;Formel
+88;Parameter;Zahnriemen und Räder;Rad_klein_Zahn_B;7;7;mm;Platzhalter;Zahnbreite;Rad_klein_Zahn_B;;4;2;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+89;Parameter;Zahnriemen und Räder;Rad_klein_Zahn_D;12.2;12.2;mm;Platzhalter;Außendurchmesser Verzahnung;Rad_klein_Zahn_D;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+90;Parameter;Zahnriemen und Räder;Rad_klein_Bord_D;16;16;mm;Platzhalter;Borddurchmesser;Rad_klein_Bord_D;;2;0;D18_Modulhalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+91;Parameter;Zahnriemen und Räder;Rad_klein_Bord_T;1;1;mm;Platzhalter;Borddicke;Rad_klein_Bord_T;;4;2;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+92;Parameter;Zahnriemen und Räder;Rad_klein_Nabe_D;13;13;mm;Platzhalter;Nabendurchmesser;Rad_klein_Nabe_D;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+93;Parameter;Zahnriemen und Räder;Rad_klein_Nabe_L;=Rad_klein_B - Rad_klein_Zahn_B - 2 * Rad_klein_Bord_T;7;mm;Formel;Nabenlänge;Rad_klein_Nabe_L;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+94;Abschnitt;Motor NEMA17, 29 mm (gemessen);;;;;;Motor NEMA17, 29 mm (gemessen);;;;;;
+95;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Kante;42.3;42.3;mm;gemessen;Kantenlänge (gemessen 42,25);Motor_Kante;;4;5;D02_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+96;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_L;29;29;mm;gemessen;Gehäuselänge (gemessen 28,92);Motor_L;;2;2;D02_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+97;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Bund_D;22;22;mm;gemessen;Zentrierbund (gemessen 21,95);Motor_Bund_D;;2;1;D03_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+98;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Bund_H;2;2;mm;Platzhalter;Höhe Zentrierbund;Motor_Bund_H;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+99;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Welle_D;5;5;mm;gemessen;Wellendurchmesser;Motor_Welle_D;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+100;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Welle_L;20;20;mm;gemessen;Wellenlänge ab Flansch;Motor_Welle_L;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+101;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Loch;31;31;mm;Norm;Lochabstand M3;Motor_Loch;;4;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+102;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Stecker_B;16;16;mm;gemessen;Stecker Breite;Motor_Stecker_B;;1;2;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+103;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Stecker_T;9;9;mm;gemessen;Stecker Dicke;Motor_Stecker_T;;1;0;D18_Modulhalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+104;Parameter;Motor NEMA17, 29 mm (gemessen);Motor_Stecker_H;5;5;mm;Platzhalter;Stecker Überstand über das Gehäuse;Motor_Stecker_H;;1;0;D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+105;Abschnitt;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;;;;;;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;;;;;;
+106;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Stellring_D;16;16;mm;Platzhalter;Stellring außen;Stellring_D;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+107;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Stellring_B;8;8;mm;Platzhalter;Stellring Breite;Stellring_B;;1;1;D02_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+108;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Scheibe_T;0.5;0.5;mm;Annahme;Passscheibe 8 mm;Scheibe_T;;0;2;Spritzenpumpe_Makro_5.FCMacro;Formel
+109;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Buchse_D;16;16;mm;Datenblatt;Bronzebuchse außen;Buchse_D;;9;1;D04_Zell_Lagerbock.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+110;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Buchse_Di;12;12;mm;Datenblatt;Bronzebuchse innen;Buchse_Di;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+111;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Buchse_L;12;12;mm;Datenblatt;Bronzebuchse Länge inkl. Bund;Buchse_L;;1;0;D11_D12_Halbe_2.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+112;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Buchse_Bund_D;20;20;mm;Datenblatt;Bunddurchmesser;Buchse_Bund_D;;9;0;D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+113;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Buchse_Bund_T;2;2;mm;Datenblatt;Bunddicke;Buchse_Bund_T;;4;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D11_D12_Halbe_2.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+114;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Stange_D;12;12;mm;Norm;Antriebsrohr außen;Stange_D;;8;6;D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D11_D12_Halbe_2.FCMacro, D15_Rueckwand.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+115;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Stange_Di;10;10;mm;Annahme;Antriebsrohr innen;Stange_Di;;4;0;D05_Korrektur_1.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+116;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Stange_Y;61;61;mm;Annahme;Stangenachse Y;Stange_Y;;59;5;D04_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+117;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Stange_Z;40;40;mm;Annahme;Stangenachse Z;Stange_Z;;54;3;D04_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D15_Rueckwand.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+118;Parameter;Stellring, Passscheibe, Gleitbuchse, Antriebsrohr;Stange_Kopf_Tiefe;24;24;mm;Annahme;Stange steckt so tief im Antriebskopf;Stange_Kopf_Tiefe;;10;2;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+119;Abschnitt;Wägezelle;;;;;;Wägezelle;;;;;;
+120;Parameter;Wägezelle;Zelle_L;80;80;mm;gemessen;Länge;Zelle_L;;7;2;D04_Zell_Lagerbock.FCMacro, D12_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+121;Parameter;Wägezelle;Zelle_Q;12.7;12.7;mm;gemessen;Querschnitt;Zelle_Q;;12;3;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+122;Parameter;Wägezelle;Zelle_Gewinde_D;5;5;mm;Platzhalter;Gewinde (M4 oder M5);Zelle_Gewinde_D;;6;1;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+123;Parameter;Wägezelle;Zelle_Loch_Rand;5;5;mm;Platzhalter;Lochmitte bis Zellenende;Zelle_Loch_Rand;;10;3;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+124;Parameter;Wägezelle;Zelle_Loch_Abstand;15;15;mm;Platzhalter;Abstand der zwei Löcher je Ende;Zelle_Loch_Abstand;;5;3;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+125;Parameter;Wägezelle;Zelle_Y0;6;6;mm;Annahme;Vordere Stirnfläche der Zelle;Zelle_Y0;;12;4;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+126;Parameter;Wägezelle;Zelle_Z;54;54;mm;Annahme;Unterkante der Zelle;Zelle_Z;;12;3;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+127;Parameter;Wägezelle;Spalt_Zelle;1.25;1.25;mm;Annahme;Distanzstück zwischen Zelle und Anbauteil;Spalt_Zelle;;1;2;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+128;Parameter;Wägezelle;Gabel_Wand_T;2.5;2.5;mm;Annahme;Wandstärke Flanschgabel;Gabel_Wand_T;;0;2;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Formel
+129;Parameter;Wägezelle;Zelle_X;=Flansch_X - FG_Luft - Gabel_Wand_T - Spalt_Zelle - Zelle_Q;140.9;mm;Formel;Linke Fläche der Zelle;Zelle_X;;9;4;D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Korrektur_1.FCMacro, D14_D16_Frontblende_2.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+130;Abschnitt;Anordnung in X (berechnet, von links);;;;;;Anordnung in X (berechnet, von links);;;;;;
+131;Parameter;Anordnung in X (berechnet, von links);Luft_Wand;1;1;mm;Annahme;Luft zu den Gehäusewänden;Luft_Wand;;0;8;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D11_Korrektur_1.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Formel
+132;Parameter;Anordnung in X (berechnet, von links);Luft_Axial;1;1;mm;Annahme;Luft zwischen bewegten und festen Teilen;Luft_Axial;;0;11;D02_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D19_Schienenstopper.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Formel
+133;Parameter;Anordnung in X (berechnet, von links);Motorhalter_T;4;4;mm;Annahme;Dicke Motorhalter-Platte;Motorhalter_T;;9;2;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+134;Parameter;Anordnung in X (berechnet, von links);Mitnehmer_T;10;10;mm;Annahme;Dicke Mitnehmer in X;Mitnehmer_T;;6;3;D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+135;Parameter;Anordnung in X (berechnet, von links);Rad_gross_X0;=Wand + Luft_Wand;3.5;mm;Formel;Linke Kante Spindelrad;Rad_gross_X0;;4;7;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+136;Parameter;Anordnung in X (berechnet, von links);Riemen_X;=Rad_gross_X0 + Rad_gross_Bord_T + Rad_gross_Zahn_B / 2;8;mm;Formel;Mitte der Riemenebene;Riemen_X;;4;1;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+137;Parameter;Anordnung in X (berechnet, von links);Festlager_X0;=Rad_gross_X0 + Rad_gross_B + Scheibe_T;21;mm;Formel;Flansch linkes Festlager;Festlager_X0;;2;1;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+138;Parameter;Anordnung in X (berechnet, von links);Festlagerbock_X0;=Festlager_X0 + Lager_Flansch_T;22.5;mm;Formel;Linke Fläche Festlagerbock;Festlagerbock_X0;;16;3;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+139;Parameter;Anordnung in X (berechnet, von links);Festlagerbock_B;=2 * (Lager_B - Lager_Flansch_T);11;mm;Formel;Dicke Festlagerbock;Festlagerbock_B;;13;3;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+140;Parameter;Anordnung in X (berechnet, von links);Stellring_X0;=Festlagerbock_X0 + Festlagerbock_B + Lager_Flansch_T + Scheibe_T;35.5;mm;Formel;Linke Fläche Stellring;Stellring_X0;;1;1;D02_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+141;Parameter;Anordnung in X (berechnet, von links);Paket_X0;=Stellring_X0 + Stellring_B + Luft_Axial;44.5;mm;Formel;Mutterflansch bei leerer Spritze;Paket_X0;;4;2;D02_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+142;Parameter;Anordnung in X (berechnet, von links);Mitnehmer_X;=Paket_X0 + Mutter_Flansch_T;48;mm;Formel;Linke Fläche Mitnehmer bei leerer Spritze;Mitnehmer_X;;10;5;D02_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+143;Parameter;Anordnung in X (berechnet, von links);Loslager_X0;=Paket_X0 + Mutter_Paket_L + Hub + Luft_Axial;157.5;mm;Formel;Flansch Loslager;Loslager_X0;;19;6;D04_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+144;Parameter;Anordnung in X (berechnet, von links);Spindel_X0;=Rad_gross_X0 + 4;7.5;mm;Formel;Linkes Spindelende (endet im Zahnbereich, Madenschrauben sitzen in der Nabe);Spindel_X0;;1;1;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+145;Parameter;Anordnung in X (berechnet, von links);Spindel_L;=Loslager_X0 + Lager_B - 1 - Spindel_X0;156;mm;Formel;Schnittmaß Gewindestange (200 mm kürzen, 150 mm reicht nicht mehr);Spindel_L;;1;0;Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+146;Parameter;Anordnung in X (berechnet, von links);Schiene_X0;=(Gehaeuse_L - Schiene_L) / 2;9;mm;Formel;Linkes Schienenende;Schiene_X0;;23;2;D11_Unterschale.FCMacro, D19_Schienenstopper.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+147;Parameter;Anordnung in X (berechnet, von links);Wagen_X0;=Mitnehmer_X + Mitnehmer_T / 2 - Wagen_L / 2;30.3;mm;Formel;Linke Wagenkante bei leerer Spritze;Wagen_X0;;7;4;D02_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D19_Schienenstopper.FCMacro, D21_Festlagerstuetze.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+148;Parameter;Anordnung in X (berechnet, von links);Stange_X0;=Mitnehmer_X + Mitnehmer_T + ZM_Schulter_T - 1;59;mm;Formel;Inneres Stangenende bei leerer Spritze;Stange_X0;;5;2;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D11_D12_Halbe_2.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+149;Parameter;Anordnung in X (berechnet, von links);Stange_L;=Kopf_Flaeche_X + Stange_Kopf_Tiefe - Stange_X0;163.4;mm;Formel;Schnittmaß Antriebsrohr (200 mm kürzen);Stange_L;;1;0;D05_Mitnehmer.FCMacro, Hub_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+150;Parameter;Anordnung in X (berechnet, von links);Motor_Z;=Grundplatte_OK + Motor_Kante / 2 + 2;29.15;mm;Formel;Motorachse Z;Motor_Z;;15;2;D03_Korrektur_1.FCMacro, D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+151;Parameter;Anordnung in X (berechnet, von links);Motor_Y;=Spindel_Y - sqrt(Achsabstand ^ 2 - (Spindel_Z - Motor_Z) ^ 2);34.6101;mm;Formel;Motorachse Y aus dem Achsabstand;Motor_Y;;18;8;D02_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+152;Parameter;Anordnung in X (berechnet, von links);Motor_X;=Riemen_X - Rad_klein_Zahn_B / 2 - Rad_klein_Bord_T + Rad_klein_B + 0.5 + Motorhalter_T;24;mm;Formel;Flanschfläche Motor;Motor_X;;20;3;D02_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+153;Abschnitt;Grundplatte D01;;;;;;Grundplatte D01;;;;;;
+154;Parameter;Grundplatte D01;GP_X0;=Wand + 0.5;3;mm;Formel;Linke Kante;GP_X0;;3;5;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+155;Parameter;Grundplatte D01;GP_X1;=Gehaeuse_L - Wand - 0.5;165;mm;Formel;Rechte Kante;GP_X1;;3;4;D19_Schienenstopper.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+156;Parameter;Grundplatte D01;GP_Y0;=Wand + 0.5;3;mm;Formel;Vordere Kante;GP_Y0;;3;2;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+157;Parameter;Grundplatte D01;GP_Y1;=Gehaeuse_T - Wand - 0.5;97;mm;Formel;Hintere Kante;GP_Y1;;2;1;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+158;Parameter;Grundplatte D01;GP_Ecke;9;9;mm;Annahme;Ausklinkung in den Ecken für die Gehäusedome;GP_Ecke;;3;2;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+159;Parameter;Grundplatte D01;M3_Mutter_SW;5.5;5.5;mm;Norm;Schlüsselweite M3-Mutter;M3_Mutter_SW;;19;2;D02_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+160;Parameter;Grundplatte D01;M3_Mutter_H;2.4;2.4;mm;Norm;Höhe M3-Mutter;M3_Mutter_H;;0;1;Spritzenpumpe_Makro_5.FCMacro;Formel
+161;Parameter;Grundplatte D01;Tasche_T;=M3_Mutter_H + Tol_Z + 0.1;2.6;mm;Formel;Tiefe der Muttertaschen;Tasche_T;;19;0;D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+162;Parameter;Grundplatte D01;FL_Schraube_Y;=(FL_Saeule_Y0 + FL_Y1) / 2;91.75;mm;Formel;Schrauben Festlagerbock, Y;FL_Schraube_Y;;12;0;D02_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+163;Parameter;Grundplatte D01;FL_Schraube_X1;=Festlagerbock_X0 + Festlagerbock_B + FL_Saeule_Zusatz + 3.25 + ES_L_Versatz_X + FL_Schraube_Versatz_X;57.25;mm;Formel;Schraube 1 im Fuß des Festlagerbocks (mit ES_L_Versatz_X + FL_Schraube_Versatz_X);FL_Schraube_X1;;8;1;D02_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+164;Parameter;Grundplatte D01;FL_Schraube_X2;=FL_Schraube_X1 + 7;64.25;mm;Formel;Schraube 2 im Fuß des Festlagerbocks;FL_Schraube_X2;;6;0;D02_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+165;Parameter;Grundplatte D01;LB_Schraube_Y;=(FL_Saeule_Y0 + ZB_Y1) / 2;91.75;mm;Annahme;Schrauben Zell- und Lagerbock, Y;LB_Schraube_Y;;8;0;D04_Zell_Lagerbock.FCMacro, D11_Unterschale.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+166;Parameter;Grundplatte D01;LB_Schraube_X1;=Zelle_X - ZB_Fuss_L + 4;122.9;mm;Formel;Schraube 1 Zell- und Lagerbock;LB_Schraube_X1;;4;0;D04_Zell_Lagerbock.FCMacro, D11_Unterschale.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+167;Parameter;Grundplatte D01;LB_Schraube_X2;=Zelle_X - ZB_Arm_T - 4;130.9;mm;Formel;Schraube 2 Zell- und Lagerbock;LB_Schraube_X2;;4;0;D04_Zell_Lagerbock.FCMacro, D11_Unterschale.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+168;Parameter;Grundplatte D01;MH_Schlitz_X;=Motor_X - Motorhalter_T - 7;13;mm;Formel;Langlöcher Motorhalter, X;MH_Schlitz_X;;16;0;D11_Unterschale.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+169;Parameter;Grundplatte D01;MH_Schlitz_Y1;=Motor_Y - MH_Schraube_Y;19.1101;mm;Formel;Langloch 1, Mitte Y;MH_Schlitz_Y1;;8;1;D11_Unterschale.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+170;Parameter;Grundplatte D01;MH_Schlitz_Y2;=Motor_Y + MH_Schraube_Y;50.1101;mm;Formel;Langloch 2, Mitte Y;MH_Schlitz_Y2;;8;1;D11_Unterschale.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+171;Parameter;Grundplatte D01;MH_Schlitz_L;6;6;mm;Annahme;Verstellweg zum Riemenspannen;MH_Schlitz_L;;14;3;D02_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D18_Modulhalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+172;Parameter;Grundplatte D01;Traeger_X0;=Motor_X + Motor_L + 5;58;mm;Formel;Trägerplatine linke Kante;Traeger_X0;;16;1;D17_Elektroniktraeger.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+173;Parameter;Grundplatte D01;Traeger_Y0;6;6;mm;Annahme;Trägerplatine vordere Kante;Traeger_Y0;;16;1;D17_Elektroniktraeger.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+174;Parameter;Grundplatte D01;Traeger_L;90;90;mm;Annahme;Trägerplatine Länge;Traeger_L;;8;0;D17_Elektroniktraeger.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+175;Parameter;Grundplatte D01;Traeger_B;30;30;mm;Annahme;Trägerplatine Breite;Traeger_B;;8;1;D17_Elektroniktraeger.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+176;Parameter;Grundplatte D01;Traeger_Rand;3.5;3.5;mm;Annahme;Lochmitte bis Platinenrand;Traeger_Rand;;16;0;D17_Elektroniktraeger.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+177;Parameter;Grundplatte D01;Traeger_Hoehe;5;5;mm;Annahme;Höhe der Dome für die Trägerplatine;Traeger_Hoehe;;8;1;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+178;Parameter;Grundplatte D01;Traeger_Dom_D;7;7;mm;Annahme;Durchmesser der Dome;Traeger_Dom_D;;4;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+179;Parameter;Grundplatte D01;GP_S1_X;=GP_X0 + GP_Ecke + 6;18;mm;Formel;Befestigung 1 in der Unterschale;GP_S1_X;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+180;Parameter;Grundplatte D01;GP_S1_Y;=MH_Schlitz_Y1 - (MH_Schlitz_L + 6.5) / 2 - 2 - (M3_Mutter_SW + 2 * Tol_Fest) / 2;8.0601;mm;Formel;;GP_S1_Y;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+181;Parameter;Grundplatte D01;GP_S2_X;=GP_X1 - 5;160;mm;Formel;Befestigung 2;GP_S2_X;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+182;Parameter;Grundplatte D01;GP_S2_Y;=GP_Y0 + 22;25;mm;Formel;;GP_S2_Y;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+183;Parameter;Grundplatte D01;GP_S3_X;=GP_X0 + 12;15;mm;Formel;Befestigung 3;GP_S3_X;;4;0;D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+184;Parameter;Grundplatte D01;GP_S3_Y;=MH_Schlitz_Y2 + (MH_Schlitz_L + 6.5) / 2 + 2 + (M3_Mutter_SW + 2 * Tol_Fest) / 2;61.1601;mm;Formel;;GP_S3_Y;;3;0;D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+185;Parameter;Grundplatte D01;GP_S4_X;=(GP_X0 + GP_X1) / 2;84;mm;Formel;Befestigung 4;GP_S4_X;;3;0;D02_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+186;Parameter;Grundplatte D01;GP_S4_Y;=GP_Y1 - 5;92;mm;Formel;;GP_S4_Y;;3;0;D02_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+187;Parameter;Grundplatte D01;GP_S5_X;=(GP_X0 + GP_X1) / 2;84;mm;Formel;Befestigung 5;GP_S5_X;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+188;Parameter;Grundplatte D01;GP_S5_Y;=GP_Y0 + 8;11;mm;Formel;;GP_S5_Y;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+189;Parameter;Grundplatte D01;GP_S6_X;=GP_X1 - 12;153;mm;Formel;Befestigung 6;GP_S6_X;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+190;Parameter;Grundplatte D01;GP_S6_Y;=Schiene_Y - 13;59;mm;Formel;;GP_S6_Y;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+191;Abschnitt;Festlagerbock D02;;;;;;Festlagerbock D02;;;;;;
+192;Parameter;Festlagerbock D02;FL_Wand;3;3;mm;Annahme;Wandstärke um die Lager;FL_Wand;;0;4;Spritzenpumpe_Makro_5.FCMacro;Formel
+193;Parameter;Festlagerbock D02;FL_Y0;=Spindel_Y - Lager_D / 2 - FL_Wand;69;mm;Formel;Vorderkante Lagergehäuse;FL_Y0;;2;1;D02_Korrektur_1.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+194;Parameter;Festlagerbock D02;FL_Y1;=Spindel_Y + Lager_D / 2 + FL_Wand;97;mm;Formel;Hinterkante (max. Gehaeuse_T - Wand - 0,5);FL_Y1;;8;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+195;Parameter;Festlagerbock D02;FL_Z0;=Spindel_Z - Lager_D / 2 - FL_Wand;26;mm;Formel;Unterkante Lagergehäuse, der Wagen fährt darunter durch;FL_Z0;;5;0;D02_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+196;Parameter;Festlagerbock D02;FL_Z1;=Spindel_Z + Lager_D / 2 + FL_Wand;54;mm;Formel;Oberkante Lagergehäuse;FL_Z1;;1;1;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+197;Parameter;Festlagerbock D02;FL_Saeule_Y0;=Schiene_Y + Wagen_B / 2 + 1;86.5;mm;Formel;Säule beginnt hinter dem Wagen;FL_Saeule_Y0;;8;4;D02_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+198;Parameter;Festlagerbock D02;FL_Saeule_Zusatz;4;4;mm;Annahme;Säule ragt so weit rechts über das Lagergehäuse;FL_Saeule_Zusatz;;4;2;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+199;Parameter;Festlagerbock D02;FL_Fuss_T;5;5;mm;Annahme;Dicke des Fußes;FL_Fuss_T;;6;0;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+200;Parameter;Festlagerbock D02;FL_Fuss_L;=FL_Saeule_Zusatz + 14 + ES_L_Versatz_X + FL_Schraube_Versatz_X;34.5;mm;Formel;Fuß ragt so weit rechts über das Lagergehäuse (wächst mit den Schrauben);FL_Fuss_L;;2;0;D02_Korrektur_1.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+201;Parameter;Festlagerbock D02;Loch_liegend;0.2;0.2;mm;Annahme;Zugabe für Löcher, die im Druck liegen;Loch_liegend;;38;0;D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D10_Niederhalter.FCMacro, D12_Deckel.FCMacro, D18_Modulhalter.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro, sp_helfer.py;Geometrie
+202;Abschnitt;Motorhalter D03;;;;;;Motorhalter D03;;;;;;
+203;Parameter;Motorhalter D03;MH_Fuss_T;4;4;mm;Annahme;Dicke des Fußes;MH_Fuss_T;;5;1;D03_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+204;Parameter;Motorhalter D03;MH_Fuss_L;12;12;mm;Annahme;Fuß ragt so weit links über die Halterplatte;MH_Fuss_L;;3;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+205;Parameter;Motorhalter D03;MH_Fuss_B;40;40;mm;Annahme;Breite des Fußes in Y;MH_Fuss_B;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+206;Parameter;Motorhalter D03;MH_Schraube_Y;15.5;15.5;mm;Annahme;Abstand der Fußschrauben von der Motorachse;MH_Schraube_Y;;0;2;Spritzenpumpe_Makro_5.FCMacro;Formel
+207;Parameter;Motorhalter D03;MH_Rippe_Y;9;9;mm;Annahme;Abstand der Rippen von der Motorachse;MH_Rippe_Y;;2;1;D03_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+208;Parameter;Motorhalter D03;MH_Rippe_T;3;3;mm;Annahme;Rippendicke;MH_Rippe_T;;2;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+209;Parameter;Motorhalter D03;MH_Rippe_H;=Motor_Z - sqrt(((Motor_Bund_D + 2 * Tol_Gleit) / 2) ^ 2 - MH_Rippe_Y ^ 2) - MH_Rippe_Luft - Grundplatte_OK - MH_Fuss_T;11.6531;mm;Formel;Rippenhöhe über dem Fuß (endet unter dem Bundloch);MH_Rippe_H;;2;0;D03_Korrektur_1.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+210;Abschnitt;Kinematik;;;;;;Kinematik;;;;;;
+211;Parameter;Kinematik;Kopf_Pos;0;0;mm;frei;Antriebskopf: 0 = leere Spritze ... Hub = voll;Kopf_Pos;;160;0;D02_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D19_Schienenstopper.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Hub_Korrektur_1.FCMacro, Kaufteile_Elektronik.FCMacro, Kinematik_Controller.FCMacro, STL_Export.FCMacro, STL_Export_2.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+212;Parameter;Kinematik;Greifer_Winkel;45;45;°;frei;0 = geschlossen, 90 = offen;Greifer_Winkel;;2;0;D09_Greifer_Kinematik.FCMacro, Kinematik_Controller.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+213;Parameter;Kinematik;Niederhalter_Winkel;0;0;°;frei;0 = auf der Spritze;Niederhalter_Winkel;;2;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro, Kinematik_Controller.FCMacro, STL_Export.FCMacro, STL_Export_2.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+214;Abschnitt;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);;;;;;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);;;;;;
+215;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Tol_Gleit;0.1;0.1;mm;Probe ok;Spiel je Seite, Druckteile gleitend (Nut 10,2 passt);Tol_Gleit;;10;8;D03_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+216;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Tol_Fest;0.05;0.05;mm;Probe ok;Spiel je Seite, Stifte und gesteckte Teile (Ø3,1 passt);Tol_Fest;;27;3;D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D10_Niederhalter.FCMacro, D14_D16_Frontblende_2.FCMacro, STL_Export.FCMacro, STL_Export_2.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+217;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Tol_Lager;0;0;mm;Probe ok;Zugabe auf Lager_D für Presssitz (Ø22,0 passt);Tol_Lager;;4;0;D04_Zell_Lagerbock.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+218;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Tol_Buchse;0;0;mm;Probe ok;Zugabe auf Buchse_D für Presssitz (Ø16,0 passt);Tol_Buchse;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+219;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Tol_Welle;0.1;0.1;mm;Probe ok;Zugabe auf Durchmesser für drehende Achsen (Ø4,1 passt);Tol_Welle;;0;0;D10_Niederhalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;nur Makro
+220;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Tol_Stange;0.4;0.4;mm;Probe ok;Zugabe auf Durchmesser, Stange gleitet durch Druckteil (Ø12,4 passt);Tol_Stange;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+221;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Tol_Z;0.1;0.1;mm;nicht geprüft;Zugabe in Druckrichtung (Schichten);Tol_Z;;6;4;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+222;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Einsatz_D;3.9;3.9;mm;Probe ok;Bohrung M3-Gewindeeinsatz (Ø3,9 hält);Einsatz_D;;30;0;D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D10_Niederhalter.FCMacro, D11_Korrektur_1.FCMacro, D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro, sp_helfer.py;Geometrie
+223;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Einsatz_T;6.5;6.5;mm;Hersteller;Tiefe für M3-Gewindeeinsatz;Einsatz_T;;26;1;D04_Zell_Lagerbock.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D10_Niederhalter.FCMacro, D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, D21_Festlagerstuetze.FCMacro, Spritzenpumpe_Makro_5.FCMacro, sp_helfer.py;Geometrie
+224;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);M3_D;3.4;3.4;mm;Norm;Durchgang M3;M3_D;;73;1;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D19_Schienenstopper.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro, Spritzenpumpe_Makro_5.FCMacro, sp_helfer.py;Geometrie
+225;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);M3_Kopf_D;6.2;6.2;mm;Norm;Senkung Zylinderkopf M3;M3_Kopf_D;;23;1;D02_Korrektur_1.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D11_Unterschale.FCMacro, D12_Korrektur_1.FCMacro, D14_D16_Frontblende_2.FCMacro, D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro, D19_Schienenstopper.FCMacro, D20_Endschalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+226;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);M3_Kopf_T;3.2;3.2;mm;Norm;Tiefe Senkung M3;M3_Kopf_T;;22;2;D02_Korrektur_1.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D11_Unterschale.FCMacro, D14_D16_Frontblende_2.FCMacro, D20_Endschalter.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+227;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);M4_D;4.5;4.5;mm;Norm;Durchgang M4;M4_D;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+228;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);M5_D;5.5;5.5;mm;Norm;Durchgang M5;M5_D;;0;0;Spritzenpumpe_Makro_5.FCMacro;nur Makro
+229;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Fase_Fuss;0.4;0.4;mm;Probe;Fase an der Druckbett-Kante gegen Elefantenfuß;Fase_Fuss;;5;0;D04_Zell_Lagerbock.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Spritzenpumpe_Makro_5.FCMacro;Geometrie
+230;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Probe_L;126;126;mm;fest;Toleranzprobe Länge;Probe_L;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+231;Parameter;Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe);Probe_B;86;86;mm;fest;Toleranzprobe Breite;Probe_B;;1;0;Spritzenpumpe_Makro_5.FCMacro;Geometrie
+233;Abschnitt;Zell- und Lagerbock D04;;;;;;Zell- und Lagerbock D04;;;;;;
+234;Parameter;Zell- und Lagerbock D04;ZB_Wand;3;3;mm;Annahme;Wandstärke um Lager und Buchse;ZB_Wand;;1;2;D04_Zell_Lagerbock.FCMacro;Geometrie
+235;Parameter;Zell- und Lagerbock D04;ZB_Y1;=Gehaeuse_T - Wand - 0.5;97;mm;Formel;Hinterkante;ZB_Y1;;9;2;D04_Zell_Lagerbock.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+236;Parameter;Zell- und Lagerbock D04;ZB_Lager_Y0;=Spindel_Y - Lager_D / 2 - ZB_Wand;69;mm;Formel;Vorderkante Lagergehäuse;ZB_Lager_Y0;;2;0;D04_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro;Geometrie
+237;Parameter;Zell- und Lagerbock D04;ZB_Lager_Z0;=Spindel_Z - Lager_D / 2 - ZB_Wand;26;mm;Formel;Unterkante Lagergehäuse, der Wagen fährt darunter durch;ZB_Lager_Z0;;2;1;D04_Zell_Lagerbock.FCMacro, D19_Schienenstopper.FCMacro;Geometrie
+238;Parameter;Zell- und Lagerbock D04;ZB_Luft_Zelle;1;1;mm;Annahme;Luft über und unter der Zelle im Schacht;ZB_Luft_Zelle;;0;2;D04_Zell_Lagerbock.FCMacro;Formel
+239;Parameter;Zell- und Lagerbock D04;ZB_Platte_T;4;4;mm;Annahme;Dicke von Boden und Decke des Zellschachts;ZB_Platte_T;;2;2;D04_Zell_Lagerbock.FCMacro;Geometrie
+240;Parameter;Zell- und Lagerbock D04;ZB_Boden_Z1;=Zelle_Z - ZB_Luft_Zelle;53;mm;Formel;Oberkante Schachtboden;ZB_Boden_Z1;;0;2;D04_Zell_Lagerbock.FCMacro;Formel
+241;Parameter;Zell- und Lagerbock D04;ZB_Boden_Z0;=ZB_Boden_Z1 - ZB_Platte_T;49;mm;Formel;Unterkante Schachtboden, über der Mutter;ZB_Boden_Z0;;3;1;D04_Korrektur_1.FCMacro, D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D11_D12_Halbe_2.FCMacro;Geometrie
+242;Parameter;Zell- und Lagerbock D04;ZB_Z1;=Zelle_Z + Zelle_Q + ZB_Luft_Zelle + ZB_Platte_T;71.7;mm;Formel;Oberkante D04;ZB_Z1;;5;2;D04_Zell_Lagerbock.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+243;Parameter;Zell- und Lagerbock D04;ZB_Y0;=Zelle_Y0 + Zelle_L - 2 * Zelle_Loch_Rand - Zelle_Loch_Abstand;61;mm;Formel;Vorderkante Arm und Schacht = Beginn Einspannbereich der Zelle;ZB_Y0;;5;2;D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+244;Parameter;Zell- und Lagerbock D04;ZB_Arm_T;6;6;mm;Annahme;Dicke des Arms in X;ZB_Arm_T;;4;2;D04_Zell_Lagerbock.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+245;Parameter;Zell- und Lagerbock D04;ZB_Arm_Z0;=ZB_Boden_Z1 - 1;52;mm;Formel;Unterkante Arm, darunter fährt der Mitnehmer;ZB_Arm_Z0;;1;2;D04_Zell_Lagerbock.FCMacro, D05_Mitnehmer.FCMacro, D12_Korrektur_1.FCMacro, Hub_Korrektur_1.FCMacro;Geometrie
+246;Parameter;Zell- und Lagerbock D04;ZB_Kabel_Raum;5;5;mm;Annahme;Platz hinter der Zelle für den Kabelabgang;ZB_Kabel_Raum;;0;1;D04_Zell_Lagerbock.FCMacro;Formel
+247;Parameter;Zell- und Lagerbock D04;ZB_Steg_Y0;=Zelle_Y0 + Zelle_L + ZB_Kabel_Raum;91;mm;Formel;Vorderkante Steg (hinter der Mutter);ZB_Steg_Y0;;1;0;D04_Zell_Lagerbock.FCMacro;Geometrie
+248;Parameter;Zell- und Lagerbock D04;ZB_Fuss_T;5;5;mm;Annahme;Dicke der Füße;ZB_Fuss_T;;5;0;D04_Zell_Lagerbock.FCMacro;Geometrie
+249;Parameter;Zell- und Lagerbock D04;ZB_Fuss_L;22;22;mm;Annahme;Hinterer Fuß ragt so weit links über die Zelle;ZB_Fuss_L;;2;1;D04_Zell_Lagerbock.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+250;Parameter;Zell- und Lagerbock D04;ZB_Vorn_Y1;=Schiene_Y - Wagen_B / 2 - Luft_Axial;57.5;mm;Formel;Hinterkante vorderes Bein (vor dem Wagen);ZB_Vorn_Y1;;2;1;D04_Zell_Lagerbock.FCMacro, D19_Schienenstopper.FCMacro;Geometrie
+251;Parameter;Zell- und Lagerbock D04;ZB_Bein_B;12.5;12.5;mm;Annahme;Breite vorderes Bein in Y;ZB_Bein_B;;2;1;D04_Zell_Lagerbock.FCMacro;Geometrie
+252;Parameter;Zell- und Lagerbock D04;ZB_Fuss_Vorn_L;9;9;mm;Annahme;Vorderer Fuß ragt so weit vor das Bein;ZB_Fuss_Vorn_L;;1;1;D04_Zell_Lagerbock.FCMacro;Geometrie
+253;Parameter;Zell- und Lagerbock D04;ZB_Buchse_Spiel;0.3;0.3;mm;Annahme;Zugabe auf Buchse_D, Buchse wird eingeklebt;ZB_Buchse_Spiel;;2;0;D04_Zell_Lagerbock.FCMacro;Geometrie
+254;Parameter;Zell- und Lagerbock D04;ZB_Deckel_Y;=ZB_Y1 - 5;92;mm;Formel;Gewindeeinsatz rechts für die Deckelbefestigung, Y;ZB_Deckel_Y;;4;0;D04_Zell_Lagerbock.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro;Geometrie
+255;Parameter;Zell- und Lagerbock D04;ZB_Deckel_Z;=ZB_Z1 - 6;65.7;mm;Formel;Gewindeeinsatz rechts für die Deckelbefestigung, Z;ZB_Deckel_Z;;4;0;D04_Zell_Lagerbock.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro;Geometrie
+256;Parameter;Zell- und Lagerbock D04;LB_Schraube3_X;=Loslager_X0 + Lager_B / 2 - 0.5;160.5;mm;Formel;Schraube 3 Zell- und Lagerbock (vorn);LB_Schraube3_X;;4;0;D04_Zell_Lagerbock.FCMacro, D11_Unterschale.FCMacro;Geometrie
+257;Parameter;Zell- und Lagerbock D04;LB_Schraube3_Y;=ZB_Vorn_Y1 - ZB_Bein_B - ZB_Fuss_Vorn_L + 4;40;mm;Formel;;LB_Schraube3_Y;;4;0;D04_Zell_Lagerbock.FCMacro, D11_Unterschale.FCMacro;Geometrie
+259;Abschnitt;Mitnehmer D05;;;;;;Mitnehmer D05;;;;;;
+260;Parameter;Mitnehmer D05;ZM_Z0;=Grundplatte_OK + Wagen_H;19;mm;Formel;Unterkante = Wagenoberkante;ZM_Z0;;11;1;D02_Korrektur_1.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+261;Parameter;Mitnehmer D05;ZM_Z1;=ZB_Arm_Z0 - Luft_Axial;51;mm;Formel;Oberkante, fährt unter dem Arm von D04 durch;ZM_Z1;;8;1;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+262;Parameter;Mitnehmer D05;ZM_Basis_T;6;6;mm;Annahme;Dicke der Grundplatte auf dem Wagen;ZM_Basis_T;;7;0;D05_Mitnehmer.FCMacro;Geometrie
+263;Parameter;Mitnehmer D05;ZM_Basis_X0;=Wagen_X0 + Wagen_L / 2 - Wagen_Loch_C / 2 - 5;38;mm;Formel;Linke Kante Grundplatte bei leerer Spritze;ZM_Basis_X0;;1;0;D02_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;Geometrie
+264;Parameter;Mitnehmer D05;ZM_Basis_X1;=Wagen_X0 + Wagen_L / 2 + Wagen_Loch_C / 2 + 5;68;mm;Formel;Rechte Kante Grundplatte bei leerer Spritze;ZM_Basis_X1;;1;0;D05_Mitnehmer.FCMacro;Geometrie
+265;Parameter;Mitnehmer D05;ZM_Basis_Y1;=FL_Saeule_Y0 - 0.5;86;mm;Formel;Hinterkante Grundplatte, vor der Säule von D02;ZM_Basis_Y1;;1;0;D05_Mitnehmer.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+266;Parameter;Mitnehmer D05;ZM_Y0;=Motor_Y + Motor_Kante / 2 + Luft_Axial;56.7601;mm;Formel;Vorderkante neben dem Motor;ZM_Y0;;3;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;Geometrie
+267;Parameter;Mitnehmer D05;ZM_Y1;=Spindel_Y + Mutter_Flansch_D / 2;94;mm;Formel;Hinterkante;ZM_Y1;;1;1;D05_Mitnehmer.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+268;Parameter;Mitnehmer D05;ZM_Motor_X;=Motor_X + Motor_L + Luft_Axial;54;mm;Formel;Ab hier ist bei leerer Spritze der Motor vorbei;ZM_Motor_X;;7;0;D02_Korrektur_1.FCMacro, D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;Geometrie
+269;Parameter;Mitnehmer D05;ZM_Wand;3;3;mm;Annahme;Wand um die Stange, vorn und hinten;ZM_Wand;;2;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;Geometrie
+270;Parameter;Mitnehmer D05;ZM_Huelse_X1;=Loslager_X0 - Hub - Luft_Axial;74.5;mm;Formel;Ende der Stangenhülse bei leerer Spritze;ZM_Huelse_X1;;7;1;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D11_Unterschale.FCMacro, Hub_Korrektur_1.FCMacro;Geometrie
+271;Parameter;Mitnehmer D05;ZM_Huelse_Z1;=ZB_Boden_Z0 - Luft_Axial;48;mm;Formel;Oberkante Stangenhülse, fährt unter dem Schachtboden von D04 durch;ZM_Huelse_Z1;;4;1;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+272;Parameter;Mitnehmer D05;ZM_Schulter_T;2;2;mm;Annahme;Schulter, an der die Stange anliegt;ZM_Schulter_T;;2;1;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;Geometrie
+273;Parameter;Mitnehmer D05;ZM_Kabel_D;8;8;mm;Annahme;nur D05 Stand 1 (Kabelloch Ø8), ersetzt durch D05_Korrektur_1;ZM_Kabel_D;;0;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;nur Makro
+274;Parameter;Mitnehmer D05;ZM_Kabel_H;8;8;mm;Annahme;nur D05 Stand 1 (Kabelkanal), ersetzt durch D05_Korrektur_1;ZM_Kabel_H;;0;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;nur Makro
+276;Abschnitt;Flanschgabel D07;;;;;;Flanschgabel D07;;;;;;
+277;Parameter;Flanschgabel D07;FG_Luft;0.15;0.15;mm;Annahme;Spiel je Seite zwischen Flansch und Gabelwand;FG_Luft;;0;3;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Hub_Korrektur_1.FCMacro;Formel
+278;Parameter;Flanschgabel D07;FG_X0;=Zelle_X + Zelle_Q;153.6;mm;Formel;Anlagefläche an der Zelle;FG_X0;;4;1;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+279;Parameter;Flanschgabel D07;FG_Wand_X0;=FG_X0 + Spalt_Zelle;154.85;mm;Formel;Linke Fläche der Gabel (über dem Messbereich);FG_Wand_X0;;4;1;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro, D12_Deckel.FCMacro;Geometrie
+280;Parameter;Flanschgabel D07;FG_Schlitz_X0;=Flansch_X - FG_Luft;157.35;mm;Formel;Schlitz links;FG_Schlitz_X0;;1;1;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+281;Parameter;Flanschgabel D07;FG_Schlitz_X1;=Flansch_X + Flansch_T + FG_Luft;160.85;mm;Formel;Schlitz rechts;FG_Schlitz_X1;;1;2;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+282;Parameter;Flanschgabel D07;FG_Wand_X1;=FG_Schlitz_X1 + Gabel_Wand_T;163.35;mm;Formel;Rechte Wand außen;FG_Wand_X1;;1;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+283;Parameter;Flanschgabel D07;FG_X1;=Gehaeuse_L - Wand - Luft_Wand;164.5;mm;Formel;Rechte Fläche des Gabelbodens, 1 mm vor der Stirnwand;FG_X1;;10;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+284;Parameter;Flanschgabel D07;FG_Y0;=Wand + Luft_Wand;3.5;mm;Formel;Vorderkante, 1 mm hinter der Frontwand;FG_Y0;;3;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+285;Parameter;Flanschgabel D07;FG_Y1;=Achse_Y + Flansch_B / 2;53.5;mm;Formel;Hinterkante;FG_Y1;;3;1;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+286;Parameter;Flanschgabel D07;FG_Z0;=Zelle_Z - 1;53;mm;Formel;Unterkante;FG_Z0;;4;1;D05_Mitnehmer.FCMacro, D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D11_Korrektur_1.FCMacro, D12_Deckel.FCMacro;Geometrie
+287;Parameter;Flanschgabel D07;FG_Boden_Z1;=Achse_Z - Flansch_H / 2 - 1.5;67;mm;Formel;Oberkante Gabelboden, 1,5 mm unter dem Flansch;FG_Boden_Z1;;3;1;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+288;Parameter;Flanschgabel D07;FG_Z1;=Gehaeuse_H - Wand + 5;82.5;mm;Formel;Oberkante der Wände, ragen durch das Deckelfenster;FG_Z1;;2;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+289;Parameter;Flanschgabel D07;FG_Freischnitt_R;=Zylinder_D / 2 + 0.5;15.85;mm;Formel;Freischnitt für Zylinder und Kolbenstange;FG_Freischnitt_R;;1;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+290;Parameter;Flanschgabel D07;FG_Pad_Y1;=Zelle_Y0 + 2 * Zelle_Loch_Rand + Zelle_Loch_Abstand;31;mm;Formel;Ende der Anlagefläche an der Zelle;FG_Pad_Y1;;1;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+291;Parameter;Flanschgabel D07;Schalter_L;12.85;12.85;mm;gemessen;Flanschschalter Länge (in Y);Schalter_L;;5;1;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+292;Parameter;Flanschgabel D07;Schalter_B;5.8;5.8;mm;Platzhalter;Flanschschalter Breite (in X);Schalter_B;;3;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+293;Parameter;Flanschgabel D07;Schalter_H;6.05;6.05;mm;gemessen;Flanschschalter Gehäusehöhe ohne Hebel und Anschlüsse;Schalter_H;;1;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+294;Parameter;Flanschgabel D07;FG_Schalter_X;=(FG_Schlitz_X0 + FG_Schlitz_X1) / 2;159.1;mm;Formel;Mitte Flanschschalter X (Hebel mittig unter dem Flansch);FG_Schalter_X;;5;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+295;Parameter;Flanschgabel D07;FG_Schalter_Y;=Zelle_Y0 + Zelle_Loch_Rand + Zelle_Loch_Abstand + (1.6 * Zelle_Gewinde_D + 1) / 2 + FG_Schalter_Steg + FG_Hebel_Vorlauf + FG_Schalter_Spiel_Y + Schalter_L / 2;38.925;mm;Formel;Mitte Flanschschalter Y (direkt hinter Zellschraube 2);FG_Schalter_Y;;9;0;D07_Flanschgabel.FCMacro, D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+297;Abschnitt;Servo MG90S (Platzhalter);;;;;;Servo MG90S (Platzhalter);;;;;;
+298;Parameter;Servo MG90S (Platzhalter);Servo_L;22.8;22.8;mm;Platzhalter;Gehäuselänge (Richtung Welle - Gehäuseende);Servo_L;;8;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+299;Parameter;Servo MG90S (Platzhalter);Servo_B;12.2;12.2;mm;Platzhalter;Gehäusebreite;Servo_B;;12;3;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+300;Parameter;Servo MG90S (Platzhalter);Servo_H;22.7;22.7;mm;Platzhalter;Gehäusehöhe ohne Dom;Servo_H;;2;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+301;Parameter;Servo MG90S (Platzhalter);Servo_Lasche_L;32.3;32.3;mm;Platzhalter;Länge über die Befestigungslaschen;Servo_Lasche_L;;4;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+302;Parameter;Servo MG90S (Platzhalter);Servo_Lasche_T;2.5;2.5;mm;Platzhalter;Laschendicke;Servo_Lasche_T;;2;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+303;Parameter;Servo MG90S (Platzhalter);Servo_Lasche_A;4.3;4.3;mm;Platzhalter;Gehäuseoberseite bis Laschen;Servo_Lasche_A;;8;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+304;Parameter;Servo MG90S (Platzhalter);Servo_Loch_A;27.8;27.8;mm;Platzhalter;Lochabstand der Laschen;Servo_Loch_A;;4;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+305;Parameter;Servo MG90S (Platzhalter);Servo_Welle_A;5.9;5.9;mm;Platzhalter;Wellenmitte bis nächstes Gehäuseende;Servo_Welle_A;;0;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Formel
+306;Parameter;Servo MG90S (Platzhalter);Servo_Dom_D;11.8;11.8;mm;Platzhalter;Getriebedom Durchmesser;Servo_Dom_D;;4;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+307;Parameter;Servo MG90S (Platzhalter);Servo_Dom_H;2.8;2.8;mm;Platzhalter;Getriebedom über der Gehäuseoberseite (ohne Welle);Servo_Dom_H;;8;3;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+308;Parameter;Servo MG90S (Platzhalter);Servo_Schraube_D;1.8;1.8;mm;Annahme;Kernloch für die Servoschrauben;Servo_Schraube_D;;4;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+310;Abschnitt;Antriebskopf D08;;;;;;Antriebskopf D08;;;;;;
+311;Parameter;Antriebskopf D08;FK_Polster_T;1.5;1.5;mm;Annahme;Gummipolster auf der Druckfläche;FK_Polster_T;;0;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Formel
+312;Parameter;Antriebskopf D08;FK_Wand;2;2;mm;Annahme;Wandstärke Kopf;FK_Wand;;0;4;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;Formel
+313;Parameter;Antriebskopf D08;FK_X0;=Kopf_Flaeche_X + FK_Polster_T;199.9;mm;Formel;Vorderseite Kopf (Druckfläche ohne Polster), leere Spritze;FK_X0;;35;2;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+314;Parameter;Antriebskopf D08;FK_Servo_Y;=Kolbenflansch_D / 2 + 1 + Servo_B / 2 + Tol_Gleit;22.2;mm;Formel;Servowellen neben der Spritzenachse (Y);FK_Servo_Y;;36;2;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D09_Greifer_Kinematik.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+315;Parameter;Antriebskopf D08;FK_Y0;=Achse_Y - FK_Servo_Y - Servo_B / 2 - Tol_Gleit - FK_Wand;-1.9;mm;Formel;Vorderkante Kopf;FK_Y0;;15;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+316;Parameter;Antriebskopf D08;FK_Klemm_B;30;30;mm;Annahme;Breite der Stangenklemme (Y);FK_Klemm_B;;1;2;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+317;Parameter;Antriebskopf D08;FK_Y1;=Stange_Y + FK_Klemm_B / 2;76;mm;Formel;Hinterkante Kopf (Hals);FK_Y1;;13;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;Geometrie
+318;Parameter;Antriebskopf D08;FK_Z1;=Achse_Z + Kolbenflansch_D / 2 + FK_Wand;103;mm;Formel;Oberkante Kopf;FK_Z1;;23;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+319;Parameter;Antriebskopf D08;FK_Servo_Zm;=Achse_Z + Servo_Welle_A - Servo_L / 2;80.5;mm;Formel;Mitte der Servogehäuse (Z), Welle auf Höhe der Spritzenachse;FK_Servo_Zm;;18;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+320;Parameter;Antriebskopf D08;FK_Z_mitte;=FK_Servo_Zm - Servo_Lasche_L / 2 - Tol_Gleit - FK_Boden_T;60.05;mm;Formel;Unterkante des oberen Kopfteils;FK_Z_mitte;;26;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+321;Parameter;Antriebskopf D08;FK_Kabel_D;5;5;mm;Annahme;nicht mehr verwendet (D08 mit Klappe);FK_Kabel_D;;0;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Formel
+322;Parameter;Antriebskopf D08;FK_X_Kabel;=FK_X0 + Servo_H + FK_Kabel_D / 2;225.1;mm;Formel;nicht mehr verwendet (D08 mit Klappe);FK_X_Kabel;;0;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;nur Makro
+323;Parameter;Antriebskopf D08;FK_X1;=FK_X_T + FK_Klappe_T;230.4;mm;Formel;Rückseite Kopf, leere Spritze;FK_X1;;4;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+324;Parameter;Antriebskopf D08;FK_Klemm_Spalt;0.5;0.5;mm;Annahme;Spalt zwischen Kopf und Klemmdeckel;FK_Klemm_Spalt;;6;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+325;Parameter;Antriebskopf D08;FK_Z0;=Stange_Z - Stange_D / 2 - 4;30;mm;Formel;Unterkante Klemmdeckel;FK_Z0;;19;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;Geometrie
+326;Parameter;Antriebskopf D08;FK_Klemm_Schraube_Y;=Stange_D / 2 + 3.5;9.5;mm;Formel;Klemmschrauben neben der Stangenachse (Y);FK_Klemm_Schraube_Y;;12;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+327;Parameter;Antriebskopf D08;Kond_D;10;10;mm;Platzhalter;Kondensator 470 µF, Durchmesser;Kond_D;;2;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+328;Parameter;Antriebskopf D08;Kond_L;16;16;mm;Platzhalter;Kondensator 470 µF, Länge;Kond_L;;2;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+329;Parameter;Antriebskopf D08;FK_Kond_Y;=Achse_Y;28.5;mm;Formel;Kondensator zwischen den Servos (Y);FK_Kond_Y;;2;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+331;Abschnitt;Servo und Kolben (Ergänzung);;;;;;Servo und Kolben (Ergänzung);;;;;;
+332;Parameter;Servo und Kolben (Ergänzung);Servo_Welle_D;4.8;4.8;mm;Platzhalter;Servowelle Außen-Ø der Verzahnung;Servo_Welle_D;;4;2;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+333;Parameter;Servo und Kolben (Ergänzung);Servo_Welle_L;3;3;mm;Platzhalter;Servowelle Länge über dem Dom;Servo_Welle_L;;2;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+334;Parameter;Servo und Kolben (Ergänzung);Kolbenstange_D;20;20;mm;Platzhalter;Kolbenstange der Spritze, größte Breite;Kolbenstange_D;;1;1;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+336;Abschnitt;Greiferärmchen D09;;;;;;Greiferärmchen D09;;;;;;
+337;Parameter;Greiferärmchen D09;FA_Luft;0.5;0.5;mm;Annahme;Luft zwischen Ärmchen und Kolbenflansch (X);FA_Luft;;0;1;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Formel
+338;Parameter;Greiferärmchen D09;FA_T;3.5;3.5;mm;Annahme;Dicke der Ärmchen (X);FA_T;;4;1;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+339;Parameter;Greiferärmchen D09;FA_B;6;6;mm;Annahme;Breite des Fingers;FA_B;;4;0;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+340;Parameter;Greiferärmchen D09;FA_Wand;2;2;mm;Annahme;Wand der Nabe;FA_Wand;;0;1;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Formel
+341;Parameter;Greiferärmchen D09;FA_Presszug;0.2;0.2;mm;Annahme;Nabenbohrung kleiner als die Welle;FA_Presszug;;2;0;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+342;Parameter;Greiferärmchen D09;FA_X1;=Kopf_Flaeche_X - Kolbenflansch_T - FA_Luft;195.9;mm;Formel;Innenseite Ärmchen (zum Kolbenflansch), leere Spritze;FA_X1;;0;1;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Formel
+343;Parameter;Greiferärmchen D09;FA_X0;=FA_X1 - FA_T;192.4;mm;Formel;Außenseite Ärmchen, leere Spritze;FA_X0;;10;0;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+344;Parameter;Greiferärmchen D09;FA_Nabe_R;=Servo_Welle_D / 2 + FA_Wand;4.4;mm;Formel;Nabenradius;FA_Nabe_R;;2;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+345;Parameter;Greiferärmchen D09;FA_Nabe_X1;=FK_Servo_X - Servo_Dom_H - 0.3;200.9;mm;Formel;Nabe endet 0,3 mm vor dem Servodom;FA_Nabe_X1;;4;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+346;Parameter;Greiferärmchen D09;FA_Bohr_X0;=FK_Servo_X - Servo_Dom_H - Servo_Welle_L - 0.3;197.9;mm;Formel;Grund der Nabenbohrung;FA_Bohr_X0;;6;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+347;Parameter;Greiferärmchen D09;FA_Tip_R;=Kolbenstange_D / 2 + 1.5;11.5;mm;Formel;Fingerspitze: Abstand zur Spritzenachse;FA_Tip_R;;4;0;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+349;Abschnitt;Antriebskopf D08;;;;;;Antriebskopf D08;;;;;;
+350;Parameter;Antriebskopf D08;FK_Schulter_T;2;2;mm;Annahme;Schulter hinter dem Stangenende;FK_Schulter_T;;0;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Formel
+351;Parameter;Antriebskopf D08;FK_X_T;=Kopf_Flaeche_X + Stange_Kopf_Tiefe + FK_Schulter_T;224.4;mm;Formel;Rückseite Hauptteil = Anlage der Klappe, leere Spritze;FK_X_T;;72;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+352;Parameter;Antriebskopf D08;FK_Kabel_T;4;4;mm;Annahme;"Kabelraum Stand 2; bestimmt mit FK_Wand die Dicke der Klappe";FK_Kabel_T;;0;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;Formel
+353;Parameter;Antriebskopf D08;FK_Kabel_Band;12;12;mm;Annahme;nur D08 Stand 2 (Kabelband), ersetzt durch D08_Korrektur_1;FK_Kabel_Band;;0;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;nur Makro
+354;Parameter;Antriebskopf D08;FK_Klappe_T;=FK_Kabel_T + FK_Wand;6;mm;Formel;Dicke der Klappe;FK_Klappe_T;;22;2;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+356;Abschnitt;Mitnehmer D05;;;;;;Mitnehmer D05;;;;;;
+357;Parameter;Mitnehmer D05;ZM_Klemm_Y0;=Stange_Y - Stange_D / 2 - 11;44;mm;Formel;Vorderkante der Stangenklemme;ZM_Klemm_Y0;;5;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;Geometrie
+358;Parameter;Mitnehmer D05;ZM_Klemm_Y1;=ZB_Y0 - 3;58;mm;Formel;Hinterkante der hohen Klemmbacke, vor dem Schacht von D04;ZM_Klemm_Y1;;2;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;Geometrie
+359;Parameter;Mitnehmer D05;ZM_Klemm_Schlitz;1;1;mm;Annahme;nur D05 Stand 1 (Schlitzklemme), ersetzt durch D05_Korrektur_1;ZM_Klemm_Schlitz;;0;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;nur Makro
+360;Parameter;Mitnehmer D05;ZM_Klemm_Schraube_Y;=Stange_Y - Stange_D / 2 - 5.5;49.5;mm;Formel;nur D05 Stand 1 (Schlitzklemme), ersetzt durch D05_Korrektur_1;ZM_Klemm_Schraube_Y;;0;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;nur Makro
+361;Parameter;Mitnehmer D05;ZM_Klemm_Schraube_L;20;20;mm;Annahme;nur D05 Stand 1 (Schlitzklemme), ersetzt durch D05_Korrektur_1;ZM_Klemm_Schraube_L;;0;1;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;Formel
+362;Parameter;Mitnehmer D05;ZM_Klemm_Mutter_Z;=ZM_Z1 - M3_Kopf_T - ZM_Klemm_Schraube_L - 0.2;27.6;mm;Formel;nur D05 Stand 1 (Schlitzklemme), ersetzt durch D05_Korrektur_1;ZM_Klemm_Mutter_Z;;0;0;D05_Korrektur_1.FCMacro, D05_Mitnehmer.FCMacro;nur Makro
+364;Abschnitt;Magnet und Hall-Sensor;;;;;;Magnet und Hall-Sensor;;;;;;
+365;Parameter;Magnet und Hall-Sensor;Magnet_D;6;6;mm;Datenblatt;Magnet Durchmesser (diametral magnetisiert);Magnet_D;;1;0;D10_Niederhalter.FCMacro;Geometrie
+366;Parameter;Magnet und Hall-Sensor;Magnet_T;3;3;mm;Datenblatt;Magnet Dicke;Magnet_T;;1;0;D10_Niederhalter.FCMacro;Geometrie
+367;Parameter;Magnet und Hall-Sensor;Hall_B;4.5;4.5;mm;Platzhalter;DRV5055 TO-92, Breite;Hall_B;;1;0;D10_Niederhalter.FCMacro;Geometrie
+368;Parameter;Magnet und Hall-Sensor;Hall_H;4.5;4.5;mm;Platzhalter;DRV5055 TO-92, Körperhöhe (ohne Beinchen);Hall_H;;1;0;D10_Niederhalter.FCMacro;Geometrie
+369;Parameter;Magnet und Hall-Sensor;Hall_T;3.6;3.6;mm;Platzhalter;DRV5055 TO-92, Dicke;Hall_T;;1;0;D10_Niederhalter.FCMacro;Geometrie
+370;Parameter;Magnet und Hall-Sensor;Hall_Elem_T;0.8;0.8;mm;Platzhalter;Hall-Element unter der beschrifteten Fläche;Hall_Elem_T;;0;0;D10_Niederhalter.FCMacro;nur Makro
+372;Abschnitt;Niederhalter D10;;;;;;Niederhalter D10;;;;;;
+373;Parameter;Niederhalter D10;NH_X_Mitte;110;110;mm;Annahme;Mitte des Niederhalters in X;NH_X_Mitte;;7;2;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+374;Parameter;Niederhalter D10;NH_B;36;36;mm;Annahme;Breite des Bügels in X (Nabe, Arm, Leiste);NH_B;;0;2;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Formel
+375;Parameter;Niederhalter D10;NH_Arm_W;160;160;°;Annahme;nicht mehr verwendet (D10 Version 4);NH_Arm_W;;0;0;D10_Niederhalter.FCMacro;nur Makro
+376;Parameter;Niederhalter D10;NH_Arm_L;28.6;28.6;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Arm_L;;0;0;D10_Niederhalter.FCMacro;nur Makro
+377;Parameter;Niederhalter D10;NH_Arm_T;6;6;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Arm_T;;0;0;D10_Niederhalter.FCMacro;nur Makro
+378;Parameter;Niederhalter D10;NH_Leiste_R;5;5;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Leiste_R;;0;1;D10_Niederhalter.FCMacro;Formel
+379;Parameter;Niederhalter D10;NH_Nabe_R;=NH_Z_Top - NH_Z;8.7;mm;Formel;Radius der Nabe (reicht bis zur Oberkante);NH_Nabe_R;;0;3;D10_Niederhalter.FCMacro;Formel
+380;Parameter;Niederhalter D10;NH_Achse_D;4;4;mm;Norm;Achsstifte (Zylinderstift Edelstahl);NH_Achse_D;;2;0;D10_Niederhalter.FCMacro;Geometrie
+381;Parameter;Niederhalter D10;NH_Stift_L1;12;12;mm;Kaufteil;Achsstift rechts, ohne Feder (Ø4 x 12 mm);NH_Stift_L1;;1;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Geometrie
+382;Parameter;Niederhalter D10;NH_Stift_L2;20;20;mm;Kaufteil;Achsstift links, trägt die Feder (Ø4 x 20 mm);NH_Stift_L2;;1;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Geometrie
+383;Parameter;Niederhalter D10;NH_Stift_Pass;-0.1;-0.1;mm;Annahme;Zugabe Stiftbohrung in der Lasche (fest, einkleben);NH_Stift_Pass;;0;0;D10_Niederhalter.FCMacro;nur Makro
+384;Parameter;Niederhalter D10;NH_Spalt;1;1;mm;Annahme;Axialspiel Bügel zur Wange ohne Feder (nach Korrektur 1 rechts);NH_Spalt;;0;1;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Formel
+385;Parameter;Niederhalter D10;NH_Spalt_Feder;1;1;mm;Annahme;Axialspiel Bügel zur Wange mit Feder (nach Korrektur 1 links);NH_Spalt_Feder;;0;1;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Formel
+386;Parameter;Niederhalter D10;NH_Lasche_T;4;4;mm;Annahme;Dicke Wange ohne Feder (nach Korrektur 1 rechts);NH_Lasche_T;;0;1;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Formel
+387;Parameter;Niederhalter D10;NH_Lasche_R;7;7;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Lasche_R;;0;0;D10_Niederhalter.FCMacro;nur Makro
+388;Parameter;Niederhalter D10;NH_Hall_A;=NH_Z - NH_Hall_Z + NH_Hall_Elem_H;11.4;mm;Formel;Drehachse bis Hall-Element;NH_Hall_A;;0;0;D10_Niederhalter.FCMacro;nur Makro
+389;Parameter;Niederhalter D10;NH_Feder_Da;=NH_Feder_Di + 2 * NH_Feder_d;7.6;mm;Platzhalter;Schenkelfeder außen;NH_Feder_Da;;0;1;D10_Niederhalter.FCMacro;Formel
+390;Parameter;Niederhalter D10;NH_Feder_d;0.8;0.8;mm;Platzhalter;Schenkelfeder Drahtstärke;NH_Feder_d;;0;3;D10_Niederhalter.FCMacro;Formel
+391;Parameter;Niederhalter D10;NH_Feder_L;6;6;mm;Platzhalter;nicht mehr verwendet (Neudesign D10);NH_Feder_L;;0;1;D10_Niederhalter.FCMacro;Formel
+392;Parameter;Niederhalter D10;NH_Feder_R_fest;4.6;4.6;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Feder_R_fest;;0;0;D10_Niederhalter.FCMacro;nur Makro
+393;Parameter;Niederhalter D10;NH_Feder_W_fest;270;270;°;Annahme;nicht mehr verwendet (D10 Version 4);NH_Feder_W_fest;;0;0;D10_Niederhalter.FCMacro;nur Makro
+394;Parameter;Niederhalter D10;NH_Offen_W;31;31;°;Annahme;Öffnungsanschlag (Bügel beim Einlegen von Hand halten);NH_Offen_W;;0;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;nur Makro
+395;Parameter;Niederhalter D10;NH_Leer_W;26;26;°;Annahme;Leer-Anschlag: Schwenkweg unter die Spritzenlage ohne Spritze;NH_Leer_W;;0;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;nur Makro
+396;Parameter;Niederhalter D10;NH_Nase_W;-50;-50;°;Annahme;nicht mehr verwendet (D10 Version 4);NH_Nase_W;;0;0;D10_Niederhalter.FCMacro;nur Makro
+397;Parameter;Niederhalter D10;NH_Nase_B;4;4;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Nase_B;;0;0;D10_Niederhalter.FCMacro;nur Makro
+398;Parameter;Niederhalter D10;NH_Steg_T;8;8;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Steg_T;;0;0;D10_Niederhalter.FCMacro;nur Makro
+399;Parameter;Niederhalter D10;NH_Einsatz_dX;8;8;mm;Annahme;Gewindeeinsätze neben der Mitte (X);NH_Einsatz_dX;;2;0;D10_Niederhalter.FCMacro, D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+400;Parameter;Niederhalter D10;NH_Leiste_Y;=Achse_Y;28.5;mm;Formel;nicht mehr verwendet (D10 Version 4);NH_Leiste_Y;;0;0;D10_Niederhalter.FCMacro;nur Makro
+401;Parameter;Niederhalter D10;NH_Leiste_Z;=Achse_Z + Zylinder_D / 2 + NH_Leiste_R;106.35;mm;Formel;nicht mehr verwendet (D10 Version 4);NH_Leiste_Z;;0;0;D10_Niederhalter.FCMacro;nur Makro
+402;Parameter;Niederhalter D10;NH_Y;=Achse_Y + NH_P_dY;56;mm;Formel;Drehachse Y;NH_Y;;7;2;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro, D12_Deckel.FCMacro;Geometrie
+403;Parameter;Niederhalter D10;NH_Z;=Achse_Z + NH_P_dZ;96;mm;Formel;Drehachse Z;NH_Z;;5;3;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Geometrie
+404;Parameter;Niederhalter D10;NH_X0;=NH_X_Mitte - NH_B / 2;92;mm;Formel;Bügel links;NH_X0;;2;1;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Geometrie
+405;Parameter;Niederhalter D10;NH_X1;=NH_X_Mitte + NH_B / 2;128;mm;Formel;Bügel rechts;NH_X1;;0;1;D10_Niederhalter.FCMacro;Formel
+406;Parameter;Niederhalter D10;NH_LB_X0;=NH_X0 - NH_Spalt - NH_Lasche_T;87;mm;Formel;Lagerbock links;NH_LB_X0;;1;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Geometrie
+407;Parameter;Niederhalter D10;NH_LB_X1;=NH_X1 + NH_Spalt_Feder + NH_Lasche_T2;133;mm;Formel;Lagerbock rechts;NH_LB_X1;;1;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Geometrie
+408;Parameter;Niederhalter D10;NH_Basis_Y0;=Achse_Y + Mulde_R + NH_LB_Luft;45.55;mm;Formel;Lagerbock Vorderkante;NH_Basis_Y0;;0;0;D10_Niederhalter.FCMacro, D12_Deckel.FCMacro;nur Makro
+409;Parameter;Niederhalter D10;NH_Nase_R;=NH_Nabe_R + 1.5;10.2;mm;Formel;nicht mehr verwendet (D10 Version 4);NH_Nase_R;;0;0;D10_Niederhalter.FCMacro;nur Makro
+410;Parameter;Niederhalter D10;NH_Steg_Y0;=NH_Y + NH_Nabe_R + NH_Luft;65.1;mm;Formel;Lagerbock: Wand hinter der Nabe (Block mit Einsätzen);NH_Steg_Y0;;0;1;D10_Niederhalter.FCMacro, D12_Deckel.FCMacro;Formel
+411;Parameter;Niederhalter D10;NH_Steg_Y1;=NH_Basis_Y1;74;mm;Formel;Lagerbock: Hinterkante des Blocks mit Einsätzen;NH_Steg_Y1;;0;1;D10_Niederhalter.FCMacro, D12_Deckel.FCMacro;Formel
+412;Parameter;Niederhalter D10;NH_Steg_Z1;=NH_Z_Top;104.7;mm;Formel;Oberkante Lagerbock;NH_Steg_Z1;;0;0;D10_Niederhalter.FCMacro;nur Makro
+413;Parameter;Niederhalter D10;NH_Hall_Z;=NH_Z - NH_Nabe_R - NH_Luft - NH_Hall_Dach;86.1;mm;Formel;Oberkante Hall-Sensor (stehend, am Taschendach);NH_Hall_Z;;1;2;D10_Niederhalter.FCMacro;Geometrie
+414;Parameter;Niederhalter D10;NH_Basis_T;=NH_Hall_Z + Tol_Z + 1.2 - Gehaeuse_H;7.4;mm;Formel;nicht mehr verwendet (D10 Version 4);NH_Basis_T;;0;0;D10_Niederhalter.FCMacro;nur Makro
+416;Abschnitt;Niederhalter D10;;;;;;Niederhalter D10;;;;;;
+417;Parameter;Niederhalter D10;NH_Version;4;4;;fest;Version des Makros D10 (Kralle, verdeckte Anschläge);NH_Version;;0;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;nur Makro
+418;Parameter;Niederhalter D10;NH_P_dY;27.5;27.5;mm;Annahme;Drehachse hinter der Spritzenachse (Y);NH_P_dY;;0;1;D10_Niederhalter.FCMacro;Formel
+419;Parameter;Niederhalter D10;NH_P_dZ;10;10;mm;Annahme;Drehachse über der Spritzenachse (Z);NH_P_dZ;;0;1;D10_Niederhalter.FCMacro;Formel
+420;Parameter;Niederhalter D10;NH_Schale_Luft;0.35;0.35;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Schale_Luft;;0;1;D10_Niederhalter.FCMacro;Formel
+421;Parameter;Niederhalter D10;NH_Schale_T;3.6;3.6;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Schale_T;;0;0;D10_Niederhalter.FCMacro;nur Makro
+422;Parameter;Niederhalter D10;NH_Schale_W0;30;30;°;Annahme;nicht mehr verwendet (Profil wird berechnet);NH_Schale_W0;;0;0;;unbenutzt
+423;Parameter;Niederhalter D10;NH_Schale_W1;162;162;°;Annahme;nicht mehr verwendet (D10 Version 4);NH_Schale_W1;;0;0;D10_Niederhalter.FCMacro;nur Makro
+424;Parameter;Niederhalter D10;NH_Rippe_R;1.5;1.5;mm;Annahme;Andruckrippe oben in der Schale, Radius;NH_Rippe_R;;0;0;;unbenutzt
+425;Parameter;Niederhalter D10;NH_Verb_L;13;13;mm;Annahme;nicht mehr verwendet (Profil wird berechnet);NH_Verb_L;;0;0;;unbenutzt
+426;Parameter;Niederhalter D10;NH_Verb_Z0;-1.5;-1.5;mm;Annahme;nicht mehr verwendet (Profil wird berechnet);NH_Verb_Z0;;0;0;;unbenutzt
+427;Parameter;Niederhalter D10;NH_Verb_Z1;4;4;mm;Annahme;nicht mehr verwendet (Profil wird berechnet);NH_Verb_Z1;;0;0;;unbenutzt
+428;Parameter;Niederhalter D10;NH_Lasche_T2;4;4;mm;Annahme;Dicke Wange mit Feder (nach Korrektur 1 links);NH_Lasche_T2;;0;1;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;Formel
+429;Parameter;Niederhalter D10;NH_Anschl_D;2;2;mm;Norm;nicht mehr verwendet (D10 Version 4);NH_Anschl_D;;0;0;D10_Niederhalter.FCMacro;nur Makro
+430;Parameter;Niederhalter D10;NH_Anschl_L;6;6;mm;Norm;nicht mehr verwendet (D10 Version 4);NH_Anschl_L;;0;0;D10_Niederhalter.FCMacro;nur Makro
+431;Parameter;Niederhalter D10;NH_Anschl_R;4.3;4.3;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Anschl_R;;0;0;D10_Niederhalter.FCMacro;nur Makro
+432;Parameter;Niederhalter D10;NH_Anschl_W;-13;-13;°;Annahme;nicht mehr verwendet (D10 Version 4);NH_Anschl_W;;0;0;D10_Niederhalter.FCMacro;nur Makro
+433;Parameter;Niederhalter D10;NH_Anschl_Ueber;1.5;1.5;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Anschl_Ueber;;0;0;D10_Niederhalter.FCMacro;nur Makro
+434;Parameter;Niederhalter D10;NH_Block_B;2.4;2.4;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Block_B;;0;0;D10_Niederhalter.FCMacro;nur Makro
+435;Parameter;Niederhalter D10;NH_Block_L;6;6;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Block_L;;0;0;D10_Niederhalter.FCMacro;nur Makro
+436;Parameter;Niederhalter D10;NH_Block_WA;-158.77;-158.77;°;Makro;nicht mehr verwendet (D10 Version 4);NH_Block_WA;;0;0;D10_Niederhalter.FCMacro;nur Makro
+437;Parameter;Niederhalter D10;NH_Block_WB;32.77;32.77;°;Makro;nicht mehr verwendet (D10 Version 4);NH_Block_WB;;0;0;D10_Niederhalter.FCMacro;nur Makro
+438;Parameter;Niederhalter D10;NH_Feder_n;5;5;;Datenblatt;Schenkelfeder Windungen;NH_Feder_n;;0;1;D10_Niederhalter.FCMacro;Formel
+439;Parameter;Niederhalter D10;NH_Feder_Max;63;63;°;Datenblatt;Schenkelfeder zulässiger Drehwinkel;NH_Feder_Max;;0;0;D10_Niederhalter.FCMacro;nur Makro
+440;Parameter;Niederhalter D10;NH_Feder_Hand;1;1;;Platzhalter;Wickelrichtung: 1 = links (besser), -1 = rechts;NH_Feder_Hand;;0;0;;unbenutzt
+441;Parameter;Niederhalter D10;NH_Feder_Phi;90;90;°;Platzhalter;Kurzer Schenkel gegenüber langem (+90 / -90);NH_Feder_Phi;;0;0;;unbenutzt
+442;Parameter;Niederhalter D10;NH_Feder_Vorsp;18;18;°;Annahme;Kleinste Auslenkung (Vorspannung);NH_Feder_Vorsp;;0;0;;unbenutzt
+443;Parameter;Niederhalter D10;NH_Feder_dY;14;14;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Feder_dY;;0;0;D10_Niederhalter.FCMacro;nur Makro
+444;Parameter;Niederhalter D10;NH_Feder_dZ;-8;-8;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Feder_dZ;;0;0;D10_Niederhalter.FCMacro;nur Makro
+445;Parameter;Niederhalter D10;NH_Feder_Nut_W;-117.41;-117.41;°;Makro;nicht mehr verwendet (D10 Version 4);NH_Feder_Nut_W;;0;0;D10_Niederhalter.FCMacro;nur Makro
+446;Parameter;Niederhalter D10;NH_Mitn_D;3;3;mm;Norm;nicht mehr verwendet (D10 Version 4);NH_Mitn_D;;0;0;D10_Niederhalter.FCMacro;nur Makro
+447;Parameter;Niederhalter D10;NH_Mitn_L;6;6;mm;Norm;nicht mehr verwendet (D10 Version 4);NH_Mitn_L;;0;0;D10_Niederhalter.FCMacro;nur Makro
+448;Parameter;Niederhalter D10;NH_Mitn_R;6;6;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Mitn_R;;0;0;D10_Niederhalter.FCMacro;nur Makro
+449;Parameter;Niederhalter D10;NH_Mitn_W;-35;-35;°;Annahme;nicht mehr verwendet (D10 Version 4);NH_Mitn_W;;0;0;D10_Niederhalter.FCMacro;nur Makro
+450;Parameter;Niederhalter D10;NH_Mitn_Ueber;1.8;1.8;mm;Annahme;nicht mehr verwendet (D10 Version 4);NH_Mitn_Ueber;;0;0;D10_Niederhalter.FCMacro;nur Makro
+451;Parameter;Niederhalter D10;NH_Schale_Ri;=Zylinder_D / 2 + NH_Schale_Luft;15.7;mm;Formel;Schale innen;NH_Schale_Ri;;0;0;;unbenutzt
+452;Parameter;Niederhalter D10;NH_Feder_Lk;=(NH_Feder_n + 1) * NH_Feder_d;4.8;mm;Formel;Länge Federkörper;NH_Feder_Lk;;0;1;;Formel
+453;Parameter;Niederhalter D10;NH_Feder_Tasche_T;=NH_Feder_Lk - NH_Feder_d;4;mm;Formel;Federtasche tief (Feder ragt 1 Draht in den Spalt);NH_Feder_Tasche_T;;0;0;;unbenutzt
+454;Parameter;Niederhalter D10;NH_Basis_Y1;=NH_Y + NH_LB_Tiefe;74;mm;Formel;Lagerbock Hinterkante;NH_Basis_Y1;;0;1;D10_Niederhalter.FCMacro;Formel
+456;Abschnitt;Niederhalter D10;;;;;;Niederhalter D10;;;;;;
+457;Parameter;Niederhalter D10;NH_Feder_Di;6;6;mm;Kaufteil;Schenkelfeder Innendurchmesser;NH_Feder_Di;;0;1;D10_Niederhalter.FCMacro;Formel
+459;Abschnitt;Hub und Schnittmaße, Korrektur 1;;;;;;Hub und Schnittmaße, Korrektur 1;;;;;;
+460;Parameter;Hub und Schnittmaße, Korrektur 1;Spindel_Kauf_L;200;200;mm;bestellt;Vorhandene Gewindestange Tr8x2, wird auf Spindel_L gekürzt;Spindel_Kauf_L;;0;0;Hub_Korrektur_1.FCMacro;nur Makro
+461;Parameter;Hub und Schnittmaße, Korrektur 1;Stange_Kauf_L;200;200;mm;bestellt;Vorhandenes Antriebsrohr Ø12 x 1, wird auf Stange_L gekürzt;Stange_Kauf_L;;0;0;Hub_Korrektur_1.FCMacro;nur Makro
+463;Abschnitt;Unterschale D11;;;;;;Unterschale D11;;;;;;
+464;Parameter;Unterschale D11;US_Fase;1.5;1.5;mm;Annahme;Fase an den unteren Außenkanten;US_Fase;;4;0;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+465;Parameter;Unterschale D11;Falz_T;1.2;1.2;mm;Annahme;Falz: Dicke der Feder innen an der Unterschale;Falz_T;;1;2;D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+466;Parameter;Unterschale D11;Falz_H;2.5;2.5;mm;Annahme;Falz: Höhe der Feder über der Trennfuge;Falz_H;;8;2;D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+467;Parameter;Unterschale D11;US_Saeule_X1;=GP_X0 + GP_Ecke - 0.5;11.5;mm;Formel;Schraubsäulen vorn: Innenkante, Abstand von Front und Stirnseite;US_Saeule_X1;;6;2;D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, D17_Elektroniktraeger.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+468;Parameter;Unterschale D11;US_Schraube_A;=(Wand + US_Saeule_X1) / 2;7;mm;Formel;Gehäuseschrauben vorn: Achse, Abstand von Front und Stirnseite;US_Schraube_A;;6;0;D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+469;Parameter;Unterschale D11;US_Schraube_L;16;16;mm;Annahme;Gehäuseschrauben M3 x 16, ISO 4762;US_Schraube_L;;0;1;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Formel
+470;Parameter;Unterschale D11;US_Einschraub;5;5;mm;Annahme;Schraube ragt so weit über die Trennfuge in den Einsatz im Deckel;US_Einschraub;;0;1;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Formel
+471;Parameter;Unterschale D11;US_Senk_Z;=Teilung_Z + US_Einschraub - US_Schraube_L;17;mm;Formel;Oberkante der Kopfsenkung (Auflage Schraubenkopf);US_Senk_Z;;2;0;D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+472;Parameter;Unterschale D11;US_Opfer;0.2;0.2;mm;Annahme;Opferschicht über der Kopfsenkung, nach dem Druck durchstechen;US_Opfer;;1;0;D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+473;Parameter;Unterschale D11;US_Frei_D;=M3_D + 1;4.4;mm;Formel;Freilöcher im Boden unter den Schrauben von oben;US_Frei_D;;17;0;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+474;Parameter;Unterschale D11;US_Buchse_Luft;0.5;0.5;mm;Annahme;Luft radial um die Bronzebuchse in der Stirnwand;US_Buchse_Luft;;2;0;D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+475;Parameter;Unterschale D11;US_Bund_Luft;0.5;0.5;mm;Annahme;Senkung außen um den Buchsenbund: Tiefe und radiale Luft;US_Bund_Luft;;2;0;D11_Korrektur_1.FCMacro, D11_Unterschale.FCMacro, D12_Deckel.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+476;Parameter;Unterschale D11;US_Fuss_D;12;12;mm;Platzhalter;Gummifuß, Durchmesser;US_Fuss_D;;4;0;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+477;Parameter;Unterschale D11;US_Fuss_H;5;5;mm;Platzhalter;Gummifuß, Höhe (höher als die Schraubenköpfe unter dem Boden);US_Fuss_H;;4;0;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+478;Parameter;Unterschale D11;US_Fuss_dX;28;28;mm;Annahme;Gummifüße: Mitte ab Stirnseite;US_Fuss_dX;;4;0;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+479;Parameter;Unterschale D11;US_Fuss_dY;15;15;mm;Annahme;Gummifüße: Mitte ab Front und Rückseite;US_Fuss_dY;;4;0;D11_Unterschale.FCMacro, Fix_Fehlende_Parameter.FCMacro, Kinematik_Controller.FCMacro;Geometrie
+481;Abschnitt;Elektronik und Kaufteile;;;;;;Elektronik und Kaufteile;;;;;;
+482;Parameter;Elektronik und Kaufteile;Traeger_D;1.6;1.6;mm;Kaufteil;Trägerplatine Dicke (FR4);Traeger_D;;0;0;;unbenutzt
+483;Parameter;Elektronik und Kaufteile;Pico_L;51;51;mm;Kaufteil;Raspberry Pi Pico Länge;Pico_L;;3;0;D11_Korrektur_2.FCMacro, D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Pico_Versatz_1.FCMacro;Geometrie
+484;Parameter;Elektronik und Kaufteile;Pico_B;21;21;mm;Kaufteil;Raspberry Pi Pico Breite;Pico_B;;7;1;D11_Korrektur_2.FCMacro, D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Pico_Versatz_1.FCMacro;Geometrie
+485;Parameter;Elektronik und Kaufteile;Pico_H;1;1;mm;Kaufteil;Raspberry Pi Pico PCB-Dicke;Pico_H;;2;1;D11_Korrektur_2.FCMacro, D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Pico_Versatz_1.FCMacro;Geometrie
+486;Parameter;Elektronik und Kaufteile;Pico_Sockel_H;8.5;8.5;mm;Kaufteil;Höhe der Buchsenleiste auf der Trägerplatine;Pico_Sockel_H;;0;0;;unbenutzt
+487;Parameter;Elektronik und Kaufteile;Pico_X0;=115.89 + Pico_Versatz_X;113.89;mm;Formel;Pico X-Start auf der Trägerplatine;Pico_X0;;11;0;D11_Korrektur_2.FCMacro, D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Pico_Versatz_1.FCMacro;Geometrie
+488;Parameter;Elektronik und Kaufteile;Pico_Y0;12;12;mm;Formel;Pico Y-Start (mittig auf Platine);Pico_Y0;;9;1;D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro, D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Pico_Versatz_1.FCMacro;Geometrie
+489;Parameter;Elektronik und Kaufteile;Pico_Z0;=ET_Auflage_Z;15.5;mm;Formel;Pico Z PCB Unterkante;Pico_Z0;;2;1;D11_Korrektur_2.FCMacro, D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Pico_Versatz_1.FCMacro;Geometrie
+490;Parameter;Elektronik und Kaufteile;TMC_L;20.3;20.3;mm;Kaufteil;TMC2209 StepStick Länge;TMC_L;;0;1;;Formel
+491;Parameter;Elektronik und Kaufteile;TMC_B;15.2;15.2;mm;Kaufteil;TMC2209 StepStick Breite;TMC_B;;0;0;;unbenutzt
+492;Parameter;Elektronik und Kaufteile;TMC_H;1.6;1.6;mm;Kaufteil;TMC2209 PCB-Dicke;TMC_H;;0;0;;unbenutzt
+493;Parameter;Elektronik und Kaufteile;TMC_Kuehl_B;9;9;mm;Kaufteil;TMC Kühlkörper Breite/Länge;TMC_Kuehl_B;;0;0;D17_Elektroniktraeger.FCMacro;nur Makro
+494;Parameter;Elektronik und Kaufteile;TMC_Kuehl_H;10;10;mm;Kaufteil;TMC Kühlkörper Gesamthöhe;TMC_Kuehl_H;;0;0;D17_Elektroniktraeger.FCMacro;nur Makro
+495;Parameter;Elektronik und Kaufteile;TMC_X0;=Traeger_X0 + 57;115;mm;Formel;TMC2209 X-Start;TMC_X0;;0;0;;unbenutzt
+496;Parameter;Elektronik und Kaufteile;TMC_Y0;=Traeger_Y0 + (Traeger_B - TMC_L) / 2;10.85;mm;Formel;TMC2209 Y-Start;TMC_Y0;;0;0;;unbenutzt
+497;Parameter;Elektronik und Kaufteile;TMC_Z0;=ET_Auflage_Z;15.5;mm;Formel;TMC Z PCB Unterkante;TMC_Z0;;0;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+498;Parameter;Elektronik und Kaufteile;HX711_L;21;21;mm;Kaufteil;HX711 Breakout Länge;HX711_L;;2;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+499;Parameter;Elektronik und Kaufteile;HX711_B;34;34;mm;Kaufteil;HX711 Breakout Breite;HX711_B;;2;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+500;Parameter;Elektronik und Kaufteile;HX711_H;1.6;1.6;mm;Kaufteil;HX711 PCB-Dicke;HX711_H;;0;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+501;Parameter;Elektronik und Kaufteile;HX711_X0;86.5;86.5;mm;Formel;HX711 X-Start;HX711_X0;;6;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+502;Parameter;Elektronik und Kaufteile;HX711_Y0;5;5;mm;Formel;HX711 Y-Start;HX711_Y0;;4;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+503;Parameter;Elektronik und Kaufteile;HX711_Z0;=ET_Auflage_Z;15.5;mm;Formel;HX711 Z Unterkante;HX711_Z0;;0;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+504;Parameter;Elektronik und Kaufteile;Disp_L;47.7;47.7;mm;Kaufteil;Display-Modul Platine Länge;Disp_L;;0;0;Kaufteile_Elektronik.FCMacro;nur Makro
+505;Parameter;Elektronik und Kaufteile;Disp_B;31;31;mm;Kaufteil;Display-Modul Platine Höhe;Disp_B;;0;0;Kaufteile_Elektronik.FCMacro;nur Makro
+506;Parameter;Elektronik und Kaufteile;Disp_D;1.6;1.6;mm;Kaufteil;Display-Modul PCB-Dicke;Disp_D;;0;0;Kaufteile_Elektronik.FCMacro;nur Makro
+507;Parameter;Elektronik und Kaufteile;Disp_Glas_L;41.585;41.585;mm;STEP gemessen;Display Glasfenster Länge;Disp_Glas_L;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+508;Parameter;Elektronik und Kaufteile;Disp_Glas_B;23;23;mm;Kaufteil;Display Glasfenster Höhe;Disp_Glas_B;;0;0;;unbenutzt
+509;Parameter;Elektronik und Kaufteile;Disp_Glas_D;1.4;1.4;mm;Kaufteil;Display Glasfenster Dicke;Disp_Glas_D;;0;0;;unbenutzt
+510;Parameter;Elektronik und Kaufteile;Disp_X0;63.7;63.7;mm;Formel (D14);Display X-Position (Deckel Front);Disp_X0;;0;0;D14_D16_Frontblende_2.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+511;Parameter;Elektronik und Kaufteile;Disp_Y0;3.8;3.8;mm;Formel (D14);Display Y-Position (Frontblende);Disp_Y0;;0;0;D14_D16_Frontblende_2.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+512;Parameter;Elektronik und Kaufteile;Disp_Z0;33.5;33.5;mm;Formel (D14);Display Z-Position;Disp_Z0;;0;0;D14_D16_Frontblende_2.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+513;Parameter;Elektronik und Kaufteile;Endsch_L;20;20;mm;gemessen;Endschalter Länge;Endsch_L;;31;2;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+514;Parameter;Elektronik und Kaufteile;Endsch_B;6.5;6.5;mm;gemessen;Endschalter Gehäusebreite;Endsch_B;;16;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+515;Parameter;Elektronik und Kaufteile;Endsch_H;9.5;9.5;mm;gemessen;Endschalter Gehäusehöhe (Kunststoffkörper);Endsch_H;;28;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+517;Abschnitt;Elektronikträger D17;;;;;;Elektronikträger D17;;;;;;
+518;Parameter;Elektronikträger D17;ET_X0;56.5;56.5;mm;Annahme;Elektronikträger linke Außenkante;ET_X0;;8;0;D11_Korrektur_1.FCMacro, D17_Elektroniktraeger.FCMacro;Geometrie
+519;Parameter;Elektronikträger D17;ET_L;108.5;108.5;mm;Annahme;Elektronikträger Gesamtlänge;ET_L;;6;0;D17_Elektroniktraeger.FCMacro;Geometrie
+520;Parameter;Elektronikträger D17;ET_Y0;3.5;3.5;mm;Annahme;Elektronikträger vordere Außenkante;ET_Y0;;11;0;D17_Elektroniktraeger.FCMacro;Geometrie
+521;Parameter;Elektronikträger D17;ET_B;37;37;mm;Annahme;Elektronikträger Gesamtbreite;ET_B;;6;0;D17_Elektroniktraeger.FCMacro;Geometrie
+522;Parameter;Elektronikträger D17;ET_Z0;=Grundplatte_OK + Traeger_Hoehe;11;mm;Formel;Unterseite (liegt plan auf D01 Domen);ET_Z0;;22;1;D17_Elektroniktraeger.FCMacro;Geometrie
+523;Parameter;Elektronikträger D17;ET_H;8;8;mm;Annahme;Gesamthöhe der Trägerstruktur;ET_H;;14;0;D17_Elektroniktraeger.FCMacro;Geometrie
+524;Parameter;Elektronikträger D17;ET_Auflage_Z;=ET_Z0 + 4.5;15.5;mm;Formel;Auflagehöhe für Platinen (Z=15.5 mm);ET_Auflage_Z;;14;3;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Pico_Versatz_1.FCMacro;Geometrie
+526;Abschnitt;Elektronikträger D17 & Adafruit TMC2209;;;;;;Elektronikträger D17 & Adafruit TMC2209;;;;;;
+527;Parameter;Elektronikträger D17 & Adafruit TMC2209;TMC_Ada_L;26.67;26.67;mm;Kaufteil;Adafruit TMC2209 PCB Länge (X, 1.05 in);TMC_Ada_L;;2;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+528;Parameter;Elektronikträger D17 & Adafruit TMC2209;TMC_Ada_B;24.13;24.13;mm;Kaufteil;Adafruit TMC2209 PCB Breite (Y, 0.95 in);TMC_Ada_B;;2;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+529;Parameter;Elektronikträger D17 & Adafruit TMC2209;TMC_Ada_H;1.6;1.6;mm;Kaufteil;Adafruit TMC2209 PCB Dicke;TMC_Ada_H;;0;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+530;Parameter;Elektronikträger D17 & Adafruit TMC2209;TMC_Ada_X0;58;58;mm;Annahme;TMC2209 X-Start (links am Motor);TMC_Ada_X0;;5;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+531;Parameter;Elektronikträger D17 & Adafruit TMC2209;TMC_Ada_Y0;8.935;8.935;mm;Formel;TMC2209 Y-Start (mittig);TMC_Ada_Y0;;5;0;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+532;Parameter;Elektronikträger D17 & Adafruit TMC2209;TMC_Ada_Loch_X;21.59;21.59;mm;Kaufteil;Adafruit TMC2209 Lochabstand X (0.85 in);TMC_Ada_Loch_X;;2;0;D17_Elektroniktraeger.FCMacro;Geometrie
+533;Parameter;Elektronikträger D17 & Adafruit TMC2209;TMC_Ada_Loch_Y;14.605;14.605;mm;Kaufteil;Adafruit TMC2209 Lochabstand Y (0.575 in);TMC_Ada_Loch_Y;;1;0;D17_Elektroniktraeger.FCMacro;Geometrie
+534;Parameter;Elektronikträger D17 & Adafruit TMC2209;TMC_Ada_Loch_D;2.5;2.5;mm;Kaufteil;Adafruit TMC2209 Montageloch Durchmesser;TMC_Ada_Loch_D;;0;0;D17_Elektroniktraeger.FCMacro;nur Makro
+535;Parameter;Elektronikträger D17 & Adafruit TMC2209;HX711_Loch_A;15.2;15.2;mm;Annahme;HX711 Lochabstand (Platzhalter);HX711_Loch_A;;0;0;D17_Elektroniktraeger.FCMacro;nur Makro
+536;Parameter;Elektronikträger D17 & Adafruit TMC2209;HX711_Loch_D;2.8;2.8;mm;Annahme;HX711 Lochdurchmesser (Platzhalter M2/M2.5);HX711_Loch_D;;2;0;D17_Elektroniktraeger.FCMacro;Geometrie
+537;Parameter;Elektronikträger D17 & Adafruit TMC2209;Pico_Loch_X;47;47;mm;Kaufteil;Pico Lochabstand X;Pico_Loch_X;;0;0;D17_Elektroniktraeger.FCMacro;nur Makro
+538;Parameter;Elektronikträger D17 & Adafruit TMC2209;Pico_Loch_Y;11.4;11.4;mm;Kaufteil;Pico Lochabstand Y;Pico_Loch_Y;;0;0;D17_Elektroniktraeger.FCMacro;nur Makro
+539;Parameter;Elektronikträger D17 & Adafruit TMC2209;Pico_Loch_D;2.1;2.1;mm;Kaufteil;Pico Montageloch Durchmesser (M2);Pico_Loch_D;;0;0;D17_Elektroniktraeger.FCMacro;nur Makro
+541;Abschnitt;Elektronik und Kaufteile;;;;;;Elektronik und Kaufteile;;;;;;
+542;Parameter;Elektronik und Kaufteile;DC_Buchse_X0;=BH_X0 + BH_DC_dX;70;mm;Formel (D15);X-Position DC-Stromversorgungsbuchse (Rückwand);DC_Buchse_X0;;1;0;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+543;Parameter;Elektronik und Kaufteile;DC_Buchse_Z0;=BH_Bauteil_Z;62;mm;Formel (D15);Z-Position DC-Stromversorgungsbuchse (Rückwand);DC_Buchse_Z0;;1;0;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+544;Parameter;Elektronik und Kaufteile;DC_Bohrung_D;7.8;7.8;mm;STEP gemessen;Montagebohrung Durchmesser für M10/M11 Gewinde;DC_Bohrung_D;;1;0;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+545;Parameter;Elektronik und Kaufteile;Schalter_Snap_L;15;15;mm;Kaufteil;Wippschalter Einbaumaß / Ausschnitt Länge (X);Schalter_Snap_L;;5;1;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+546;Parameter;Elektronik und Kaufteile;Schalter_Snap_B;10.5;10.5;mm;Kaufteil;Wippschalter Einbaumaß / Ausschnitt Höhe (Z);Schalter_Snap_B;;4;1;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+547;Parameter;Elektronik und Kaufteile;Schalter_Snap_Tiefe;9;9;mm;Kaufteil;Wippschalter Gehäusetiefe hinter Rückwand;Schalter_Snap_Tiefe;;3;0;Kaufteile_Elektronik.FCMacro;Geometrie
+548;Parameter;Elektronik und Kaufteile;Schalter_Snap_Kragen_L;15.1;15.1;mm;Kaufteil;Wippschalter Außenrahmen Länge (X);Schalter_Snap_Kragen_L;;1;0;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+549;Parameter;Elektronik und Kaufteile;Schalter_Snap_Kragen_B;10.5;10.5;mm;Kaufteil;Wippschalter Außenrahmen Höhe (Z);Schalter_Snap_Kragen_B;;1;0;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+550;Parameter;Elektronik und Kaufteile;Schalter_Snap_Kragen_D;1.5;1.5;mm;Kaufteil;Wippschalter Außenrahmen Dicke vor Rückwand;Schalter_Snap_Kragen_D;;1;0;Kaufteile_Elektronik.FCMacro;Geometrie
+551;Parameter;Elektronik und Kaufteile;Schalter_Snap_X0;=BH_X0 + BH_Schalter_dX - Schalter_Snap_L / 2;86.5;mm;Formel (D15);Wippschalter X-Start (Rückwand);Schalter_Snap_X0;;6;0;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+552;Parameter;Elektronik und Kaufteile;Schalter_Snap_Z0;=BH_Bauteil_Z - Schalter_Snap_B / 2;56.75;mm;Formel (D15);Wippschalter Z-Unterkante (Center Z=62);Schalter_Snap_Z0;;6;0;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+554;Abschnitt;Unterschale D11;;;;;;Unterschale D11;;;;;;
+555;Parameter;Unterschale D11;US_Pico_USB_B;12;12;mm;Annahme;Micro-USB Durchbruch Breite (Y) in rechter Stirnwand;US_Pico_USB_B;;0;0;D11_Unterschale.FCMacro;nur Makro
+556;Parameter;Unterschale D11;US_Pico_USB_H;6.5;6.5;mm;Annahme;Micro-USB Durchbruch Höhe (Z) in rechter Stirnwand;US_Pico_USB_H;;0;0;D11_Unterschale.FCMacro;nur Makro
+557;Parameter;Unterschale D11;US_Pico_USB_Y;22.5;22.5;mm;Formel;Micro-USB Durchbruch Y-Mitte (passend zu Pico);US_Pico_USB_Y;;0;0;D11_Unterschale.FCMacro;nur Makro
+558;Parameter;Unterschale D11;US_Pico_USB_Z;18.33;18.33;mm;Formel;Micro-USB Durchbruch Z-Mitte (passend zu Pico);US_Pico_USB_Z;;0;0;D11_Unterschale.FCMacro;nur Makro
+560;Abschnitt;Unterschale D11, Korrektur 1;;;;;;Unterschale D11, Korrektur 1;;;;;;
+561;Parameter;Unterschale D11, Korrektur 1;US_Zunge_B;24;24;mm;Annahme;Zunge in der rechten Stirnwand um die Buchse, Breite in Y;US_Zunge_B;;2;0;D11_D12_Halbe_2.FCMacro, D11_Korrektur_1.FCMacro, D12_Deckel.FCMacro;Geometrie
+562;Parameter;Unterschale D11, Korrektur 1;US_Saeule_Z1;=FG_Z0 - Luft_Wand;52;mm;Formel;Hohe Säule vorn rechts: Oberkante (unter D07);US_Saeule_Z1;;1;1;D11_Korrektur_1.FCMacro, D11_Korrektur_2.FCMacro;Geometrie
+563;Parameter;Unterschale D11, Korrektur 1;US_Saeule_Spalt;0.1;0.1;mm;Annahme;Hohe Säule vorn rechts: Luft zu Front- und Stirnwand des Deckels;US_Saeule_Spalt;;2;0;D11_Korrektur_1.FCMacro, D12_Deckel.FCMacro;Geometrie
+564;Parameter;Unterschale D11, Korrektur 1;US_Saeule_Schraube_Z;=(Teilung_Z + Falz_H + US_Saeule_Z1) / 2;41.25;mm;Formel;Hohe Säule vorn rechts: Höhe des waagerechten Gewindeeinsatzes;US_Saeule_Schraube_Z;;3;0;D11_Korrektur_1.FCMacro, D12_Deckel.FCMacro;Geometrie
+566;Abschnitt;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;;;;;;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;;;;;;
+567;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_T;=Wand;2.5;mm;Formel;Dicke der Blenden (bündig mit der Deckelwand);BL_T;;51;2;D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro;Geometrie
+568;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Spalt;0.15;0.15;mm;Annahme;Sichtfuge zwischen Blende und Deckel;BL_Spalt;;2;0;D12_Deckel.FCMacro;Geometrie
+569;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Lippe;=Wand - Falz_T - Tol_Gleit;1.2;mm;Formel;Außenlippe des Deckels vor Nut und Zunge;BL_Lippe;;10;0;D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro;Geometrie
+570;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Nut_B;1.4;1.4;mm;Annahme;Nut im Deckel für die Blendenzunge, Breite (quer zur Wand);BL_Nut_B;;6;0;D12_Deckel.FCMacro;Geometrie
+571;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Zunge_T;1.2;1.2;mm;Annahme;Zunge der Blende, Dicke (bündig mit der Blendenrückseite);BL_Zunge_T;;6;0;D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro;Geometrie
+572;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Zunge_L;1.5;1.5;mm;Annahme;Zunge der Blende, Überstand seitlich und oben;BL_Zunge_L;;12;1;D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro;Geometrie
+573;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Zunge_Spiel;0.2;0.2;mm;Annahme;Luft am Nutgrund;BL_Zunge_Spiel;;4;1;D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+574;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Rippe_T;2;2;mm;Annahme;Rippe innen hinter der Nut, Dicke;BL_Rippe_T;;4;0;D12_Deckel.FCMacro;Geometrie
+575;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Rippe_B;2;2;mm;Annahme;Rippe innen, Breite neben der Nut;BL_Rippe_B;;2;1;D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+576;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Luft;0.2;0.2;mm;Annahme;Luft zwischen Blendenrücken und Rippe;BL_Luft;;4;1;D11_D12_Halbe_2.FCMacro, D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro;Geometrie
+577;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BL_Z1;=Gehaeuse_H - Ecke_R - 2;70;mm;Formel;Oberkante der Blenden (unter der Rundung);BL_Z1;;16;3;D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro;Geometrie
+578;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BV_X0;15;15;mm;Annahme;Frontblende D14: linke Kante;BV_X0;;8;1;D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro;Geometrie
+579;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BV_X1;140;140;mm;Annahme;Frontblende D14: rechte Kante;BV_X1;;8;0;D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro;Geometrie
+580;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BH_X0;58;58;mm;Annahme;Rückblende D15: linke Kante (rechts von D02);BH_X0;;8;2;D12_Deckel.FCMacro, D15_Rueckwand.FCMacro;Geometrie
+581;Parameter;Blenden (Einschub im Deckel), gemeinsam für D12, D14, D15;BH_X1;110;110;mm;Annahme;Rückblende D15: rechte Kante (links vom Endschalter);BH_X1;;8;1;D12_Deckel.FCMacro, D12_Korrektur_1.FCMacro, D15_Rueckwand.FCMacro;Geometrie
+583;Abschnitt;Deckel D12;;;;;;Deckel D12;;;;;;
+584;Parameter;Deckel D12;DK_Nut_B;=Falz_T + Tol_Gleit;1.3;mm;Formel;Nut für die Feder der Unterschale, Breite;DK_Nut_B;;1;0;D12_Deckel.FCMacro;Geometrie
+585;Parameter;Deckel D12;DK_Nut_H;=Falz_H + Tol_Z;2.6;mm;Formel;Nut für die Feder der Unterschale, Höhe;DK_Nut_H;;4;0;D12_Deckel.FCMacro, D14_D16_Frontblende_2.FCMacro, D15_Rueckwand.FCMacro;Geometrie
+586;Parameter;Deckel D12;DK_Block_X1;=BV_X0 - BL_Luft;14.8;mm;Formel;Eckblock vorn links (Einsatz für M3 x 16 von unten): rechte Kante;DK_Block_X1;;1;0;D12_Deckel.FCMacro;Geometrie
+587;Parameter;Deckel D12;DK_Block_Y1;=US_Saeule_X1;11.5;mm;Formel;Eckblock vorn links: Hinterkante;DK_Block_Y1;;1;0;D12_Deckel.FCMacro;Geometrie
+588;Parameter;Deckel D12;DK_FF_X0;=FG_Wand_X0 - Luft_Wand;153.85;mm;Formel;Fenster über der Flanschgabel: linke Kante;DK_FF_X0;;3;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Deckel.FCMacro;Geometrie
+589;Parameter;Deckel D12;DK_FF_Y1;=FG_Y1 + Luft_Wand;54.5;mm;Formel;Fenster über der Flanschgabel: Hinterkante;DK_FF_Y1;;1;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, D12_Deckel.FCMacro;Geometrie
+590;Parameter;Deckel D12;DK_Hall_L;6;6;mm;Annahme;Schlitz für die Beinchen des Hall-Sensors, Länge in X;DK_Hall_L;;1;0;D12_Deckel.FCMacro;Geometrie
+591;Parameter;Deckel D12;DK_Hall_B;3;3;mm;Annahme;Schlitz für die Beinchen des Hall-Sensors, Breite in Y;DK_Hall_B;;1;0;D12_Deckel.FCMacro;Geometrie
+592;Parameter;Deckel D12;DK_NH_Y;=(NH_Steg_Y0 + NH_Steg_Y1) / 2;69.55;mm;Formel;Schrauben D10 Lagerbock, Y;DK_NH_Y;;2;0;D12_Deckel.FCMacro;Geometrie
+593;Parameter;Deckel D12;DK_Polster_D;9;9;mm;Annahme;Distanzpolster hinten rechts (zwischen Stirnwand und D04), Durchmesser;DK_Polster_D;;1;0;D12_Deckel.FCMacro;Geometrie
+594;Parameter;Deckel D12;DK_Polster_T;=Gehaeuse_L - Wand - Loslager_X0 - Lager_B - 0.1;0.9;mm;Formel;Distanzpolster, Dicke;DK_Polster_T;;2;0;D12_Deckel.FCMacro;Geometrie
+595;Parameter;Deckel D12;DK_Senk_D;6.4;6.4;mm;Norm;Senkung 90° für M3 ISO 10642 außen an der Stirnwand;DK_Senk_D;;2;0;D12_Deckel.FCMacro;Geometrie
+596;Parameter;Deckel D12;DK_Schraube_L;8;8;mm;Annahme;Stirnwandschrauben M3 x 8 ISO 10642;DK_Schraube_L;;0;0;D12_Deckel.FCMacro;nur Makro
+598;Abschnitt;Taster 12 x 12 x 7,5 (TS-G005);;;;;;Taster 12 x 12 x 7,5 (TS-G005);;;;;;
+599;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_B;12;12;mm;Datenblatt;Taster: Gehäuse quadratisch;TA_B;;15;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+600;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Koerper_H;3.5;3.5;mm;Datenblatt;Taster: Gehäusehöhe ab Sitzfläche;TA_Koerper_H;;49;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+601;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_H;7.5;7.5;mm;Datenblatt;Taster: Sitzfläche bis Stößel oben;TA_H;;7;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+602;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Kopf;4;4;mm;Datenblatt;Taster: Stößelkopf quadratisch;TA_Kopf;;7;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+603;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Kopf_H;2;2;mm;Platzhalter;Taster: Stößelkopf Höhe;TA_Kopf_H;;14;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+604;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Hals_D;3;3;mm;Platzhalter;Taster: Stößel unter dem Kopf, Durchmesser;TA_Hals_D;;7;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+605;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Kragen_D;7;7;mm;Platzhalter;Taster: Ring auf dem Gehäuse, Durchmesser;TA_Kragen_D;;7;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+606;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Kragen_H;1;1;mm;Platzhalter;Taster: Ring auf dem Gehäuse, Höhe;TA_Kragen_H;;14;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+607;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Bein_X;12.5;12.5;mm;Datenblatt;Taster: Beinchenabstand quer (Blick von vorn waagerecht);TA_Bein_X;;57;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+608;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Bein_Z;5;5;mm;Datenblatt;Taster: Beinchenabstand längs (senkrecht);TA_Bein_Z;;56;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+609;Parameter;Taster 12 x 12 x 7,5 (TS-G005);TA_Bein_L;3.5;3.5;mm;Datenblatt;Taster: Beinchen unter der Sitzfläche;TA_Bein_L;;28;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+611;Abschnitt;Tastenkappen D16;;;;;;Tastenkappen D16;;;;;;
+612;Parameter;Tastenkappen D16;TK_D;9;9;mm;Annahme;Kappe: Knopf Durchmesser (sichtbar);TK_D;;14;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+613;Parameter;Tastenkappen D16;TK_Loch_Spiel;0.2;0.2;mm;Annahme;Kappe: Luft je Seite im Loch der Blende;TK_Loch_Spiel;;7;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+614;Parameter;Tastenkappen D16;TK_Ueber;0.8;0.8;mm;Annahme;Kappe: steht vor der Front vor;TK_Ueber;;7;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+615;Parameter;Tastenkappen D16;TK_Spalt;0.1;0.1;mm;Annahme;Kappe: Luft Bund zu Blendenrückseite;TK_Spalt;;21;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+616;Parameter;Tastenkappen D16;TK_Flansch_D;11.5;11.5;mm;Annahme;Kappe: Bund hinter der Blende, Durchmesser;TK_Flansch_D;;7;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+617;Parameter;Tastenkappen D16;TK_Flansch_T;1.2;1.2;mm;Annahme;Kappe: Bund Dicke;TK_Flansch_T;;14;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+618;Parameter;Tastenkappen D16;TK_Hals_D;8;8;mm;Annahme;Kappe: Hals Durchmesser;TK_Hals_D;;7;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+619;Parameter;Tastenkappen D16;TK_Hals_L;4;4;mm;Annahme;Kappe: Hals hinter dem Bund;TK_Hals_L;;0;1;D14_D16_Frontblende_2.FCMacro;Formel
+620;Parameter;Tastenkappen D16;TK_Sockel;=TA_Kopf + 2 * Tol_Fest;4.1;mm;Formel;Kappe: Vierkantsitz für den Stößelkopf (Presssitz);TK_Sockel;;7;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+621;Parameter;Tastenkappen D16;TK_Sockel_T;1.5;1.5;mm;Annahme;Kappe: Vierkantsitz Tiefe (kleiner als TA_Kopf_H);TK_Sockel_T;;7;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+622;Parameter;Tastenkappen D16;TK_Y1;=BL_T + TK_Spalt + TK_Flansch_T + TK_Hals_L;7.8;mm;Formel;Kappe: Rückseite (Y);TK_Y1;;7;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+623;Parameter;Tastenkappen D16;TA_Kopf_Y;=TK_Y1 - TK_Sockel_T;6.3;mm;Formel;Taster: Stößel oben (Y);TA_Kopf_Y;;21;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+624;Parameter;Tastenkappen D16;TA_Sitz_Y;=TA_Kopf_Y + TA_H;13.8;mm;Formel;Taster: Sitzfläche (Y);TA_Sitz_Y;;35;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+625;Parameter;Tastenkappen D16;TA_Front_Y;=TA_Sitz_Y - TA_Koerper_H;10.3;mm;Formel;Taster: Gehäuse vorn = Vorderseite Tastenträger (Y);TA_Front_Y;;87;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+627;Abschnitt;LED 3 mm Duo rot/grün (Platzhalter);;;;;;LED 3 mm Duo rot/grün (Platzhalter);;;;;;
+628;Parameter;LED 3 mm Duo rot/grün (Platzhalter);LED_D;3;3;mm;Norm;LED: Körper Durchmesser;LED_D;;3;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+629;Parameter;LED 3 mm Duo rot/grün (Platzhalter);LED_Kragen_D;3.8;3.8;mm;Platzhalter;LED: Kragen Durchmesser;LED_Kragen_D;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+630;Parameter;LED 3 mm Duo rot/grün (Platzhalter);LED_Kragen_T;1;1;mm;Platzhalter;LED: Kragen Dicke;LED_Kragen_T;;6;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+631;Parameter;LED 3 mm Duo rot/grün (Platzhalter);LED_H;5.3;5.3;mm;Platzhalter;LED: Kragen unten bis Kuppe;LED_H;;2;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+632;Parameter;LED 3 mm Duo rot/grün (Platzhalter);LED_Bein_L;5;5;mm;Annahme;LED: Beinchen nach dem Kürzen;LED_Bein_L;;3;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+633;Parameter;LED 3 mm Duo rot/grün (Platzhalter);LED_Bein_A;1.27;1.27;mm;Platzhalter;LED: Beinchenabstand (3 Beinchen);LED_Bein_A;;3;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+635;Abschnitt;Frontblende D14;;;;;;Frontblende D14;;;;;;
+636;Parameter;Frontblende D14;BV_Disp_X;42.092;42.092;mm;Annahme;Displayglas Mitte X;BV_Disp_X;;2;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+637;Parameter;Frontblende D14;BV_Disp_Z;=(Teilung_Z + BL_Z1) / 2;49;mm;Formel;Displayglas Mitte Z;BV_Disp_Z;;2;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+638;Parameter;Frontblende D14;BV_Disp_Haut;1;1;mm;Annahme;Blende vor dem Glas (Tiefe der Glastasche = BL_T - BV_Disp_Haut);BV_Disp_Haut;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+639;Parameter;Frontblende D14;BV_Disp_Rand;1;1;mm;Annahme;Fenster je Seite kleiner als das Glas;BV_Disp_Rand;;0;0;;unbenutzt
+640;Parameter;Frontblende D14;BV_Disp_Spiel;0.2;0.2;mm;Annahme;Glastasche je Seite größer als das Glas;BV_Disp_Spiel;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+641;Parameter;Frontblende D14;Disp_Glas_H;30;30;mm;STEP gemessen;Displayglas Höhe (quer);Disp_Glas_H;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+642;Parameter;Frontblende D14;Disp_Glas_T;1.8;1.8;mm;STEP gemessen;Displayglas vorn bis Platine vorn;Disp_Glas_T;;0;0;D14_D16_Frontblende_2.FCMacro;nur Makro
+643;Parameter;Frontblende D14;BV_T_X;82;82;mm;Annahme;Tasten: linke Spalte X (▲ oben, ▼ unten);BV_T_X;;0;0;;unbenutzt
+644;Parameter;Frontblende D14;BV_T_dX;17;17;mm;Annahme;Tasten: Abstand der Spalten;BV_T_dX;;0;0;;unbenutzt
+645;Parameter;Frontblende D14;BV_T_Z;=BV_Disp_Z;49;mm;Formel;Tasten: Mitte des Blocks Z;BV_T_Z;;0;0;;unbenutzt
+646;Parameter;Frontblende D14;BV_T_dZ;17;17;mm;Annahme;Tasten: Abstand der Reihen;BV_T_dZ;;0;0;;unbenutzt
+647;Parameter;Frontblende D14;BV_Steh_D;7;7;mm;Annahme;Stehbolzen für den Tastenträger, Durchmesser;BV_Steh_D;;3;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+648;Parameter;Frontblende D14;BV_Steh_dX;11;11;mm;Annahme;Stehbolzen seitlich neben den Tastenspalten;BV_Steh_dX;;0;0;;unbenutzt
+649;Parameter;Frontblende D14;BV_TT_T;1.5;1.5;mm;Annahme;Tastenträger hinter der Sitzfläche (Beinchen stehen hinten vor);BV_TT_T;;35;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+650;Parameter;Frontblende D14;BV_TT_Rand;1;1;mm;Annahme;Tastenträger: Rand um Stehbolzen und Taschen;BV_TT_Rand;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+651;Parameter;Frontblende D14;BV_TT_Schraube_L;8;8;mm;Annahme;Tastenträger: M3 x 8 ISO 4762 von hinten;BV_TT_Schraube_L;;0;0;D14_D16_Frontblende_2.FCMacro;nur Makro
+652;Parameter;Frontblende D14;BV_LED_X;=BV_K_X - BV_K_d - 13;73;mm;Formel;LED Mitte X (über dem linken Stehbolzen);BV_LED_X;;8;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+653;Parameter;Frontblende D14;BV_LED_Z;=BV_K_Z + BV_K_d;64;mm;Formel;LED Mitte Z;BV_LED_Z;;8;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+654;Parameter;Frontblende D14;BV_LED_Boss_D;6.5;6.5;mm;Annahme;LED: Dom hinter der Blende, Durchmesser;BV_LED_Boss_D;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+655;Parameter;Frontblende D14;BV_LED_Boss_T;1;1;mm;Annahme;LED: Dom hinter der Blende, Höhe;BV_LED_Boss_T;;2;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+656;Parameter;Frontblende D14;LED_Sitz_Y;=BL_T + BV_LED_Boss_T;3.5;mm;Formel;LED: Kragen liegt hier am Dom an (Y);LED_Sitz_Y;;6;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+658;Abschnitt;Rückblende D15;;;;;;Rückblende D15;;;;;;
+659;Parameter;Rückblende D15;BH_Bauteil_Z;=BL_Z1 - 8;62;mm;Formel;Rückblende: Mitte DC-Buchse und Schalter (Z);BH_Bauteil_Z;;0;2;D15_Rueckwand.FCMacro;Formel
+660;Parameter;Rückblende D15;BH_DC_dX;12;12;mm;Annahme;Rückblende: DC-Buchse ab linker Kante;BH_DC_dX;;0;1;D15_Rueckwand.FCMacro;Formel
+661;Parameter;Rückblende D15;BH_Schalter_dX;36;36;mm;Annahme;Rückblende: Mitte Wippschalter ab linker Kante;BH_Schalter_dX;;0;1;D15_Rueckwand.FCMacro;Formel
+662;Parameter;Rückblende D15;BH_Schalter_Spiel;0.1;0.1;mm;Annahme;Rückblende: Luft je Seite im Schalterausschnitt;BH_Schalter_Spiel;;1;0;D15_Rueckwand.FCMacro;Geometrie
+663;Parameter;Rückblende D15;BH_Mutter_D;15;15;mm;Platzhalter;DC-Buchse: Mutter innen, Eckmaß (Platzbedarf);BH_Mutter_D;;0;0;D15_Rueckwand.FCMacro;nur Makro
+665;Abschnitt;Frontblende D14;;;;;;Frontblende D14;;;;;;
+666;Parameter;Frontblende D14;Disp_Dreh;180;180;Grad;Annahme;Display um die Blickrichtung gedreht (180: Stiftleiste rechts);Disp_Dreh;;0;0;D14_D16_Frontblende_2.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+667;Parameter;Frontblende D14;BV_Disp_Rand_L;1;1;mm;Annahme;Displayplatine: Abstand zur linken Blendenkante;BV_Disp_Rand_L;;0;0;D14_D16_Frontblende_2.FCMacro;nur Makro
+668;Parameter;Frontblende D14;BV_AA_Rand;0;0;mm;Annahme;Fenster je Seite größer als das eingeschriebene Rechteck (negativ = kleiner);BV_AA_Rand;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+669;Parameter;Frontblende D14;Disp_AA_L;31.918;31.918;mm;STEP (eingeschrieben);Aktive Fläche Breite (quer);Disp_AA_L;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+670;Parameter;Frontblende D14;Disp_AA_H;27.071;27.071;mm;STEP (eingeschrieben);Aktive Fläche Höhe (quer);Disp_AA_H;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+671;Parameter;Frontblende D14;Disp_AA_dX;-0.916;-0.916;mm;STEP (eingeschrieben);Aktive Fläche: Versatz der Mitte zur Glasmitte in X;Disp_AA_dX;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+672;Parameter;Frontblende D14;Disp_AA_dZ;0;0;mm;STEP (eingeschrieben);Aktive Fläche: Versatz der Mitte zur Glasmitte in Z;Disp_AA_dZ;;1;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+673;Parameter;Frontblende D14;Disp_Platine_Y1;3.8;3.8;mm;STEP gemessen;Displayplatine hinten (Y);Disp_Platine_Y1;;4;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+674;Parameter;Frontblende D14;BV_Zapfen_Spiel;0.3;0.3;mm;Annahme;Zapfen im Befestigungsloch der Displayplatine, Luft im Durchmesser;BV_Zapfen_Spiel;;4;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+675;Parameter;Frontblende D14;BV_Zapfen_Ueber;1.5;1.5;mm;Annahme;Zapfen: Überstand hinter der Platine zum Verstemmen;BV_Zapfen_Ueber;;4;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+676;Parameter;Frontblende D14;BV_K_X;100;100;mm;Annahme;Steuerkreuz Mitte X (Taste OK);BV_K_X;;103;2;D14_D16_Frontblende_2.FCMacro;Geometrie
+677;Parameter;Frontblende D14;BV_K_Z;=(Teilung_Z + BL_Z1) / 2 + 1;50;mm;Formel;Steuerkreuz Mitte Z;BV_K_Z;;139;1;D14_D16_Frontblende_2.FCMacro;Geometrie
+678;Parameter;Frontblende D14;BV_K_d;14;14;mm;Annahme;Steuerkreuz Raster;BV_K_d;;73;3;D14_D16_Frontblende_2.FCMacro;Geometrie
+679;Parameter;Frontblende D14;BV_E_X;=BV_K_X + 2 * BV_K_d;128;mm;Formel;Zusatztasten X (rechts neben dem Steuerkreuz);BV_E_X;;37;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+680;Parameter;Frontblende D14;BV_E_dZ;15;15;mm;Annahme;Zusatztasten Abstand Z;BV_E_dZ;;36;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+681;Parameter;Frontblende D14;BV_Steh_Diag;11.5;11.5;mm;Annahme;Stehbolzen in den Diagonalen des Steuerkreuzes (Versatz X und Z);BV_Steh_Diag;;12;0;D14_D16_Frontblende_2.FCMacro;Geometrie
+683;Abschnitt;Frontblende D14 (Display aus STEP);;;;;;Frontblende D14 (Display aus STEP);;;;;;
+684;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_1_X;18.35;18.35;mm;STEP gemessen;Displayplatine Befestigungsloch 1, X;Disp_Loch_1_X;;1;0;;Geometrie
+685;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_1_Z;36;36;mm;STEP gemessen;Displayplatine Befestigungsloch 1, Z;Disp_Loch_1_Z;;1;0;;Geometrie
+686;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_1_D;2.1;2.1;mm;STEP gemessen;Displayplatine Befestigungsloch 1, D;Disp_Loch_1_D;;1;0;;Geometrie
+687;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_2_X;61.35;61.35;mm;STEP gemessen;Displayplatine Befestigungsloch 2, X;Disp_Loch_2_X;;1;0;;Geometrie
+688;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_2_Z;36;36;mm;STEP gemessen;Displayplatine Befestigungsloch 2, Z;Disp_Loch_2_Z;;1;0;;Geometrie
+689;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_2_D;2.1;2.1;mm;STEP gemessen;Displayplatine Befestigungsloch 2, D;Disp_Loch_2_D;;1;0;;Geometrie
+690;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_3_X;61.35;61.35;mm;STEP gemessen;Displayplatine Befestigungsloch 3, X;Disp_Loch_3_X;;1;0;;Geometrie
+691;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_3_Z;62;62;mm;STEP gemessen;Displayplatine Befestigungsloch 3, Z;Disp_Loch_3_Z;;1;0;;Geometrie
+692;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_3_D;2.1;2.1;mm;STEP gemessen;Displayplatine Befestigungsloch 3, D;Disp_Loch_3_D;;1;0;;Geometrie
+693;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_4_X;18.35;18.35;mm;STEP gemessen;Displayplatine Befestigungsloch 4, X;Disp_Loch_4_X;;1;0;;Geometrie
+694;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_4_Z;62;62;mm;STEP gemessen;Displayplatine Befestigungsloch 4, Z;Disp_Loch_4_Z;;1;0;;Geometrie
+695;Parameter;Frontblende D14 (Display aus STEP);Disp_Loch_4_D;2.1;2.1;mm;STEP gemessen;Displayplatine Befestigungsloch 4, D;Disp_Loch_4_D;;1;0;;Geometrie
+697;Abschnitt;Rückblende D15;;;;;;Rückblende D15;;;;;;
+698;Parameter;Rückblende D15;DC_Y_Versatz;3.3;3.3;mm;Formel (D15);DC-Buchse: STEP-Ursprung hinter Gehaeuse_T (vom Makro gesetzt);DC_Y_Versatz;;0;0;D15_Rueckwand.FCMacro, Kaufteile_Elektronik.FCMacro;nur Makro
+699;Parameter;Rückblende D15;DC_Bohrung_Spiel;0.4;0.4;mm;Annahme;DC-Buchse: Bohrung größer als das Gewinde (Durchmesser);DC_Bohrung_Spiel;;0;0;D15_Rueckwand.FCMacro;nur Makro
+701;Abschnitt;Frontblende D14;;;;;;Frontblende D14;;;;;;
+702;Parameter;Frontblende D14;BV_Stift_Luft;0.4;0.4;mm;Annahme;Freistich für die Stiftleiste: Luft je Seite;BV_Stift_Luft;;0;0;D14_D16_Frontblende_2.FCMacro;nur Makro
+703;Parameter;Frontblende D14;BV_Stift_Luft_Y;0.2;0.2;mm;Annahme;Freistich für die Stiftleiste: Luft vor den Stiftenden;BV_Stift_Luft_Y;;0;0;D14_D16_Frontblende_2.FCMacro;nur Makro
+705;Abschnitt;Unterschale D11, Korrektur 2 (Micro-USB);;;;;;Unterschale D11, Korrektur 2 (Micro-USB);;;;;;
+706;Parameter;Unterschale D11, Korrektur 2 (Micro-USB);US_USB_Platine_T;=Pico_H;1;mm;Formel;"Pico-Platine für die Höhe der Buchse (Datenblatt 1,0; STEP 1,6)";US_USB_Platine_T;;0;1;D11_Korrektur_2.FCMacro;Formel
+707;Parameter;Unterschale D11, Korrektur 2 (Micro-USB);Pico_STEP_T;1.6;1.6;mm;gemessen;Pico-Platine im STEP-Modell;Pico_STEP_T;;0;0;D11_Korrektur_2.FCMacro;nur Makro
+708;Parameter;Unterschale D11, Korrektur 2 (Micro-USB);US_USB_Ueber;1.1;1.1;mm;gemessen;Micro-USB: Mündung vor der Platinenkante;US_USB_Ueber;;0;0;D11_Korrektur_2.FCMacro, Pico_Versatz_1.FCMacro;nur Makro
+709;Parameter;Unterschale D11, Korrektur 2 (Micro-USB);US_USB_Y;=Pico_Y0 + Pico_B / 2;22.5;mm;Formel;Micro-USB: Mitte (Y);US_USB_Y;;1;0;D11_Korrektur_2.FCMacro;Geometrie
+710;Parameter;Unterschale D11, Korrektur 2 (Micro-USB);US_USB_Z;=Pico_Z0 + US_USB_Platine_T;16.5;mm;Formel;Micro-USB: Bezug = Platinenoberseite (Z);US_USB_Z;;1;0;D11_Korrektur_2.FCMacro;Geometrie
+711;Parameter;Unterschale D11, Korrektur 2 (Micro-USB);US_USB_Spiel;0.2;0.2;mm;Annahme;Micro-USB-Fassung: Luft rundum um den Buchsenkragen;US_USB_Spiel;;0;0;D11_Korrektur_2.FCMacro;nur Makro
+712;Parameter;Unterschale D11, Korrektur 2 (Micro-USB);US_USB_R;1;1;mm;Annahme;Micro-USB-Fassung: Rundung außen (nach innen gewölbt);US_USB_R;;0;0;D11_Korrektur_2.FCMacro;nur Makro
+714;Abschnitt;Niederhalter D10;;;;;;Niederhalter D10;;;;;;
+715;Parameter;Niederhalter D10;NH_Kralle_Luft;0.35;0.35;mm;Annahme;Kralle: Luft über dem Zylinder (radial);NH_Kralle_Luft;;0;1;D10_Niederhalter.FCMacro;Formel
+716;Parameter;Niederhalter D10;NH_Kralle_T;3;3;mm;Annahme;Kralle: Dicke über dem Zylinder;NH_Kralle_T;;0;1;D10_Niederhalter.FCMacro;Formel
+717;Parameter;Niederhalter D10;NH_Kralle_W0;70;70;°;Annahme;Kralle: hinteres Ende, Winkel um die Spritzenachse (0 = hinten, 90 = oben);NH_Kralle_W0;;0;0;D10_Niederhalter.FCMacro;nur Makro
+718;Parameter;Niederhalter D10;NH_Lippe_R;3;3;mm;Annahme;Grifflippe vorn, Radius (legt das vordere Ende der Kralle fest);NH_Lippe_R;;0;0;D10_Niederhalter.FCMacro;nur Makro
+719;Parameter;Niederhalter D10;NH_Unterseite_W;180;180;°;Annahme;Unterseite des Arms trifft die Nabe (Winkel um die Drehachse, 180 = vorn);NH_Unterseite_W;;0;0;D10_Niederhalter.FCMacro;nur Makro
+720;Parameter;Niederhalter D10;NH_Kehle_R;1.5;1.5;mm;Annahme;Rundung zwischen Arm-Unterseite und Nabe;NH_Kehle_R;;0;0;D10_Niederhalter.FCMacro;nur Makro
+721;Parameter;Niederhalter D10;NH_Luft;0.4;0.4;mm;Annahme;Luft zwischen Bügel und Lagerbock (Wiege, Bahn, Anschlag);NH_Luft;;0;2;D10_Niederhalter.FCMacro;Formel
+722;Parameter;Niederhalter D10;NH_LB_Luft;1.2;1.2;mm;Annahme;Lagerbock-Vorderkante hinter der Mulde;NH_LB_Luft;;0;1;D10_Niederhalter.FCMacro;Formel
+723;Parameter;Niederhalter D10;NH_LB_Tiefe;18;18;mm;Annahme;Lagerbock hinter der Drehachse;NH_LB_Tiefe;;0;1;D10_Niederhalter.FCMacro;Formel
+724;Parameter;Niederhalter D10;NH_Kante_R;=Ecke_R;8;mm;Formel;Lagerbock: Rundung hinten oben (wie Deckel);NH_Kante_R;;0;0;D10_Niederhalter.FCMacro;nur Makro
+725;Parameter;Niederhalter D10;NH_Kante_r;1.5;1.5;mm;Annahme;Lagerbock: Rundung vorn oben;NH_Kante_r;;0;0;D10_Niederhalter.FCMacro;nur Makro
+726;Parameter;Niederhalter D10;NH_Einlege_Luft;0.5;0.5;mm;Annahme;Luft zwischen Bügel und Spritze beim Einlegen;NH_Einlege_Luft;;0;0;D10_Niederhalter.FCMacro;nur Makro
+727;Parameter;Niederhalter D10;NH_Feder_Vor;5;5;°;Annahme;Federvorspannung am Leer-Anschlag;NH_Feder_Vor;;0;0;D10_Niederhalter.FCMacro;nur Makro
+728;Parameter;Niederhalter D10;NH_Schenkel_L1;5.5;5.5;mm;Annahme;Beweglicher Schenkel (im Bügel), Länge ab Windung;NH_Schenkel_L1;;0;0;D10_Niederhalter.FCMacro;nur Makro
+729;Parameter;Niederhalter D10;NH_Schenkel_L2;12;12;mm;Annahme;Fester Schenkel (im Lagerbock), Länge ab Windung;NH_Schenkel_L2;;0;0;D10_Niederhalter.FCMacro;nur Makro
+730;Parameter;Niederhalter D10;NH_Schenkel_Luft;0.15;0.15;mm;Annahme;Spiel je Seite in den Schenkelschlitzen;NH_Schenkel_Luft;;0;0;D10_Niederhalter.FCMacro;nur Makro
+731;Parameter;Niederhalter D10;NH_Zahn_W;28;28;°;Annahme;Anschlagzahn, Breite als Winkel;NH_Zahn_W;;0;0;D10_Niederhalter.FCMacro;nur Makro
+732;Parameter;Niederhalter D10;NH_Zahn_M;280;280;°;Annahme;Anschlagzahn, Mitte (Winkel um die Drehachse, 270 = unten);NH_Zahn_M;;0;0;D10_Niederhalter.FCMacro;nur Makro
+733;Parameter;Niederhalter D10;NH_Nut_R;4.6;4.6;mm;Annahme;Anschlagnut in der Nabe, Innenradius;NH_Nut_R;;0;0;D10_Niederhalter.FCMacro;nur Makro
+734;Parameter;Niederhalter D10;NH_Nut_X0;1;1;mm;Annahme;Anschlagnut, Abstand zur linken Bügelseite;NH_Nut_X0;;0;0;D10_Niederhalter.FCMacro;nur Makro
+735;Parameter;Niederhalter D10;NH_Nut_B;6;6;mm;Annahme;Anschlagnut, Breite in X;NH_Nut_B;;0;0;D10_Niederhalter.FCMacro;nur Makro
+736;Parameter;Niederhalter D10;NH_Magnet_W;315;315;°;Annahme;Einführschlitz Magnet, Richtung bei geschlossenem Bügel;NH_Magnet_W;;0;0;D10_Niederhalter.FCMacro;nur Makro
+737;Parameter;Niederhalter D10;NH_Hall_Dach;0.8;0.8;mm;Annahme;Wand zwischen Hall-Tasche und Wiege;NH_Hall_Dach;;0;1;D10_Niederhalter.FCMacro;Formel
+738;Parameter;Niederhalter D10;NH_Hall_Elem_H;1.5;1.5;mm;Platzhalter;Hall-Element unter der Oberkante (Sensor stehend);NH_Hall_Elem_H;;0;1;D10_Niederhalter.FCMacro;Formel
+739;Parameter;Niederhalter D10;NH_Tasche_D;=NH_Feder_Da + 1.2;8.8;mm;Formel;Federtasche im Bügel, Durchmesser;NH_Tasche_D;;0;0;D10_Niederhalter.FCMacro;nur Makro
+740;Parameter;Niederhalter D10;NH_Tasche_T;=NH_Feder_L + 0.4;6.4;mm;Formel;Federtasche im Bügel, Tiefe;NH_Tasche_T;;0;0;D10_Korrektur_1.FCMacro, D10_Niederhalter.FCMacro;nur Makro
+741;Parameter;Niederhalter D10;NH_Einlege_H;=Gehaeuse_H - Achse_Z + Flansch_H / 2 + 1;12.5;mm;Formel;Spritze wird zuletzt senkrecht abgesenkt (Flansch durch das Fenster);NH_Einlege_H;;0;0;D10_Niederhalter.FCMacro;nur Makro
+742;Parameter;Niederhalter D10;NH_Z_Top;=Achse_Z + Zylinder_D / 2 + NH_Kralle_Luft + NH_Kralle_T;104.7;mm;Formel;Oberkante Bügel (geschlossen) und Lagerbock;NH_Z_Top;;0;2;D10_Niederhalter.FCMacro;Formel
+744;Abschnitt;Antriebskopf D08;;;;;;Antriebskopf D08;;;;;;
+745;Parameter;Antriebskopf D08;FK_Version;2;2;;fest;Stand des Makros D08 (2 = Servos verdeckt, Kanten gerundet);FK_Version;;0;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;nur Makro
+746;Parameter;Antriebskopf D08;FK_Lippe_T;1;1;mm;Annahme;Lippe der Kopfwand vor dem Servodom (verdeckt den Servo);FK_Lippe_T;;0;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Formel
+747;Parameter;Antriebskopf D08;FK_Loch_Luft;0.4;0.4;mm;Annahme;Luft um die Ärmchen-Nabe im Loch der Kopfwand (radial);FK_Loch_Luft;;0;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Formel
+748;Parameter;Antriebskopf D08;FK_Boden_T;4.2;4.2;mm;Annahme;Boden unter den Servotaschen;FK_Boden_T;;0;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Formel
+749;Parameter;Antriebskopf D08;FK_R;6;6;mm;Annahme;Rundung der Längskanten (wie Deckel);FK_R;;24;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;Geometrie
+750;Parameter;Antriebskopf D08;FK_R_unten;2;2;mm;Annahme;Rundung unten am Klemmdeckel (neben den Senkungen);FK_R_unten;;8;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;Geometrie
+751;Parameter;Antriebskopf D08;FK_Kehle_R;4;4;mm;Annahme;Innenrundung zwischen Hals und oberem Teil;FK_Kehle_R;;8;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+752;Parameter;Antriebskopf D08;FK_Servo_Schraube_T;6;6;mm;Annahme;Löcher für die Servoschrauben ab der Stufe;FK_Servo_Schraube_T;;4;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+753;Parameter;Antriebskopf D08;FK_Opfer;0.2;0.2;mm;Annahme;Opferschicht über den Kopfsenkungen (nach dem Druck durchstechen);FK_Opfer;;8;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+754;Parameter;Antriebskopf D08;FK_Pfad_B;6;6;mm;Annahme;nur D08 Stand 2 (Kabelweg), ersetzt durch D08_Korrektur_1;FK_Pfad_B;;0;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;nur Makro
+755;Parameter;Antriebskopf D08;FK_Oben_Y1;=Achse_Y + FK_Servo_Y + Servo_B / 2 + Tol_Gleit + FK_Wand;58.9;mm;Formel;Oberer Kopfteil: Hinterkante;FK_Oben_Y1;;14;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+756;Parameter;Antriebskopf D08;FK_Hals_Y0;=Stange_Y - FK_Klemm_B / 2;46;mm;Formel;Hals um die Stange: Vorderkante;FK_Hals_Y0;;13;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro;Geometrie
+757;Parameter;Antriebskopf D08;FK_Front_T;=Servo_Dom_H + 0.3 + FK_Lippe_T;4.1;mm;Formel;Wand vor den Servos (Dom versenkt);FK_Front_T;;2;1;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro;Geometrie
+758;Parameter;Antriebskopf D08;FK_Servo_X;=FK_X0 + FK_Front_T;204;mm;Formel;Servo-Oberseite (Domseite), leere Spritze;FK_Servo_X;;18;2;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+759;Parameter;Antriebskopf D08;FK_Loch_D;=Servo_Welle_D + 4 + 2 * FK_Loch_Luft;9.6;mm;Formel;Loch für die Ärmchen-Nabe (Nabe = Welle + 2 x 2 mm);FK_Loch_D;;2;0;D08_Antriebskopf_2.FCMacro, D08_Antriebskopf_3.FCMacro, D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+761;Abschnitt;Greiferärmchen D09;;;;;;Greiferärmchen D09;;;;;;
+762;Parameter;Greiferärmchen D09;FA_Senk_D;4.5;4.5;mm;Annahme;Senkung für den Kopf der Hornschraube (M2);FA_Senk_D;;2;0;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+763;Parameter;Greiferärmchen D09;FA_Steg;1.2;1.2;mm;Annahme;Steg unter dem Kopf der Hornschraube;FA_Steg;;2;0;D09_Greiferaermchen_2.FCMacro, D09_Greiferaermchen_3.FCMacro;Geometrie
+765;Abschnitt;Step-down-Modul XY-3606 (D18);;;;;;Step-down-Modul XY-3606 (D18);;;;;;
+766;Parameter;Step-down-Modul XY-3606 (D18);SD_L;63.6;63.6;mm;gemessen;Step-down-Modul: Platinenlänge (X);SD_L;;32;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+767;Parameter;Step-down-Modul XY-3606 (D18);SD_B;27.3;27.3;mm;gemessen;Step-down-Modul: Platinenbreite (Y);SD_B;;21;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+768;Parameter;Step-down-Modul XY-3606 (D18);SD_H;13;13;mm;gemessen;Step-down-Modul: Höhe ab Lötpunkten bis höchstes Bauteil;SD_H;;1;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+769;Parameter;Step-down-Modul XY-3606 (D18);SD_PCB_T;1.65;1.65;mm;gemessen;Step-down-Modul: Platinendicke;SD_PCB_T;;26;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+770;Parameter;Step-down-Modul XY-3606 (D18);SD_Pin;2.8;2.8;mm;gemessen;Step-down-Modul: Lötstellen unter der Platine, bis;SD_Pin;;3;1;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+771;Parameter;Step-down-Modul XY-3606 (D18);SD_Luft;0.3;0.3;mm;Annahme;Stand 2: Luft, bestimmt den Turm an D03;SD_Luft;;2;2;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+772;Parameter;Step-down-Modul XY-3606 (D18);SD_Rand;1.5;1.5;mm;Annahme;Stand 2: Randbreite, bestimmt den Turm an D03;SD_Rand;;2;2;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+773;Parameter;Step-down-Modul XY-3606 (D18);SD_Rand_H;0.8;0.8;mm;Annahme;Wanne: Rand reicht so weit über die Platinenunterseite;SD_Rand_H;;0;0;D18_Modulhalter.FCMacro;nur Makro
+774;Parameter;Step-down-Modul XY-3606 (D18);SD_Boden_T;3;3;mm;Annahme;Wanne: Bodendicke;SD_Boden_T;;2;1;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+775;Parameter;Step-down-Modul XY-3606 (D18);SD_Steg_B;1.2;1.2;mm;Annahme;Auflagesteg unter der Platinenkante, Breite;SD_Steg_B;;0;0;D18_Modulhalter.FCMacro;nur Makro
+776;Parameter;Step-down-Modul XY-3606 (D18);SD_Steg_Ende;13;13;mm;Annahme;Auflagestege beginnen so weit von den Enden (Bauteile in den Ecken);SD_Steg_Ende;;0;0;D18_Modulhalter.FCMacro;nur Makro
+777;Parameter;Step-down-Modul XY-3606 (D18);SD_Arm_T;4;4;mm;Annahme;Arm zum Motorhalter: Dicke;SD_Arm_T;;3;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+778;Parameter;Step-down-Modul XY-3606 (D18);SD_Binder_B;3.8;3.8;mm;Annahme;Kabelbinder-Schlitz: Breite (X);SD_Binder_B;;0;0;D18_Modulhalter.FCMacro;nur Makro
+779;Parameter;Step-down-Modul XY-3606 (D18);SD_Binder_Nut;1.3;1.3;mm;Annahme;Kabelbinder-Nut unter dem Boden: Tiefe;SD_Binder_Nut;;0;0;D18_Modulhalter.FCMacro;nur Makro
+780;Parameter;Step-down-Modul XY-3606 (D18);SD_X0;=Rad_gross_X0 + 2 * Rad_gross_Bord_T + Rad_gross_Zahn_B + SD_Riemen_Luft + SD_Rand + SD_Luft;17.3;mm;Formel;nur Stand 2 (alte Lage);SD_X0;;0;2;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Formel
+781;Parameter;Step-down-Modul XY-3606 (D18);SD_Y0;=Motor_Y + Motor_Stecker_B / 2 + 1;43.6101;mm;Formel;Stand 2: Lage, bestimmt den Turm an D03;SD_Y0;;2;1;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+782;Parameter;Step-down-Modul XY-3606 (D18);SD_Z0;=FL_Z1 + 1;55;mm;Formel;Wanne: Unterseite (1 mm über D02);SD_Z0;;29;2;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+783;Parameter;Step-down-Modul XY-3606 (D18);SD_Z_Platine;=SD_Z0 + SD_Boden_T + SD_Pin + SD_Pin_Luft;61.3;mm;Formel;Step-down-Modul: Platinenunterseite;SD_Z_Platine;;33;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+784;Parameter;Step-down-Modul XY-3606 (D18);SD_Arm_X0;=Rad_gross_X0 + 2 * Rad_gross_Bord_T + Rad_gross_Zahn_B + SD_Riemen_Luft;15.5;mm;Formel;Arm und Turm: linke Kante;SD_Arm_X0;;7;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+785;Parameter;Step-down-Modul XY-3606 (D18);SD_Arm_Y0;=Motor_Y - Motor_Kante / 2 + 6.5;19.9601;mm;Formel;Arm und Turm: vordere Kante;SD_Arm_Y0;;2;1;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+786;Parameter;Step-down-Modul XY-3606 (D18);SD_Turm_Z0;=SD_Z0 - Einsatz_T - 2.5;46;mm;Formel;Turm: Unterkante im Bereich der Einsätze;SD_Turm_Z0;;1;0;D18_Modulhalter.FCMacro;Geometrie
+787;Parameter;Step-down-Modul XY-3606 (D18);SD_Schraube_Y1;=SD_Arm_Y0 + 4;23.9601;mm;Formel;Befestigung vorn (Y);SD_Schraube_Y1;;2;0;D18_Modulhalter.FCMacro;Geometrie
+788;Parameter;Step-down-Modul XY-3606 (D18);SD_Schraube_Y2;=SD_Y0 - SD_Luft - SD_Rand - 3.8;38.0101;mm;Formel;Befestigung hinten (Y);SD_Schraube_Y2;;2;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Geometrie
+789;Parameter;Step-down-Modul XY-3606 (D18);SD_Binder_X1;=SD_X0 + 18;35.3;mm;Formel;Kabelbinder 1, Mitte X;SD_Binder_X1;;0;0;D18_Modulhalter.FCMacro;nur Makro
+790;Parameter;Step-down-Modul XY-3606 (D18);SD_Binder_X2;=SD_X0 + 44;61.3;mm;Formel;Kabelbinder 2, Mitte X;SD_Binder_X2;;0;0;D18_Modulhalter.FCMacro;nur Makro
+792;Abschnitt;Step-down-Modul XY-3606 (D18);;;;;;Step-down-Modul XY-3606 (D18);;;;;;
+793;Parameter;Step-down-Modul XY-3606 (D18);SD_Version;3;3;;fest;Stand des Makros D18 (2 = Abstand zum Riemen);SD_Version;;0;0;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;nur Makro
+794;Parameter;Step-down-Modul XY-3606 (D18);SD_Riemen_Luft;3;3;mm;Annahme;Halter und Modul seitlich neben dem Riemenbereich;SD_Riemen_Luft;;0;3;D18_Modulhalter.FCMacro, D18_Modulhalter_3.FCMacro;Formel
+796;Abschnitt;Schienenstopper D19;;;;;;Schienenstopper D19;;;;;;
+797;Parameter;Schienenstopper D19;SA_Platte_T;2;2;mm;Annahme;Stopper links: Deckplatte auf der Schiene;SA_Platte_T;;2;0;D02_Korrektur_1.FCMacro, D19_Schienenstopper.FCMacro;Geometrie
+798;Parameter;Schienenstopper D19;SA_Bein_B;3.5;3.5;mm;Annahme;Stopper links: Beinbreite neben der Schiene;SA_Bein_B;;3;0;D19_Schienenstopper.FCMacro, D21_Festlagerstuetze.FCMacro;Geometrie
+799;Parameter;Schienenstopper D19;SA_Stirn_T;2;2;mm;Annahme;Stopper links: Stirnwand vor dem Schienenende;SA_Stirn_T;;3;0;D19_Schienenstopper.FCMacro;Geometrie
+800;Parameter;Schienenstopper D19;SA_Spiel;0.2;0.2;mm;Annahme;Spiel an der Schiene und in D04 (je Seite);SA_Spiel;;3;0;D02_Korrektur_1.FCMacro, D19_Schienenstopper.FCMacro, D21_Festlagerstuetze.FCMacro;Geometrie
+801;Parameter;Schienenstopper D19;SA_Rand;4;4;mm;Annahme;Stopper links: Anschlagfläche hinter der Schraube;SA_Rand;;0;1;D19_Schienenstopper.FCMacro;Formel
+802;Parameter;Schienenstopper D19;SA_X1_Links;=Schiene_X0 + Schiene_E + SA_Rand;25.5;mm;Formel;Stopper links: Anschlagfläche (X);SA_X1_Links;;2;0;D19_Schienenstopper.FCMacro;Geometrie
+803;Parameter;Schienenstopper D19;SA_X0_Rechts;=Schiene_X0 + Schiene_L + 0.3;159.3;mm;Formel;Stopper rechts: Anschlagfläche (X);SA_X0_Rechts;;1;0;D19_Schienenstopper.FCMacro;Geometrie
+804;Parameter;Schienenstopper D19;SA_Z1_Rechts;=ZB_Lager_Z0 - 1;25;mm;Formel;Stopper rechts: Oberkante (1 mm unter D04);SA_Z1_Rechts;;1;0;D19_Schienenstopper.FCMacro;Geometrie
+806;Abschnitt;Endschalter D20;;;;;;Endschalter D20;;;;;;
+807;Parameter;Endschalter D20;ES_Version;5;5;;fest;Stand des Makros D20;ES_Version;;0;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;nur Makro
+808;Parameter;Endschalter D20;ES_Hebel_FP;=ES_Hoehe_Hebel - Endsch_H;14.3;mm;Formel;Rolle frei über der Oberseite;ES_Hebel_FP;;2;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+809;Parameter;Endschalter D20;ES_Hebel_OP;=ES_Hebel_FP - ES_Hebel_PT;11.8;mm;Formel;Rolle im Schaltpunkt über der Oberseite;ES_Hebel_OP;;0;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Formel
+810;Parameter;Endschalter D20;ES_Rolle_R;2.5;2.5;mm;Platzhalter;Rolle Radius;ES_Rolle_R;;2;0;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+811;Parameter;Endschalter D20;ES_Rolle_B;4;4;mm;Platzhalter;Rolle Breite;ES_Rolle_B;;1;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+812;Parameter;Endschalter D20;ES_Stoessel;1;1;mm;Platzhalter;Stößel ohne Hebel: Überstand über die Oberseite;ES_Stoessel;;1;1;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+813;Parameter;Endschalter D20;ES_Anschluss;4;4;mm;Platzhalter;Anschlussfahnen unter dem Gehäuse;ES_Anschluss;;8;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+814;Parameter;Endschalter D20;ES_Luft;0.15;0.15;mm;Annahme;Luft in den Taschen (je Seite);ES_Luft;;3;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+815;Parameter;Endschalter D20;ES_Beilage;0;0;mm;Annahme;Rechts: Platz hinter dem Schalter für Beilagen;ES_Beilage;;3;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+816;Parameter;Endschalter D20;ES_Vorlauf;0.3;0.3;mm;Annahme;Links: Schaltpunkt hinter der Endlage (leere Spritze);ES_Vorlauf;;0;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Formel
+817;Parameter;Endschalter D20;ES_L_Y;=FL_Saeule_Y0 + 4.9;91.4;mm;Formel;Links: Schaltermitte Y (in der Säule von D02);ES_L_Y;;18;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+818;Parameter;Endschalter D20;ES_L_X1;=Mitnehmer_X - ES_Vorlauf - ES_Hebel_OP + ES_L_Versatz_X;38.9;mm;Formel;Links: Oberseite des Schalters (X), mit ES_L_Versatz_X;ES_L_X1;;18;0;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+819;Parameter;Endschalter D20;ES_R_Y;=ZM_Y1 - 2;92;mm;Formel;Rechts: Schaltermitte Y (Stößel innerhalb der Fahne);ES_R_Y;;13;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+820;Parameter;Endschalter D20;ES_R_Z0;=Spindel_Z - Mutter2_Bund_D / 2 - 0.7 - Endsch_L;12.3;mm;Formel;Rechts: Unterkante des Schalters (unter der Mutter);ES_R_Z0;;13;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+822;Abschnitt;Endschalter D20;;;;;;Endschalter D20;;;;;;
+823;Parameter;Endschalter D20;ES_R_X0;140.9;140.9;mm;D04 gemessen;Rechts: Anschlagfläche von D04 (gemessen);ES_R_X0;;0;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;nur Makro
+825;Abschnitt;Endschalter D20;;;;;;Endschalter D20;;;;;;
+826;Parameter;Endschalter D20;ES_Hoehe_Hebel;23.8;23.8;mm;gemessen;Endschalter Höhe mit Hebel (Rolle frei);ES_Hoehe_Hebel;;0;1;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Formel
+827;Parameter;Endschalter D20;ES_Hebel_PT;2.5;2.5;mm;gemessen;Weg an der Rolle bis zum Schalten;ES_Hebel_PT;;0;1;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Formel
+828;Parameter;Endschalter D20;ES_Stoessel_PT;0.5;0.5;mm;Platzhalter;Stößel ohne Hebel: Weg bis zum Schalten (messen);ES_Stoessel_PT;;0;1;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Formel
+829;Parameter;Endschalter D20;ES_R_Nachlauf;0.2;0.2;mm;Annahme;Rechts: Schaltpunkt nach vollem Hub (Anschlag D04 bei 0,8);ES_R_Nachlauf;;0;1;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Formel
+830;Parameter;Endschalter D20;ES_R_X1;=Mitnehmer_X + Mitnehmer_T + Hub + ES_R_Nachlauf - ES_Stoessel_PT + ES_Stoessel;140.7;mm;Formel;Rechts: Oberseite des Schalters (X);ES_R_X1;;14;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+832;Abschnitt;Halbierung D11/D12 für Seitendruck;;;;;;Halbierung D11/D12 für Seitendruck;;;;;;
+833;Parameter;Halbierung D11/D12 für Seitendruck;Halb_X;=Gehaeuse_L / 2;84;mm;Formel;Schnittposition X (Mitte des Gehäuses);Halb_X;;12;0;D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+834;Parameter;Halbierung D11/D12 für Seitendruck;Halb_Stufe;3;3;mm;Annahme;Stufe Überlappung in X-Richtung;Halb_Stufe;;10;0;D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro, D12_Korrektur_1.FCMacro;Geometrie
+835;Parameter;Halbierung D11/D12 für Seitendruck;Halb_Spiel;0.15;0.15;mm;Annahme;Stufe Spiel pro Seite;Halb_Spiel;;8;0;D11_D12_Halbe.FCMacro, D11_D12_Halbe_2.FCMacro;Geometrie
+837;Abschnitt;Endschalter D20;;;;;;Endschalter D20;;;;;;
+838;Parameter;Endschalter D20;ES_Loch_D;2.2;2.2;mm;Platzhalter;Endschalter: Befestigungslöcher (für M2);ES_Loch_D;;4;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+839;Parameter;Endschalter D20;ES_Loch_A;9.5;9.5;mm;Platzhalter;Endschalter: Lochabstand (entlang der Länge);ES_Loch_A;;14;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+840;Parameter;Endschalter D20;ES_Loch_H;2.9;2.9;mm;Platzhalter;Endschalter: Lochmitte über der Unterseite (Anschlussseite);ES_Loch_H;;14;0;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+841;Parameter;Endschalter D20;ES_Hebel_B;4;4;mm;Platzhalter;Endschalter: Hebelbreite;ES_Hebel_B;;3;0;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+842;Parameter;Endschalter D20;ES_M2_Durch;2.4;2.4;mm;Annahme;M2 Durchgangsloch;ES_M2_Durch;;4;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+843;Parameter;Endschalter D20;ES_M2_Kern;1.6;1.6;mm;Annahme;M2 Kernloch (Schraube schneidet selbst);ES_M2_Kern;;4;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+844;Parameter;Endschalter D20;ES_M2_Kopf_D;4;4;mm;Annahme;M2 Senkkopf Durchmesser (links, DIN 965);ES_M2_Kopf_D;;2;0;D02_Korrektur_1.FCMacro, D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+845;Parameter;Endschalter D20;ES_M2_Kopf_T;1.6;1.6;mm;Annahme;M2 Linsenkopf Höhe (rechts, im Tunnel);ES_M2_Kopf_T;;2;0;D20_Endschalter.FCMacro, D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+847;Abschnitt;Festlagerstütze D21;;;;;;Festlagerstütze D21;;;;;;
+848;Parameter;Festlagerstütze D21;FS_Fuss_B;8;8;mm;Annahme;Fuß um den Gewindeeinsatz, Breite in X;FS_Fuss_B;;1;0;D21_Festlagerstuetze.FCMacro;Geometrie
+849;Parameter;Festlagerstütze D21;FS_Riemen_Luft;2;2;mm;Annahme;Seitlich neben dem Riemenbereich (Bordscheiben);FS_Riemen_Luft;;0;1;D21_Festlagerstuetze.FCMacro;Formel
+850;Parameter;Festlagerstütze D21;FS_Schiene_Luft;0.5;0.5;mm;Annahme;Vor der Schiene (Y);FS_Schiene_Luft;;0;1;D21_Festlagerstuetze.FCMacro;Formel
+851;Parameter;Festlagerstütze D21;FS_Motor_Luft;1;1;mm;Annahme;Hinter dem Motor (Y);FS_Motor_Luft;;0;1;D21_Festlagerstuetze.FCMacro;Formel
+852;Parameter;Festlagerstütze D21;FS_Wagen_Luft;3;3;mm;Annahme;Links vor dem Wagen am Stellring-Anschlag (X);FS_Wagen_Luft;;0;1;D21_Festlagerstuetze.FCMacro;Formel
+853;Parameter;Festlagerstütze D21;FS_Y0;=Motor_Y + Motor_Kante / 2 + FS_Motor_Luft;56.7601;mm;Formel;Stütze: Vorderseite (Druckseite);FS_Y0;;3;0;D21_Festlagerstuetze.FCMacro;Geometrie
+854;Parameter;Festlagerstütze D21;FS_Y1;=FL_Y0;69;mm;Formel;Stütze: Rückseite = Vorderseite des Lagergehäuses;FS_Y1;;2;0;D21_Festlagerstuetze.FCMacro;Geometrie
+855;Parameter;Festlagerstütze D21;FS_Fuss_Y1;=Schiene_Y - Schiene_B / 2 - FS_Schiene_Luft;65.5;mm;Formel;Fuß: Rückseite vor der Schiene;FS_Fuss_Y1;;1;0;D21_Festlagerstuetze.FCMacro;Geometrie
+856;Parameter;Festlagerstütze D21;FS_X0;=Rad_gross_X0 + 2 * Rad_gross_Bord_T + Rad_gross_Zahn_B + FS_Riemen_Luft;14.5;mm;Formel;Stütze: linke Kante neben dem Riemen;FS_X0;;2;0;D21_Festlagerstuetze.FCMacro;Geometrie
+857;Parameter;Festlagerstütze D21;FS_X1;=Festlagerbock_X0 + Festlagerbock_B;33.5;mm;Formel;Stütze: rechte Kante (Lagergehäuse);FS_X1;;1;0;D21_Festlagerstuetze.FCMacro;Geometrie
+858;Parameter;Festlagerstütze D21;FS_X_Hals;=Wagen_X0 - Luft_Axial - FS_Wagen_Luft;26.3;mm;Formel;Hals unter der Wagenoberkante: rechte Kante;FS_X_Hals;;1;0;D21_Festlagerstuetze.FCMacro;Geometrie
+859;Parameter;Festlagerstütze D21;FS_Z_Schiene;=Grundplatte_OK + Schiene_H + 2.3;16.3;mm;Formel;Über der Schiene erst ab hier (Deckplatte D19 + 0,3);FS_Z_Schiene;;1;1;D21_Festlagerstuetze.FCMacro;Geometrie
+860;Parameter;Festlagerstütze D21;FS_Z_Wagen;=Grundplatte_OK + Wagen_H + 1.5;20.5;mm;Formel;Rechter Teil erst über der Wagenoberkante;FS_Z_Wagen;;1;0;D21_Festlagerstuetze.FCMacro;Geometrie
+861;Parameter;Festlagerstütze D21;FS_Z1;=Spindel_Z;40;mm;Formel;Stütze: Oberkante (Spindelhöhe);FS_Z1;;2;0;D21_Festlagerstuetze.FCMacro;Geometrie
+862;Parameter;Festlagerstütze D21;FS_Fuss_Z1;=FS_Z_Schiene + 3;19.3;mm;Formel;Fuß: Oberkante (überlappt den Hals);FS_Fuss_Z1;;1;0;D21_Festlagerstuetze.FCMacro;Geometrie
+864;Abschnitt;Flanschgabel D07;;;;;;Flanschgabel D07;;;;;;
+865;Parameter;Flanschgabel D07;Schalter_Loch_Abstand;6.5;6.5;mm;Datenblatt D2F;Flanschschalter: Abstand der Befestigungslöcher (in Y, mittig);Schalter_Loch_Abstand;;4;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+866;Parameter;Flanschgabel D07;Schalter_Loch_Z;2.9;2.9;mm;Platzhalter;Flanschschalter: Lochmitte über der Gehäuseunterseite (Anschlussseite);Schalter_Loch_Z;;0;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+867;Parameter;Flanschgabel D07;M2_Kern;1.6;1.6;mm;Annahme;Kernloch M2 für gewindeformende Schraube in PLA;M2_Kern;;2;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+868;Parameter;Flanschgabel D07;M2_Senk_D;3.8;3.8;mm;Norm;Kopf-Ø M2 Senkkopf (ISO 7046 / DIN 965);M2_Senk_D;;0;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+869;Parameter;Flanschgabel D07;FG_Schalter_Schraube_L;8;8;mm;Annahme;Länge (unter Kopf) der beiden Schrauben M2 am Flanschschalter;FG_Schalter_Schraube_L;;0;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+870;Parameter;Flanschgabel D07;FG_Schalter_Loch_Z;=FG_Schalter_Z1 - Schalter_Loch_Oben;62.2;mm;Formel;Höhe der M2-Löcher (Schalter liegt oben am Anschlag);FG_Schalter_Loch_Z;;4;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+872;Abschnitt;Flanschgabel D07;;;;;;Flanschgabel D07;;;;;;
+873;Parameter;Flanschgabel D07;M2_Kopf_D;4;4;mm;Norm;Kopf-Ø M2 Flachkopf (ISO 7045 / DIN 7985);M2_Kopf_D;;2;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+874;Parameter;Flanschgabel D07;M2_Kopf_T;1.6;1.6;mm;Norm;Kopfhöhe M2 Flachkopf (ISO 7045 / DIN 7985);M2_Kopf_T;;2;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+875;Parameter;Flanschgabel D07;FG_Kopf_Ueberstand;0.4;0.4;mm;Annahme;M2-Köpfe am Flanschschalter stehen so weit rechts aus der Gabel;FG_Kopf_Ueberstand;;2;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+877;Abschnitt;Festlagerbock D02, Korrektur 1;;;;;;Festlagerbock D02, Korrektur 1;;;;;;
+878;Parameter;Festlagerbock D02, Korrektur 1;ES_L_Versatz_X;3;3;mm;Annahme;Links: Endschalter in X verschieben (+ = zum Mitnehmer, schaltet früher);ES_L_Versatz_X;;0;3;D02_Korrektur_1.FCMacro;Formel
+879;Parameter;Festlagerbock D02, Korrektur 1;FL_Stuetze_Luft;0.7;0.7;mm;Annahme;Stütze: Luft zur Schiene (D19 liegt 0,2 davor);FL_Stuetze_Luft;;0;1;D02_Korrektur_1.FCMacro;Formel
+880;Parameter;Festlagerbock D02, Korrektur 1;FL_Stuetze_Y0;=Motor_Y + Motor_Kante / 2 + MH_Schlitz_L / 2 + 1.2;59.9601;mm;Formel;Stütze: Vorderkante (1,2 hinter dem Motor, Motor ganz hinten im Langloch);FL_Stuetze_Y0;;3;0;D02_Korrektur_1.FCMacro;Geometrie
+881;Parameter;Festlagerbock D02, Korrektur 1;FL_Stuetze_Y1;=Schiene_Y - Schiene_B / 2 - FL_Stuetze_Luft;65.3;mm;Formel;Stütze: Hinterkante des Beins (vor der Schiene);FL_Stuetze_Y1;;1;0;D02_Korrektur_1.FCMacro;Geometrie
+882;Parameter;Festlagerbock D02, Korrektur 1;FL_Stuetze_X1;=Wagen_X0 - Luft_Axial - 1;28.3;mm;Formel;Stütze: rechte Kante des Beins (1 mm links vom Wagen am Anschlag);FL_Stuetze_X1;;1;0;D02_Korrektur_1.FCMacro;Geometrie
+883;Parameter;Festlagerbock D02, Korrektur 1;FL_Dach_Z0;=Grundplatte_OK + Wagen_H + Luft_Axial;20;mm;Formel;Stütze: Unterkante Dach (1 mm über dem Wagen);FL_Dach_Z0;;1;0;D02_Korrektur_1.FCMacro;Geometrie
+885;Abschnitt;Bronzebuchse in der Stirnwand (D11_B / D12_B);;;;;;Bronzebuchse in der Stirnwand (D11_B / D12_B);;;;;;
+886;Parameter;Bronzebuchse in der Stirnwand (D11_B / D12_B);BU_X0;=Loslager_X0 + Lager_B;164.5;mm;Formel;Bund der Bronzebuchse liegt bündig an der rechten Fläche von D04;BU_X0;;10;0;D11_D12_Halbe_2.FCMacro;Geometrie
+887;Parameter;Bronzebuchse in der Stirnwand (D11_B / D12_B);BU_Bund_Spiel;=Tol_Gleit;0.1;mm;Formel;Tasche für den Bund: Luft radial (je Seite);BU_Bund_Spiel;;6;0;D11_D12_Halbe_2.FCMacro;Geometrie
+888;Parameter;Bronzebuchse in der Stirnwand (D11_B / D12_B);BU_Bund_Z;=Tol_Z;0.1;mm;Formel;Tasche für den Bund: Luft axial vor der Stirnfläche des Bundes;BU_Bund_Z;;2;0;D11_D12_Halbe_2.FCMacro;Geometrie
+889;Parameter;Bronzebuchse in der Stirnwand (D11_B / D12_B);BU_Oeffnung_D;=Buchse_D;16;mm;Formel;Sichtbare Öffnung in der Stirnwand vor dem Bund;BU_Oeffnung_D;;4;0;D11_D12_Halbe_2.FCMacro;Geometrie
+890;Parameter;Bronzebuchse in der Stirnwand (D11_B / D12_B);BU_Fase;0.6;0.6;mm;Annahme;Fase 45° außen an der Öffnung;BU_Fase;;2;0;D11_D12_Halbe_2.FCMacro;Geometrie
+891;Parameter;Bronzebuchse in der Stirnwand (D11_B / D12_B);BU_Kragen_W;1.5;1.5;mm;Annahme;Kragen innen um den Bund, Wandstärke radial;BU_Kragen_W;;4;0;D11_D12_Halbe_2.FCMacro;Geometrie
+892;Parameter;Bronzebuchse in der Stirnwand (D11_B / D12_B);BU_Kragen_Luft;0.3;0.3;mm;Annahme;Kragen bis zur rechten Fläche von D04 (X);BU_Kragen_Luft;;2;0;D11_D12_Halbe_2.FCMacro;Geometrie
+894;Abschnitt;Festlagerbock D02, Korrektur 1;;;;;;Festlagerbock D02, Korrektur 1;;;;;;
+895;Parameter;Festlagerbock D02, Korrektur 1;FL_Schraube_Versatz_X;13.5;13.5;mm;Annahme;Fußschrauben: eigener Versatz in X (zusätzlich zu ES_L_Versatz_X);FL_Schraube_Versatz_X;;0;2;D02_Korrektur_1.FCMacro;Formel
+896;Parameter;Festlagerbock D02, Korrektur 1;FL_Hebel_Luft;0.5;0.5;mm;Annahme;Hebelgang: Luft neben dem Hebel (je Seite);FL_Hebel_Luft;;3;0;D02_Korrektur_1.FCMacro;Geometrie
+897;Parameter;Festlagerbock D02, Korrektur 1;FL_Rippe_Z1;=ZM_Z0 - 1;18;mm;Formel;Fußrippen: Oberkante (1 mm unter dem Mitnehmer);FL_Rippe_Z1;;2;0;D02_Korrektur_1.FCMacro;Geometrie
+899;Abschnitt;Flanschgabel D07;;;;;;Flanschgabel D07;;;;;;
+900;Parameter;Flanschgabel D07;FG_Schalter_Versatz_Y;-2;-2;mm;Annahme;Verschiebung Flanschschalter in Y (negativ = zur Spritzenachse);FG_Schalter_Versatz_Y;;0;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+901;Parameter;Flanschgabel D07;FG_Schalter_Spiel_X;0.2;0.2;mm;Annahme;Spiel je Seite der Schaltertasche in X;FG_Schalter_Spiel_X;;2;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+902;Parameter;Flanschgabel D07;FG_Schalter_Spiel_Y;0.2;0.2;mm;Annahme;Spiel je Seite der Schaltertasche in Y;FG_Schalter_Spiel_Y;;3;1;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+903;Parameter;Flanschgabel D07;FG_Schalter_Hebel_Luft;3;3;mm;Annahme;Schaltertasche hinten (+Y) länger als der Schalter, Platz für den Hebel;FG_Schalter_Hebel_Luft;;0;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+904;Parameter;Flanschgabel D07;Schalter_Hebel_B;3.65;3.65;mm;gemessen;Flanschschalter: Breite des Metallhebels (mittig über dem Gehäuse);Schalter_Hebel_B;;2;0;D07_Flanschgabel_2.FCMacro, D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+906;Abschnitt;Elektronik und Kaufteile;;;;;;Elektronik und Kaufteile;;;;;;
+907;Parameter;Elektronik und Kaufteile;Pico_Versatz_X;-2;-2;mm;Annahme;Pico nach links (negativ) aus der Stirnwand, Platz für Stiftleisten/Dupont an Pin 1/40;Pico_Versatz_X;;0;1;D17_Elektroniktraeger.FCMacro, Kaufteile_Elektronik.FCMacro, Pico_Versatz_1.FCMacro;Formel
+909;Abschnitt;Pico-Versatz und Steckerplatzhalter;;;;;;Pico-Versatz und Steckerplatzhalter;;;;;;
+910;Parameter;Pico-Versatz und Steckerplatzhalter;Pico_Pin_Rand;1.37;1.37;mm;Datenblatt;Pico: erste Pinmitte vor der Platinenkante (in X);Pico_Pin_Rand;;2;0;Pico_Versatz_1.FCMacro;Geometrie
+911;Parameter;Pico-Versatz und Steckerplatzhalter;Pico_Pin_Reihe;17.78;17.78;mm;Datenblatt;Pico: Abstand der beiden Pinreihen (in Y);Pico_Pin_Reihe;;2;0;Pico_Versatz_1.FCMacro;Geometrie
+912;Parameter;Pico-Versatz und Steckerplatzhalter;Dupont_B;2.6;2.6;mm;Platzhalter;Dupont-Gehäuse/Stiftleiste, Breite je Pin;Dupont_B;;2;0;Pico_Versatz_1.FCMacro;Geometrie
+913;Parameter;Pico-Versatz und Steckerplatzhalter;Pico_Stecker_H;16.5;16.5;mm;Platzhalter;Stiftleiste (2,5) + Dupont-Gehäuse (14) über der Platine;Pico_Stecker_H;;2;0;Pico_Versatz_1.FCMacro;Geometrie
+915;Abschnitt;Flanschgabel D07;;;;;;Flanschgabel D07;;;;;;
+916;Parameter;Flanschgabel D07;Schalter_Pin_L;3.55;3.55;mm;gemessen;Flanschschalter: Anschlüsse unter dem Gehäuse (9,6 - 6,05);Schalter_Pin_L;;0;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+917;Parameter;Flanschgabel D07;Schalter_Loch_Oben;4.8;4.8;mm;gemessen;Flanschschalter: Lochmitte unter der Gehäuseoberkante;Schalter_Loch_Oben;;0;1;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Formel
+918;Parameter;Flanschgabel D07;Schalter_Hebel_Ueber;0.5;0.5;mm;Annahme;Flanschschalter: Hebelspitze steht vorn über das Gehäuse (gedrückt);Schalter_Hebel_Ueber;;1;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+919;Parameter;Flanschgabel D07;FG_Schalter_Steg;0.8;0.8;mm;Annahme;Steg zwischen Senkung von Zellschraube 2 und Schaltertasche;FG_Schalter_Steg;;0;1;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Formel
+920;Parameter;Flanschgabel D07;FG_Hebel_Vorlauf;1;1;mm;Annahme;Schaltertasche vorn länger, Platz für die Hebelspitze beim Einsetzen;FG_Hebel_Vorlauf;;3;1;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+921;Parameter;Flanschgabel D07;FG_Schalter_dZ;0;0;mm;Annahme;Schalter höher (+) oder tiefer (-) als die Bodenoberkante, falls er nicht schaltet;FG_Schalter_dZ;;0;1;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Formel
+922;Parameter;Flanschgabel D07;FG_Schalter_Z1;=FG_Boden_Z1 + FG_Schalter_dZ;67;mm;Formel;Oberkante Schaltergehäuse (Anschlag);FG_Schalter_Z1;;4;1;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro, Kaufteile_Elektronik.FCMacro;Geometrie
+923;Parameter;Flanschgabel D07;FG_Hebelgasse_Luft;0.5;0.5;mm;Annahme;Hebelgasse: Luft je Seite neben dem Hebel;FG_Hebelgasse_Luft;;1;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+924;Parameter;Flanschgabel D07;FG_Hebelgasse_H;4;4;mm;Annahme;Hebelgasse: Höhe über der Schalteroberkante;FG_Hebelgasse_H;;1;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;Geometrie
+925;Parameter;Flanschgabel D07;FG_Verst_B;6;6;mm;Annahme;Verstärkung der linken Wand nach links (zur Zelle hin);FG_Verst_B;;0;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+926;Parameter;Flanschgabel D07;FG_Verst_Luft;1;1;mm;Annahme;Verstärkung: Luft über dem Messbereich der Zelle;FG_Verst_Luft;;0;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+927;Parameter;Flanschgabel D07;FG_Verst_Z1;=Gehaeuse_H - Wand - 1;76.5;mm;Formel;Verstärkung: Oberkante, 1 mm unter der Deckelinnenseite;FG_Verst_Z1;;0;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+928;Parameter;Flanschgabel D07;FG_Verst_R;=Mulde_R + Wand + 1;19.35;mm;Formel;Verstärkung: Freischnitt, 1 mm um die Muldenschale;FG_Verst_R;;0;0;D07_Flanschgabel_3.FCMacro, D07_Flanschgabel_4.FCMacro;nur Makro
+930;Abschnitt;Endschalter D20;;;;;;Endschalter D20;;;;;;
+931;Parameter;Endschalter D20;ES_L_Luft_Oben;0.5;0.5;mm;Annahme;Links: Luft zwischen Schalteroberkante und Flansch des rechten Festlagers;ES_L_Luft_Oben;;0;1;D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Formel
+932;Parameter;Endschalter D20;ES_L_Z0;=Spindel_Z - sqrt((Lager_Flansch_D / 2) ^ 2 - (ES_L_Y - Endsch_B / 2 - Spindel_Y) ^ 2) - ES_L_Luft_Oben - Endsch_L;8.1102;mm;Formel;Links: Unterkante des Schalters (so hoch, wie der Lagerflansch erlaubt);ES_L_Z0;;16;1;D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+933;Parameter;Endschalter D20;ES_L_Boden;=ES_L_Z0 - ES_Luft;7.9602;mm;Formel;Links: Boden von Tasche und Einschubgasse im Fuß;ES_L_Boden;;6;0;D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+934;Parameter;Endschalter D20;ES_M3_Senk_D;6.2;6.2;mm;Annahme;Fußschrauben M3 Senkkopf: Senkungsdurchmesser (Kopf DIN 7991 Ø6,0 + Luft);ES_M3_Senk_D;;4;0;D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+935;Parameter;Endschalter D20;ES_L_Senk_Tiefer;0.2;0.2;mm;Annahme;Fußschrauben: Senkkopf so weit unter dem Gassenboden;ES_L_Senk_Tiefer;;4;0;D20_Endschalter_2.FCMacro, D20_Endschalter_3.FCMacro;Geometrie
+937;Abschnitt;Motorhalter D03;;;;;;Motorhalter D03;;;;;;
+938;Parameter;Motorhalter D03;MH_Rippe_Luft;1;1;mm;Annahme;Rippen enden so weit unter dem Loch für den Zentrierbund;MH_Rippe_Luft;;0;1;D03_Korrektur_1.FCMacro;Formel
+940;Abschnitt;Endschalter D20;;;;;;Endschalter D20;;;;;;
+941;Parameter;Endschalter D20;ES_L_Gasse_Luft;0.5;0.5;mm;Annahme;Links: Einschubkorridor je Seite breiter als der Schalter (und oben);ES_L_Gasse_Luft;;1;0;D20_Endschalter_3.FCMacro;Geometrie
+942;Parameter;Endschalter D20;ES_L_Taschen_Luft;0.3;0.3;mm;Annahme;Links: Spiel der Tasche in der Säule je Seite (und oben);ES_L_Taschen_Luft;;1;0;D20_Endschalter_3.FCMacro;Geometrie
+944;Abschnitt;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);;;;;;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);;;;;;
+945;Parameter;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);FK_Klappe_Rand;1.6;1.6;mm;Annahme;Klappe: Wand rundum um die große Tasche;FK_Klappe_Rand;;11;0;D08_Korrektur_1.FCMacro;Geometrie
+946;Parameter;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);FK_Klappe_Boden;1.6;1.6;mm;Annahme;Klappe: Boden hinter der großen Tasche;FK_Klappe_Boden;;0;1;D08_Korrektur_1.FCMacro;Formel
+947;Parameter;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);FK_Dom_Wand;1.2;1.2;mm;Annahme;Klappe: Wand der Schraubendome um die Senkung;FK_Dom_Wand;;4;0;D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+948;Parameter;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);FK_Stuetze_B;8;8;mm;Annahme;Klappe: Stützklotz hinter der Servowelle, Breite (Y);FK_Stuetze_B;;0;0;D08_Korrektur_1.FCMacro;nur Makro
+949;Parameter;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);FK_Stuetze_H;10;10;mm;Annahme;Klappe: Stützklotz hinter der Servowelle, Höhe (Z);FK_Stuetze_H;;0;0;D08_Korrektur_1.FCMacro;nur Makro
+950;Parameter;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);FK_Stuetze_Z;=Achse_Z;86;mm;Formel;Klappe: Stützklotz, Mitte (Z) = Servowelle;FK_Stuetze_Z;;0;0;D08_Korrektur_1.FCMacro;nur Makro
+951;Parameter;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);FK_Hals_Tasche_Z1;=Stange_Z + 13;53;mm;Formel;Klappe: Tasche im Hals endet oben auf Höhe der Schraubendome;FK_Hals_Tasche_Z1;;2;0;D08_Korrektur_1.FCMacro;Geometrie
+952;Parameter;Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche);FK_Tasche_T;=FK_Klappe_T - FK_Klappe_Boden;4.4;mm;Formel;Klappe: Tiefe der großen Tasche;FK_Tasche_T;;17;0;D08_Korrektur_1.FCMacro, D08_Korrektur_2.FCMacro;Geometrie
+954;Abschnitt;Antriebskopf D08, Korrektur 2 (Servoüberstand gemessen);;;;;;Antriebskopf D08, Korrektur 2 (Servoüberstand gemessen);;;;;;
+955;Parameter;Antriebskopf D08, Korrektur 2 (Servoüberstand gemessen);FK_Servo_Ueber;5;5;mm;gemessen;Servo steht hinten über die Anlagefläche der Klappe (eingebaut);FK_Servo_Ueber;;2;0;D08_Korrektur_2.FCMacro;Geometrie
+956;Parameter;Antriebskopf D08, Korrektur 2 (Servoüberstand gemessen);FK_Servo_Luft_X;0.3;0.3;mm;Annahme;Klappe: Luft hinter dem Servoboden;FK_Servo_Luft_X;;2;0;D08_Korrektur_2.FCMacro;Geometrie
+957;Parameter;Antriebskopf D08, Korrektur 2 (Servoüberstand gemessen);FK_Mulde_Luft;0.3;0.3;mm;Annahme;Klappe: Servomulde je Seite größer als die Servotasche;FK_Mulde_Luft;;2;0;D08_Korrektur_2.FCMacro;Geometrie
+958;Parameter;Antriebskopf D08, Korrektur 2 (Servoüberstand gemessen);FK_Kabel_Austritt_H;5;5;mm;Annahme;Klappe: Servomulde reicht so weit unter das Servoende (Kabel);FK_Kabel_Austritt_H;;2;0;D08_Korrektur_2.FCMacro;Geometrie
+960;Abschnitt;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);;;;;;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);;;;;;
+961;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Deckel_Spalt;0.5;0.5;mm;Annahme;Spalt zwischen Mitnehmer und Klemmdeckel;ZM_Deckel_Spalt;;6;0;D05_Korrektur_1.FCMacro;Geometrie
+962;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Deckel_Rand;1.2;1.2;mm;Annahme;Wand um Senkung und Einsatz am Klemmdeckel;ZM_Deckel_Rand;;0;1;D05_Korrektur_1.FCMacro;Formel
+963;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Deckel_Schraube_Y;=Stange_D / 2 + 3.5;9.5;mm;Formel;Klemmschrauben neben der Stangenachse (Y);ZM_Deckel_Schraube_Y;;6;1;D05_Korrektur_1.FCMacro;Geometrie
+964;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Deckel_Schraube_X;=(Stange_X0 + ZM_Huelse_X1) / 2;66.75;mm;Formel;Klemmschrauben mittig auf der Klemmlänge (X, leer);ZM_Deckel_Schraube_X;;6;0;D05_Korrektur_1.FCMacro;Geometrie
+965;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Deckel_Y1;=Stange_Y + ZM_Deckel_Schraube_Y + M3_Kopf_D / 2 + ZM_Deckel_Rand;74.8;mm;Formel;Hinterkante Klemmdeckel und Hülse;ZM_Deckel_Y1;;3;0;D05_Korrektur_1.FCMacro;Geometrie
+966;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Deckel_Kopf_Z;=ZM_Huelse_Z1 - M3_Kopf_T;44.8;mm;Formel;Auflage der Schraubenköpfe im Klemmdeckel;ZM_Deckel_Kopf_Z;;4;0;D05_Korrektur_1.FCMacro;Geometrie
+967;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Deckel_Schraube_L;12;12;mm;Annahme;Länge der Klemmschrauben M3;ZM_Deckel_Schraube_L;;0;0;D05_Korrektur_1.FCMacro;nur Makro
+968;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Kabel_X0;=Mitnehmer_X + 3;51;mm;Formel;Kabelraum hinter dem Motor ab hier (X, leer);ZM_Kabel_X0;;1;0;D05_Korrektur_1.FCMacro;Geometrie
+969;Parameter;Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang);ZM_Kabel_Z0;=Stange_Z - Stange_D / 2 - 1;33;mm;Formel;Boden von Kabelraum und Kabelausgang;ZM_Kabel_Z0;;2;0;D05_Korrektur_1.FCMacro;Geometrie
+971;Abschnitt;Niederhalter D10, Korrektur 1 (Feder linksgewickelt);;;;;;Niederhalter D10, Korrektur 1 (Feder linksgewickelt);;;;;;
+972;Parameter;Niederhalter D10, Korrektur 1 (Feder linksgewickelt);NH_Feder_Links;1;1;;gemessen;Schenkelfeder linksgewickelt: Federseite links (D10_Korrektur_1);NH_Feder_Links;;0;0;D10_Korrektur_1.FCMacro;nur Makro
+974;Abschnitt;Deckel D12, Korrektur 1 (Stütze für D04);;;;;;Deckel D12, Korrektur 1 (Stütze für D04);;;;;;
+975;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Luft;0.3;0.3;mm;Annahme;Luft zwischen Stütze und Arm von D04 (Deckel von oben aufsetzen);DK_ZS_Luft;;0;2;D12_Korrektur_1.FCMacro;Formel
+976;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_T;12;12;mm;Annahme;Stütze für D04: Dicke in X;DK_ZS_T;;2;2;D12_Korrektur_1.FCMacro;Geometrie
+977;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Kopf_D;10;10;mm;Annahme;Tasche für die Köpfe der Zellschrauben, Durchmesser (Kopf + Luft);DK_ZS_Kopf_D;;2;0;D12_Korrektur_1.FCMacro;Geometrie
+978;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Kopf_H;5;5;mm;Platzhalter;Kopfhöhe der Zellschrauben über dem Arm (ISO 4762 M5: 5);DK_ZS_Kopf_H;;0;0;;unbenutzt
+979;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_X1;=Zelle_X - ZB_Arm_T - DK_ZS_Luft;134.6;mm;Formel;Stütze: Anlagefläche am Arm von D04;DK_ZS_X1;;1;1;D12_Korrektur_1.FCMacro;Geometrie
+980;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_X0;=DK_ZS_X1 - DK_ZS_T;122.6;mm;Formel;Stütze: linke Fläche;DK_ZS_X0;;7;0;D12_Korrektur_1.FCMacro;Geometrie
+981;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Y0;=ZB_Y0 - 3;58;mm;Formel;Stütze: Vorderkante (etwas vor dem Arm, Kopftasche vorn geschlossen);DK_ZS_Y0;;1;0;D12_Korrektur_1.FCMacro;Geometrie
+982;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Z0;=ZB_Arm_Z0;52;mm;Formel;Stütze: Unterkante (wie der Arm, über Mitnehmer und Mutter);DK_ZS_Z0;;2;0;D12_Korrektur_1.FCMacro;Geometrie
+983;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_Platte_Z0;=ZB_Z1 + 1;72.7;mm;Formel;Deckenverstärkung über D04: Unterkante;DK_Platte_Z0;;1;0;D12_Korrektur_1.FCMacro;Geometrie
+984;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_Rippe_B;6;6;mm;Annahme;Rippe an der Rückwand links der Stütze, Dicke (Y);DK_Rippe_B;;1;0;D12_Korrektur_1.FCMacro;Geometrie
+985;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_Rippe_X0;=BH_X1 + BL_Zunge_L + BL_Zunge_Spiel + BL_Rippe_B + 1;114.7;mm;Formel;Rippe an der Rückwand: linkes Ende (rechts neben der Rückblende);DK_Rippe_X0;;1;0;D12_Korrektur_1.FCMacro;Geometrie
+987;Abschnitt;Deckel D12, Korrektur 1 (Stütze für D04);;;;;;Deckel D12, Korrektur 1 (Stütze für D04);;;;;;
+988;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Loch_D;5.5;5.5;mm;Norm;Durchgang für die Zellschrauben M5 in der Stütze;DK_ZS_Loch_D;;2;0;D12_Korrektur_1.FCMacro;Geometrie
+989;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Schraube_L_alt;12;12;mm;Platzhalter;Bisherige Länge der Zellschrauben M5 (nachmessen);DK_ZS_Schraube_L_alt;;0;1;D12_Korrektur_1.FCMacro;Formel
+990;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Schraube_L;20;20;mm;Annahme;Neue Länge der Zellschrauben M5 (durch Stütze und Arm);DK_ZS_Schraube_L;;0;1;D12_Korrektur_1.FCMacro;Formel
+991;Parameter;Deckel D12, Korrektur 1 (Stütze für D04);DK_ZS_Senk_T;=DK_ZS_T + DK_ZS_Luft + DK_ZS_Schraube_L_alt - DK_ZS_Schraube_L;4.3;mm;Formel;Senkung der Zellschrauben in der Stütze (gleiche Einschraubtiefe wie bisher);DK_ZS_Senk_T;;2;0;D12_Korrektur_1.FCMacro;Geometrie
+993;Abschnitt;Step-down-Modul, Halter D18 Stand 3;;;;;;Step-down-Modul, Halter D18 Stand 3;;;;;;
+994;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Wand;2;2;mm;Annahme;Halter Stand 3: Wanddicke (Längs- und Stirnwände);SD_Wand;;18;2;D18_Modulhalter_3.FCMacro;Geometrie
+995;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_P_Luft;0.25;0.25;mm;Annahme;Halter Stand 3: Luft zwischen Platine und Wand (je Seite);SD_P_Luft;;30;2;D18_Modulhalter_3.FCMacro;Geometrie
+996;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Pin_Ende;16;16;mm;gemessen;Lötstellen unter der Platine: nur in den äußeren 16 mm an beiden Enden;SD_Pin_Ende;;3;0;D18_Modulhalter_3.FCMacro;Geometrie
+997;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Pin_Luft;0.5;0.5;mm;Annahme;Luft unter den Lötstellen;SD_Pin_Luft;;0;1;D18_Modulhalter_3.FCMacro;Formel
+998;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Rand_Oben;1;1;mm;Annahme;Wände und Haken über der Platinenoberseite (höchstens 1,5);SD_Rand_Oben;;24;0;D18_Modulhalter_3.FCMacro;Geometrie
+999;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Clip_B;6;6;mm;Annahme;Rastzunge: Breite (X);SD_Clip_B;;24;0;D18_Modulhalter_3.FCMacro;Geometrie
+1000;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Clip_T;1.2;1.2;mm;Annahme;Rastzunge: Dicke (Y);SD_Clip_T;;4;0;D18_Modulhalter_3.FCMacro;Geometrie
+1001;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Clip_Ueber;0.5;0.5;mm;Annahme;Rastzunge: Haken greift so weit über die Platinenkante;SD_Clip_Ueber;;4;0;D18_Modulhalter_3.FCMacro;Geometrie
+1002;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Clip_Schlitz;0.6;0.6;mm;Annahme;Rastzunge: Schlitzbreite ringsum;SD_Clip_Schlitz;;16;0;D18_Modulhalter_3.FCMacro;Geometrie
+1003;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Clip_Steg;1;1;mm;Annahme;Rastzunge: Boden unter den Schlitzen (Zunge sitzt darauf);SD_Clip_Steg;;16;0;D18_Modulhalter_3.FCMacro;Geometrie
+1004;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_Clip_dX;9;9;mm;Annahme;Rastzungen: Abstand von der Platinenmitte (X);SD_Clip_dX;;24;0;D18_Modulhalter_3.FCMacro;Geometrie
+1005;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_P_X0;=Rad_gross_X0 + 2 * Rad_gross_Bord_T + Rad_gross_Zahn_B + SD_Riemen_Luft + SD_Wand + SD_P_Luft;17.75;mm;Formel;Platine Stand 3: linke Kante (Halter 3 mm neben dem Riemen);SD_P_X0;;34;0;D18_Modulhalter_3.FCMacro;Geometrie
+1006;Parameter;Step-down-Modul, Halter D18 Stand 3;SD_P_Y0;=Motor_Y + Motor_Stecker_B / 2 + 1 + SD_Wand + SD_P_Luft;45.8601;mm;Formel;Platine Stand 3: vordere Kante (Vorderwand 1 mm hinter dem Motorstecker);SD_P_Y0;;35;0;D18_Modulhalter_3.FCMacro;Geometrie
