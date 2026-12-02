@@ -1,0 +1,303 @@
+# -*- coding: utf-8 -*-
+# D31_Tropfkragen.FCMacro – Teil 31: Tropfkragen (PETG + TPU 95A) unter dem Deckelfenster von D07 (FreeCAD 1.1)
+#
+# Schützt den offenenGehäusespalt (DK_FF_*) rund um die Flanschgabel D07 von unten gegen Wassertropfen,
+# ohne die Wägezelle mit zusätzlicher Reibung zu belasten:
+#   - Befestigung an der freien linken Seite (X = Zelle_X = 143,2 mm) der beiden vorderen M5-Gewindelöcher der
+#     Wägezelle (Y = 11,0 und 26,0 mm, Z = 52,35 mm) mit 2 x M5 x 8: Da die M5x12-Schrauben von D07 von rechts nur
+#     bis X = 148,0 mm in die 12,7 mm breite Wägezelle reichen, sind links noch 4,8 mm Gewinde frei. Die 4,0 mm dicke
+#     Anschraubplatte (KR_Platte_T) nutzt 4,0 mm Einschraubtiefe (0,8 mm Luft zur Schraube von D07).
+#   - Da die Anschraubplatte ausschließlich am vorderen Einspannblock der Wägezelle (Y = 6..30 mm, genau gegenüber dem
+#     Pad von D07) anliegt und rings um den Biegebalken der Wägezelle (Y > 30 mm: 1,5 mm Luft links, 1,1 mm oben,
+#     1,25 mm rechts) sowie zum Gehäuse D12_Deckel_B (mind. 0,8 mm Luft) berührungsfrei bleibt, entsteht keinerlei
+#     Nebenschluss oder zusätzliche Reibung an der Wägezelle.
+#   - Zweistoff-Druck (PETG + TPU 95A) mit einfachem Materialwechsel auf Schichthöhe Z = KR_Wechsel_Z (61,2 mm im
+#     Modell = 14,7 mm über dem Druckbett Z = KR_Z0 = 46,5 mm):
+#       * Unten (Z = 46,5..61,2 mm, Druckhöhe 0..14,7 mm): Steifes PETG für die M5-Anschraubplatte, den linken
+#         Längssteg unter der Spritzenmulde (endet bei Z = 58,3 mm, bekommt also kein TPU), die vordere Stützwand und
+#         den hinteren Stützpfeiler mit Brücke über der Wägezelle.
+#       * Oben (Z = 61,2..66,5 mm, Druckhöhe 14,7..20,0 mm): Flexibles TPU 95A ausschließlich für den vorderen und
+#         hinteren Dichtkragen mit umlaufenden Tropfrinnen direkt unter dem Deckelfenster (DK_FF_*). Die Tropfrinnen
+#         leiten Wasser nach vorn bzw. über die 45°-Schräge vor den Fuß von D04 direkt in die beiden Auffangwannen
+#         der verbreiterten Akkuwanne D18.
+#
+# Druck: aufrecht auf der ebenen Unterseite (Z = KR_Z0 = 46,5 mm), ohne Stützen (alle Überhänge in Y-Z mit 45°-Schräge,
+# hinten eine gerade 15,45-mm-PETG-Brücke zwischen linkem Steg und rechtem Pfeiler). Materialwechsel PETG -> TPU 95A
+# bei 14,7 mm Druckhöhe.
+# Reihenfolge: nach D07_Flanschgabel_4, Hub_Korrektur_2, D18_Akkuwanne und D11_D12_Flachpult.
+import sys, importlib
+import FreeCAD as App
+import Part
+import os
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+if H._zelle("DK_FF_X0") is None or H._zelle("FG_Wand_X0") is None:
+    raise RuntimeError("Erst D07_Flanschgabel_4, Hub_Korrektur_2 und D11_D12_Flachpult ausführen.")
+
+H.param_ergaenzen("Tropfkragen D31 (PETG + TPU)", [
+    ("KR_Platte_T", "4.0", "mm", "Tropfkragen: Dicke der PETG-Anschraubplatte links an der Wägezelle (für M5x8)", "Annahme"),
+    ("KR_Steg_T", "2.5", "mm", "Tropfkragen: Dicke des linken Längsstegs neben dem Biegebalken", "Annahme"),
+    ("KR_Luft_Zelle", "1.5", "mm", "Tropfkragen: Luft seitlich und vorn zum Biegebalken der Wägezelle", "Annahme"),
+    ("KR_Luft_Zelle_Z", "1.1", "mm", "Tropfkragen: Luft über der Wägezelle unter den Kragenbrücken", "Annahme"),
+    ("KR_Luft_D07", "0.2", "mm", "Tropfkragen: Spiel zur Flanschgabel D07", "Annahme"),
+    ("KR_Luft_Deckel", "0.9", "mm", "Tropfkragen: Luft nach oben zur Decke von D12_Deckel_B", "Annahme"),
+    ("KR_Z0", "46.5", "mm", "Tropfkragen: ebene Unterseite (Druckbett)", "Annahme"),
+    ("KR_Steg_Z1", "58.3", "mm", "Tropfkragen: Oberkante von Anschraubplatte und Mittelsteg (unter der Spritzenmulde)", "Annahme"),
+    ("KR_Wechsel_Z", "61.2", "mm", "Tropfkragen: Schichtwechsel PETG -> TPU 95A (14,7 mm über KR_Z0)", "Annahme"),
+    ("KR_Vorn_Y0", "1.4", "mm", "Tropfkragen: Vorderkante unter dem vorderen Deckelfensterspalt", "Annahme"),
+    ("KR_Hinten_Y1", "56.0", "mm", "Tropfkragen: Hinterkante unter dem hinteren Deckelfensterspalt", "Annahme"),
+    ("KR_Pad_Y1", "30.0", "mm", "Tropfkragen: Ende der Anlagefläche am vorderen Einspannblock der Wägezelle", "Annahme"),
+    ("KR_Rinne_T", "1.8", "mm", "Tropfkragen: Tiefe der oberen TPU-Tropfrinnen", "Annahme"),
+    ("KR_Rinne_Wand", "1.2", "mm", "Tropfkragen: Randdicke der oberen TPU-Tropfrinnen", "Annahme"),
+    ("KR_Schraube_L", "8", "mm", "Tropfkragen: Schraubenlänge M5 links in die Wägezelle", "Annahme"),
+])
+doc.recompute()
+w = H.wert
+V = App.Vector
+
+
+def kasten(x0, x1, y0, y1, z0, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
+
+
+def prisma_yz(pts, x0, x1):
+    f = Part.Face(Part.makePolygon([V(x0, y, z) for y, z in pts + pts[:1]]))
+    return f.extrude(V(x1 - x0, 0, 0))
+
+
+# Grundmaße aus Param
+zx0 = w("Zelle_X")                                  # 143,20: linke Fläche der Wägezelle
+zx1 = zx0 + w("Zelle_Q")                            # 155,90: rechte Fläche der Wägezelle
+zy0 = w("Zelle_Y0")                                 # 6,00: Vorderkante der Wägezelle
+zz0 = w("Zelle_Z")                                  # 46,00: Unterkante der Wägezelle
+zz1 = zz0 + w("Zelle_Q")                            # 58,70: Oberkante der Wägezelle
+
+fg_x0 = w("FG_Wand_X0")                             # 157,15: linke Wand von D07
+fg_x1 = w("FG_Wand_X1")                             # 165,45: rechte Wand von D07
+fg_y0 = w("FG_Y0")                                  # 3,50: Vorderkante von D07
+fg_y1 = w("FG_Y1")                                  # 53,50: Hinterkante von D07
+
+luft_z = w("KR_Luft_Zelle")                         # 1,50
+luft_zz = w("KR_Luft_Zelle_Z")                      # 1,10
+luft_d07 = w("KR_Luft_D07")                         # 0,20
+z0 = w("KR_Z0")                                     # 46,50 (Druckbett)
+z_steg = w("KR_Steg_Z1")                            # 58,30 (Oberkante PETG-Mittelteil)
+z_bruecke = zz1 + luft_zz                           # 59,80 (Unterkante der Brücken über der Wägezelle)
+z_wechsel = w("KR_Wechsel_Z")                       # 61,20 (Schichtwechsel PETG -> TPU)
+z_oben_v = 66.0                                     # Oberkante Kragen vorn (Decke dort 66,9..67,5)
+z_oben_h = w("Gehaeuse_H") - w("Wand") - w("KR_Luft_Deckel")  # 66,60: Oberkante Kragen hinten (Decke 67,5)
+
+x_links = zx0 - w("KR_Platte_T")                    # 139,20: Außenfläche links
+x_steg_i = zx0 - luft_z                             # 141,70: Innenfläche des linken Stegs neben dem Biegebalken
+x_kragen_l = fg_x0 - luft_d07                       # 156,95: rechte Grenze des linken Kragens vor D07
+x_rechts = fg_x1                                    # 165,45: rechte Außenkante (1,05 mm vor der rechten Gehäusewand)
+
+y_v0 = w("KR_Vorn_Y0")                              # 1,40
+y_v_wand = zy0 - luft_z                             # 4,50: Rückseite der vorderen Stützwand (1,5 mm vor der Zelle)
+y_v_d07 = fg_y0 - luft_d07                          # 3,30: vor der Vorderwand von D07
+y_pad1 = w("KR_Pad_Y1")                             # 30,00: Ende der Anschraubplatte am Einspannblock
+y_h_d07 = fg_y1 + luft_d07                          # 53,70: hinter der Rückwand von D07
+y_h1 = w("KR_Hinten_Y1")                            # 56,00
+
+# --------------------------------------------------------------------------- 1. Unterteil (PETG: Z = 46,50 .. 61,20)
+petg_teile = [
+    # Anschraubplatte links am vorderen Einspannblock der Wägezelle (X = 139,20..143,20, Y = 6,00..30,00)
+    kasten(x_links, zx0, zy0, y_pad1, z0, z_steg),
+    # Linker Längssteg mit 1,5 mm Luft zum Biegebalken (X = 139,20..141,70, Y = 4,50..53,70)
+    kasten(x_links, x_steg_i, y_v_wand, y_h_d07, z0, z_steg),
+    # Vordere Stützwand vor der Wägezelle (Y = 1,40..4,50, X = 139,20..156,95) und vor D07 (Y = 1,40..3,30, X bis 165,45)
+    kasten(x_links, x_kragen_l, y_v0, y_v_wand, z0, z_wechsel),
+    kasten(x_kragen_l - 0.5, x_rechts, y_v0, y_v_d07, z0, z_wechsel),
+    # 45°-Überhang vorn über die Vorderkante der Wägezelle (Y = 4,50 -> 7,40, Z = 58,30 -> 61,20, mind. 1,1 mm über Zelle)
+    prisma_yz([(y_v_wand - 0.5, z_steg), (y_v_wand, z_steg),
+               (y_v_wand + (z_wechsel - z_steg), z_wechsel), (y_v_wand - 0.5, z_wechsel)], x_links, x_kragen_l),
+    # Hinterer Stützpfeiler links (X = 139,20..141,70) und rechts hinter D07 (X = 157,15..165,45, 1,25 mm neben Zelle)
+    kasten(x_links, x_steg_i, y_h_d07 - (z_wechsel - z_bruecke) - 4.0, y_h1, z0, z_wechsel),
+    kasten(fg_x0, x_rechts, y_h_d07, y_h1, z0, z_wechsel),
+    # Gerade PETG-Brücke hinten über der Wägezelle (Y = 53,70..56,00, Z = 59,80..61,20) + 45°-Vorlauf bis Y = 52,30
+    prisma_yz([(y_h_d07 - (z_wechsel - z_bruecke), z_wechsel), (y_h_d07, z_bruecke),
+               (y_h1, z_bruecke), (y_h1, z_wechsel)], x_links, x_kragen_l),
+    kasten(x_kragen_l - 0.5, x_rechts, y_h_d07, y_h1, z_bruecke, z_wechsel),
+]
+
+# Zwei M5-Durchgangslöcher (liegend gedruckt: Zugabe Loch_liegend) für M5x8 in die Wägezelle
+d_m5 = w("Zelle_Gewinde_D") + 0.4 + w("Loch_liegend")
+z_loch = zz0 + w("Zelle_Q") / 2.0
+y_l1 = zy0 + w("Zelle_Loch_Rand")
+y_l2 = y_l1 + w("Zelle_Loch_Abstand")
+loecher = [
+    Part.makeCylinder(d_m5 / 2.0, w("KR_Platte_T") + 2.0, V(x_links - 1.0, y_l1, z_loch), V(1, 0, 0)),
+    Part.makeCylinder(d_m5 / 2.0, w("KR_Platte_T") + 2.0, V(x_links - 1.0, y_l2, z_loch), V(1, 0, 0)),
+]
+petg_form = petg_teile[0].fuse(petg_teile[1:]).cut(loecher).removeSplitter()
+
+# --------------------------------------------------------------------------- 2. Oberteil (TPU 95A: Z = 61,20 .. 66,60)
+# Vordere TPU-Manschette: wächst ab Z = 61,20 weiter im 45°-Winkel nach hinten bis Y = 9,50 (überlappt D07-Pad um 3,5 mm)
+# und folgt vorn oben mit einer Schräge der Deckelrundung (mind. 0,9 mm Luft zur Decke).
+y_v_tpu_start = y_v_wand + (z_wechsel - z_steg)     # 7,40
+y_v_tpu_ende = y_v_tpu_start + 2.1                  # 9,50 bei Z = 63,30 .. 66,00
+z_v_knick = z_wechsel + 2.1                         # 63,30
+pts_tpu_v_l = [
+    (y_v0, z_wechsel),
+    (y_v_tpu_start, z_wechsel),
+    (y_v_tpu_ende, z_v_knick),
+    (y_v_tpu_ende, z_oben_v),
+    (3.2, z_oben_v),
+    (y_v0, 63.8),
+]
+pts_tpu_v_r = [
+    (y_v0, z_wechsel),
+    (y_v_d07, z_wechsel),
+    (y_v_d07, z_oben_v),
+    (2.8, z_oben_v),
+    (y_v0, 64.2),
+]
+
+# Hintere TPU-Manschette: wächst ab Z = 61,20 weiter im 45°-Winkel nach vorn bis Y = 48,30 (über den Fuß von D04 hinweg
+# direkt über die hintere Auffangwanne von D18_Akkuwanne) und dichtet hinter D07 (Y = 53,70..56,00) bis X = 165,45 ab.
+y_h_tpu_start = y_h_d07 - (z_wechsel - z_bruecke)   # 52,30
+y_h_tpu_ende = y_h_tpu_start - 4.0                  # 48,30 bei Z = 65,20 .. 66,60
+z_h_knick = z_wechsel + 4.0                         # 65,20
+pts_tpu_h_l = [
+    (y_h_tpu_ende, z_h_knick),
+    (y_h_tpu_start, z_wechsel),
+    (y_h1, z_wechsel),
+    (y_h1, z_oben_h),
+    (y_h_tpu_ende, z_oben_h),
+]
+pts_tpu_h_r = [
+    (y_h_d07, z_wechsel),
+    (y_h1, z_wechsel),
+    (y_h1, z_oben_h),
+    (y_h_d07, z_oben_h),
+]
+
+tpu_roh = prisma_yz(pts_tpu_v_l, x_links, x_kragen_l).fuse([
+    prisma_yz(pts_tpu_v_r, x_kragen_l - 0.5, x_rechts),
+    prisma_yz(pts_tpu_h_l, x_links, x_kragen_l),
+    prisma_yz(pts_tpu_h_r, x_kragen_l - 0.5, x_rechts),
+])
+
+# Obere Tropfrinnen im TPU-Kragen (fangen Tropfen aus dem Deckelfensterspalt auf und leiten sie nach innen/unten in D18)
+rt = w("KR_Rinne_T")
+rw = w("KR_Rinne_Wand")
+rinnen = [
+    # Vordere Querrinne unter DK_FF_Y0 (Y = 2,5..3,5) + Längsrinne unter DK_FF_X0 (X = 156,15) mit Ablauf nach links/unten
+    kasten(x_links + rw, x_rechts - rw, y_v0 + rw * 0.8, y_v_d07 - 0.5, z_oben_v - rt, z_oben_v + 1.0),
+    kasten(w("DK_FF_X0") - 2.2, x_kragen_l - 0.6, y_v0 + rw * 0.8, y_v_tpu_ende - rw, z_oben_v - rt, z_oben_v + 1.0),
+    kasten(w("DK_FF_X0") - 4.0, w("DK_FF_X0") - 1.0, y_v_wand + 0.5, y_v_tpu_ende - rw, z_oben_v - rt, z_oben_v + 1.0),
+    # Hintere Querrinne unter DK_FF_Y1 (Y = 53,5..54,5) + Längsrinne unter DK_FF_X0 mit Ablauf vorn bei Y = 48,3 über D18
+    kasten(x_links + rw, x_rechts - rw, y_h_d07 + 0.5, y_h1 - rw, z_oben_h - rt, z_oben_h + 1.0),
+    kasten(w("DK_FF_X0") - 2.2, x_kragen_l - 0.6, y_h_tpu_ende - 0.5, y_h1 - rw, z_oben_h - rt, z_oben_h + 1.0),
+    # Freischnitt (0,5 mm Spiel) vor und hinter dem Spritzenschlitz von D07, damit der Spritzenflansch frei einläuft
+    kasten(w("FG_Schlitz_X0") - 0.5, w("FG_Schlitz_X1") + 0.5, fg_y0 - 0.5, fg_y0 + 1.0, 60.0, z_oben_h + 1.0),
+    kasten(w("FG_Schlitz_X0") - 0.5, w("FG_Schlitz_X1") + 0.5, fg_y1 - 1.0, fg_y1 + 0.5, 60.0, z_oben_h + 1.0),
+]
+tpu_form = tpu_roh.cut(rinnen).removeSplitter()
+petg_form = petg_form.cut([
+    kasten(w("FG_Schlitz_X0") - 0.5, w("FG_Schlitz_X1") + 0.5, fg_y0 - 0.5, fg_y0 + 1.0, 60.0, z_wechsel + 1.0),
+    kasten(w("FG_Schlitz_X0") - 0.5, w("FG_Schlitz_X1") + 0.5, fg_y1 - 1.0, fg_y1 + 0.5, 60.0, z_wechsel + 1.0),
+]).removeSplitter()
+
+# Gesamtkörper (PETG + TPU mit 0,01 mm Überlappung an Z = KR_Wechsel_Z für saubere Verschmelzung)
+gesamt_form = petg_form.fuse(tpu_form.translated(V(0, 0, -0.01))).removeSplitter()
+
+o_petg = doc.getObject("d31_petg_basis") or doc.addObject("Part::Feature", "d31_petg_basis")
+o_petg.Shape = petg_form
+o_tpu = doc.getObject("d31_tpu_kragen") or doc.addObject("Part::Feature", "d31_tpu_kragen")
+o_tpu.Shape = tpu_form
+H._verstecken([o_petg, o_tpu])
+
+kragen = doc.getObject("D31_Tropfkragen") or doc.addObject("Part::Feature", "D31_Tropfkragen")
+kragen.Label = "D31_Tropfkragen"
+kragen.Shape = gesamt_form
+g_druck = H.gruppe("02_Druckteile")
+if kragen not in g_druck.Group:
+    g_druck.addObject(kragen)
+if App.GuiUp:
+    try:
+        kragen.ViewObject.ShapeColor = (0.20, 0.55, 0.50)
+    except Exception:
+        pass
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("D31 Tropfkragen (PETG + TPU 95A):\n")
+# Freies M5-Gewinde links in der Wägezelle: D07-Senkung endet bei FG_X1 - Zelle_Gewinde_D - 0,5 = 160,0; M5x12 reicht bis 148,0
+x_d07_schraube_ende = (w("FG_X1") - w("Zelle_Gewinde_D") - 0.5) - 12.0
+freies_gewinde = x_d07_schraube_ende - zx0
+einschraub_kr = w("KR_Schraube_L") - w("KR_Platte_T")
+pruefe("M5x8 Einschraubtiefe links in der Wägezelle", einschraub_kr, 3.5)
+pruefe("Abstand M5x8-Spitze bis M5x12-Spitze von D07", freies_gewinde - einschraub_kr, 0.5)
+
+# Abstand zum Biegebalken der Wägezelle (Y >= FG_Pad_Y1 = 31,0 mm)
+biegebalken_box = kasten(zx0, zx1, w("FG_Pad_Y1"), zy0 + w("Zelle_L"), zz0, zz1)
+pruefe("Abstand Kragen zum Biegebalken der Wägezelle (Y>=31)", kragen.Shape.distToShape(biegebalken_box)[0], 1.0)
+
+for lbl, min_d in (("D07_Flanschgabel", 0.15), ("D12_Deckel_B", 0.7), ("D11_Unterteil_B", 0.8),
+                   ("D04_Zell_Lagerbock", 2.0), ("K_Akku", 2.0), ("K_Spritze", 0.5)):
+    obj = next((o for o in doc.Objects if o.Label == lbl or o.Name == lbl), None)
+    if obj is not None:
+        pruefe("Abstand zu %s" % lbl, kragen.Shape.distToShape(obj.Shape)[0], min_d)
+
+d12_b = next((o for o in doc.Objects if o.Label == "D12_Deckel_B"), None)
+if d12_b is not None:
+    stoss_ = max((d12_b.Shape.translated(V(0, 0, dz_)).common(kragen.Shape).Volume, dz_)
+                 for dz_ in (0.0, 0.5, 1, 2, 3, 5, 8, 12, 16, 20, 25, 30, 40, 50))
+    if stoss_[0] > 0.05:
+        App.Console.PrintWarning("  ZU KNAPP  Deckel stößt beim Abheben an D31: %.1f mm³ bei %.0f mm Hub\n" % stoss_)
+    else:
+        App.Console.PrintMessage("  ok        Deckel hebt senkrecht frei über D31_Tropfkragen ab (bis 50 mm geprüft)\n")
+
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group + H.gruppe("02_Druckteile_Halbe").Group
+        if hasattr(o, "Shape") and o.Shape.Solids and o is not kragen]
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for o in alle:
+            try:
+                if not o.Shape.BoundBox.intersect(kragen.Shape.BoundBox):
+                    continue
+                v = o.Shape.common(kragen.Shape).Volume
+            except Exception:
+                continue
+            if v > 0.1:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: %s, %.2f mm³\n" % (stellung, o.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (%d Solide)\n" % len(kragen.Shape.Solids))
+
+bb = kragen.Shape.BoundBox
+H.fertig("D31 Tropfkragen fertig: %.1f x %.1f x %.1f mm (PETG Z %.1f..%.1f, TPU Z %.1f..%.1f, Wechsel bei %.1f mm Druckhöhe)."
+         % (bb.XLength, bb.YLength, bb.ZLength, z0, z_wechsel, z_wechsel, bb.ZMax, z_wechsel - z0))

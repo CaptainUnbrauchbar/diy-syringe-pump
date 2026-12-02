@@ -1,0 +1,447 @@
+# -*- coding: utf-8 -*-
+# Platine_v2_DXF.FCMacro – Umriss und Höhenzonen der Trägerplatine v2 als DXF für KiCad schreiben (FreeCAD 1.1)
+#
+# Stand 2 (14.10.2026, Gehäuse Flachpult): Umriss und Höhenzonen kommen aus dem Modell, nicht mehr aus festen Listen.
+#   - Umriss aus dem Platzhalter K_Platine_v2 (Platine_v2_Platzhalter ist die einzige Quelle): Außenkontur als Linien,
+#     Aussparungen (Dom v2, Füße der Akkuwanne) als Kreise. Die Löcher H1–H5 sind Bohrungen der Footprints (M2) und
+#     stehen deshalb nur in der Zonen-Datei. -> pcb/Platine_v2_Umriss.dxf, Lage EDGE_CUTS.
+#   - Höhenzonen: Alle Kauf- und Druckteile über der Platine werden von unten auf ein Raster (RASTER mm) projiziert,
+#     je Rasterpunkt zählt der tiefste Punkt darüber. Bewegte Teile (BEWEGT) über den ganzen Weg von -X_Puffer bis
+#     Hub + X_Puffer. Erlaubte Bauhöhe = Abstand zur Platinenoberseite minus LUFT_FEST bzw. LUFT_BEWEGT, auf ZONEN_RASTER
+#     zusammengefasst (kleinster Wert) und auf die Stufen STUFEN abgerundet.
+#     -> pcb/Platine_v2_Zonen.dxf, Lage ZONEN: Grenzlinien zwischen den Stufen, Beschriftung "max x mm" je Fläche,
+#     Pico, Löcher H1–H5 (M2: Ø2,2, Sperrfläche Ø6).
+#   - Bild skizzen/Platine_v2_Hoehenzonen.png (Draufsicht) und eine Liste der Zonen mit den Teilen darüber (Konsole).
+#   Koordinaten wie im CAD: X 0 = linke Gehäuseaußenseite, Y 0 = Front, Blick von oben. In KiCad an 0/0 relativ zum
+#   Rasterursprung importieren (pcb/anleitungen/Anleitung_10_Layout_Start.md, 3.2).
+# Kein Teil der Makrokette, ändert das Modell nicht (Kopf_Pos wird kurz auf 0 gesetzt und zurückgestellt).
+# Auf einem vollständig aufgebauten Modell ausführen, nach Änderungen an Gehäuse, Mechanik, Akku, Pult oder Umriss.
+import os
+import math
+from collections import deque
+import numpy as np
+import FreeCAD as App
+import Part
+import sp_helfer as H
+
+RASTER = 0.5                      # mm, Rechenraster
+ZONEN_RASTER = 1.0                # mm, Raster der Zonen (kleinster Wert der feinen Punkte darin)
+LUFT_FEST, LUFT_BEWEGT = 0.5, 1.0
+STUFEN = [1.0, 1.5, 2.5, 4.0, 6.0, 9.0, 12.0, 16.0, 20.0, 25.0]
+BEWEGT = ("D05_", "K_Wagen", "K_Mutter", "K_Stange", "K_Kopf", "D08_", "D09_", "D22_")
+OHNE = ("K_Platine_v2", "K_Pico")
+GRUPPEN = ("01_Kaufteile", "02_Druckteile", "01_Kaufteile_Haube", "02_Druckteile_Haube")
+BESCHRIFTUNG_MIN = 16             # Zonen ab so vielen mm² bekommen einen Text
+
+doc, sh = H.start()
+pl = doc.getObject("K_Platine_v2")
+if pl is None:
+    raise RuntimeError("K_Platine_v2 fehlt: erst Platine_v2_Platzhalter ausführen.")
+for a in ("Pico_X0", "Pico_Y0", "Pico_L", "Pico_B", "GP_H1_X", "Hub", "X_Puffer", "Kopf_Pos"):
+    if H._zelle(a) is None:
+        raise RuntimeError("Alias %s fehlt: erst die Makrokette (Aufbau_Alles) ausführen." % a)
+w = H.wert
+V = App.Vector
+if H._zelle("PV2_DX") and abs(H.wert("PV2_DX")) > 1e-6:      # 31.10.2026: Platine wandert mit Hub_Reserve
+    App.Console.PrintWarning("  Hinweis   Platine um PV2_DX %.1f mm nach rechts versetzt: die DXF-Dateien stehen in "
+                             "Modellkoordinaten, in KiCad um diesen Betrag anders als bisher\n" % H.wert("PV2_DX"))
+HAUPT = os.path.dirname(os.path.dirname(os.path.abspath(H.__file__)))
+PCB, SKIZZEN = os.path.join(HAUPT, "pcb"), os.path.join(HAUPT, "skizzen")
+
+# --------------------------------------------------------------------------- Umriss aus dem Platzhalter
+z0, t = w("PV2_Z0"), w("PV2_T")
+oben = z0 + t
+unten_f = [f for f in pl.Shape.Faces if abs(f.BoundBox.ZMax - z0) < 1e-4 and abs(f.BoundBox.ZMin - z0) < 1e-4]
+if not unten_f:
+    raise RuntimeError("Unterseite von K_Platine_v2 nicht gefunden.")
+flaeche = max(unten_f, key=lambda f: f.Area)
+UMRISS = [(round(v.X, 3), round(v.Y, 3)) for v in flaeche.OuterWire.OrderedVertexes]
+RAND = [(p.x, p.y) for p in flaeche.OuterWire.discretize(Deflection=0.02)]     # für Maske und Bild (mit Bögen)
+n_loecher = (int(round(w("GP_Loecher_N"))) if H._zelle("GP_Loecher_N")      # je Loch ein Dom (D01_Korrektur_3)
+             else sum(1 for k in range(1, 30) if H._zelle("GP_H%d_X" % k)))
+loecher = [(w("GP_H%d_X" % k), w("GP_H%d_Y" % k)) for k in range(1, n_loecher + 1)]
+LOCH_R, SPERR_R = 1.1, 3.0               # M2 (MountingHole_2.2mm_M2), Sperrfläche Ø6 (Anleitung 10, 3.4)
+aussparungen = []
+for wr in flaeche.Wires:
+    if wr.isSame(flaeche.OuterWire) or not hasattr(wr.Edges[0].Curve, "Radius"):
+        continue
+    c, r = wr.Edges[0].Curve.Center, wr.Edges[0].Curve.Radius
+    if min(math.hypot(c.x - x, c.y - y) for x, y in loecher) > 0.5:
+        aussparungen.append(((round(c.x, 3), round(c.y, 3)), round(r, 3)))
+
+# --------------------------------------------------------------------------- Höhenkarte (z-Puffer von unten)
+bb = flaeche.BoundBox
+x0g, y0g = math.floor(bb.XMin) - 1.0, math.floor(bb.YMin) - 1.0
+nx = int(math.ceil((bb.XMax + 1 - x0g) / ZONEN_RASTER)) * int(round(ZONEN_RASTER / RASTER))
+ny = int(math.ceil((bb.YMax + 1 - y0g) / ZONEN_RASTER)) * int(round(ZONEN_RASTER / RASTER))
+xs = x0g + (np.arange(nx) + 0.5) * RASTER
+ys = y0g + (np.arange(ny) + 0.5) * RASTER
+Z_LEER = 1e9
+z_fest, id_fest = np.full((ny, nx), Z_LEER), np.full((ny, nx), -1)
+z_bew, id_bew = np.full((ny, nx), Z_LEER), np.full((ny, nx), -1)
+Z_GRENZE = oben + max(STUFEN) + 5        # höher liegende Flächen ändern nichts mehr
+
+
+def rastern(shape, zbuf, idbuf, nr):
+    try:
+        pts, tris = shape.tessellate(0.2)
+    except Exception as e:
+        App.Console.PrintWarning("  nicht vernetzt (%s)\n" % e)
+        return
+    if not tris:
+        return
+    P = np.array([[p.x, p.y, p.z] for p in pts])
+    for a, b, c in tris:
+        A, B, C = P[a], P[b], P[c]
+        zmin = min(A[2], B[2], C[2])
+        if zmin > Z_GRENZE:
+            continue
+        i0 = max(int((min(A[0], B[0], C[0]) - x0g) / RASTER) - 1, 0)
+        i1 = min(int((max(A[0], B[0], C[0]) - x0g) / RASTER) + 1, nx - 1)
+        j0 = max(int((min(A[1], B[1], C[1]) - y0g) / RASTER) - 1, 0)
+        j1 = min(int((max(A[1], B[1], C[1]) - y0g) / RASTER) + 1, ny - 1)
+        if i1 < i0 or j1 < j0:
+            continue
+        X, Y = np.meshgrid(xs[i0:i1 + 1], ys[j0:j1 + 1])
+        det = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1])
+        if abs(det) < 1e-9:
+            # senkrechte Fläche (wichtig für dünne Wände unter dem Raster): Rasterpunkte nahe ihrer Spur bekommen die
+            # Unterkante der Fläche an dieser Stelle (untere Hülle der drei Kanten entlang der Spur)
+            d = max((Q[:2] - P_[:2] for P_, Q in ((A, B), (A, C), (B, C))), key=lambda v: v[0] * v[0] + v[1] * v[1])
+            ll = math.hypot(d[0], d[1])
+            if ll < 1e-6:
+                continue
+            e = d / ll
+            T = (X - A[0]) * e[0] + (Y - A[1]) * e[1]
+            abst = np.abs((X - A[0]) * e[1] - (Y - A[1]) * e[0])
+            tv = [(v[0] - A[0]) * e[0] + (v[1] - A[1]) * e[1] for v in (A, B, C)]
+            t0, t1 = min(tv), max(tv)
+            sel = (abst <= RASTER * 0.71) & (T >= t0 - RASTER * 0.71) & (T <= t1 + RASTER * 0.71)
+            Tc = np.clip(T, t0, t1)
+            z = np.full(X.shape, 1e9)
+            for (tp, P_), (tq, Q) in (((tv[0], A), (tv[1], B)), ((tv[0], A), (tv[2], C)), ((tv[1], B), (tv[2], C))):
+                if abs(tq - tp) < 1e-9:
+                    z = np.where(np.abs(Tc - tp) < 1e-6, np.minimum(z, min(P_[2], Q[2])), z)
+                    continue
+                u = (Tc - tp) / (tq - tp)
+                z = np.where((u >= -1e-9) & (u <= 1 + 1e-9), np.minimum(z, P_[2] + u * (Q[2] - P_[2])), z)
+        else:
+            l1 = ((B[1] - C[1]) * (X - C[0]) + (C[0] - B[0]) * (Y - C[1])) / det
+            l2 = ((C[1] - A[1]) * (X - C[0]) + (A[0] - C[0]) * (Y - C[1])) / det
+            l3 = 1 - l1 - l2
+            sel = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+            z = l1 * A[2] + l2 * B[2] + l3 * C[2]
+        zs = zbuf[j0:j1 + 1, i0:i1 + 1]
+        ids = idbuf[j0:j1 + 1, i0:i1 + 1]
+        neu = sel & (z < zs)
+        zs[neu] = z[neu]
+        ids[neu] = nr
+
+
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+sh.set(zelle_pos, "0")
+doc.recompute()
+namen = []
+try:
+    for g in doc.Objects:
+        if g.TypeId != "App::DocumentObjectGroup" or g.Label not in GRUPPEN:
+            continue
+        for o in g.Group:
+            if not hasattr(o, "Shape") or o.Shape.isNull() or not o.Shape.Solids or o.Label.startswith(OHNE):
+                continue
+            ob = o.Shape.BoundBox
+            if ob.ZMax < oben - 0.01 or ob.ZMin > Z_GRENZE or ob.YMax < bb.YMin or ob.YMin > bb.YMax:
+                continue
+            bewegt = o.Label.startswith(BEWEGT)
+            if ob.XMin > bb.XMax or (ob.XMax < bb.XMin and not bewegt):
+                continue
+            # nur der Teil über der Platinenoberseite zählt (was die Ebene durchstößt, ergibt dort Höhe 0)
+            xa = bb.XMin - 1 - (w("Hub") + w("X_Puffer") if bewegt else 0)
+            kiste = Part.makeBox(bb.XMax + 1 - xa, bb.YLength + 2, Z_GRENZE + 1 - oben, V(xa, bb.YMin - 1, oben))
+            try:
+                stueck = o.Shape.common(kiste)
+            except Exception:
+                stueck = o.Shape
+            if stueck.isNull() or stueck.Volume < 1e-3:
+                continue
+            namen.append(o.Label)
+            if bewegt:
+                rastern(stueck, z_bew, id_bew, len(namen) - 1)
+            else:
+                rastern(stueck, z_fest, id_fest, len(namen) - 1)
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+
+# bewegte Teile über den ganzen Weg schieben (kleinster Wert je Punkt)
+env, id_env = np.full((ny, nx), Z_LEER), np.full((ny, nx), -1)
+for k in range(int(math.floor(-w("X_Puffer") / RASTER)), int(math.ceil((w("Hub") + w("X_Puffer")) / RASTER)) + 1):
+    if k >= nx or -k >= nx:
+        continue
+    if k >= 0:
+        ziel, zid, quelle, qid = env[:, k:], id_env[:, k:], z_bew[:, :nx - k], id_bew[:, :nx - k]
+    else:
+        ziel, zid, quelle, qid = env[:, :nx + k], id_env[:, :nx + k], z_bew[:, -k:], id_bew[:, -k:]
+    neu = quelle < ziel
+    ziel[neu] = quelle[neu]
+    zid[neu] = qid[neu]
+h_fest, h_bew = z_fest - oben - LUFT_FEST, env - oben - LUFT_BEWEGT
+hoehe = np.minimum(h_fest, h_bew)
+ursache = np.where(h_bew < h_fest, id_env, id_fest)
+
+# nur Punkte auf der Platine (Außenkontur ohne Aussparungen)
+from matplotlib.path import Path as MPath
+GX, GY = np.meshgrid(xs, ys)
+innen = MPath(np.array(RAND)).contains_points(np.column_stack([GX.ravel(), GY.ravel()])).reshape(GX.shape)
+for (cx, cy), r in aussparungen:
+    innen &= np.hypot(GX - cx, GY - cy) > r
+hoehe = np.where(innen, hoehe, np.nan)
+
+# --------------------------------------------------------------------------- Zonen (Stufen auf ZONEN_RASTER)
+f = int(round(ZONEN_RASTER / RASTER))
+nyz, nxz = ny // f, nx // f
+blk = hoehe[:nyz * f, :nxz * f].reshape(nyz, f, nxz, f).transpose(0, 2, 1, 3).reshape(nyz, nxz, f * f)
+leer = np.all(np.isnan(blk), axis=2)
+grob = np.min(np.where(np.isnan(blk), np.inf, blk), axis=2)
+klasse = np.full((nyz, nxz), -1.0)
+for st in [0.0] + STUFEN:
+    klasse[(~leer) & (grob >= st)] = st
+klasse[(~leer) & (grob < 0)] = 0.0
+
+
+def xy(i, j):
+    return x0g + i * ZONEN_RASTER, y0g + j * ZONEN_RASTER
+
+
+# Grenzlinien zwischen verschiedenen Stufen (nicht am Rand der Platine, den zeigt Edge.Cuts)
+grenzen = []
+for j in range(1, nyz):
+    a, b = klasse[j - 1], klasse[j]
+    d = (a >= 0) & (b >= 0) & (a != b)
+    i = 0
+    while i < nxz:
+        if not d[i]:
+            i += 1
+            continue
+        i2 = i
+        while i2 + 1 < nxz and d[i2 + 1]:
+            i2 += 1
+        grenzen.append((xy(i, j), xy(i2 + 1, j)))
+        i = i2 + 1
+for i in range(1, nxz):
+    a, b = klasse[:, i - 1], klasse[:, i]
+    d = (a >= 0) & (b >= 0) & (a != b)
+    j = 0
+    while j < nyz:
+        if not d[j]:
+            j += 1
+            continue
+        j2 = j
+        while j2 + 1 < nyz and d[j2 + 1]:
+            j2 += 1
+        grenzen.append((xy(i, j), xy(i, j2 + 1)))
+        j = j2 + 1
+
+# zusammenhängende Flächen gleicher Stufe, Textpunkt = Zelle mit dem größten Abstand zur Grenze
+NACHBARN = ((1, 0), (-1, 0), (0, 1), (0, -1))
+nummer = np.full((nyz, nxz), -1)
+flaechen = []                          # (stufe, zellen, textzelle, tiefe)
+for j in range(nyz):
+    for i in range(nxz):
+        if klasse[j, i] < 0 or nummer[j, i] >= 0:
+            continue
+        st, zellen, q = klasse[j, i], [], deque([(j, i)])
+        nummer[j, i] = len(flaechen)
+        while q:
+            cj, ci = q.popleft()
+            zellen.append((cj, ci))
+            for dj, di in NACHBARN:
+                nj, ni = cj + dj, ci + di
+                if 0 <= nj < nyz and 0 <= ni < nxz and nummer[nj, ni] < 0 and klasse[nj, ni] == st:
+                    nummer[nj, ni] = len(flaechen)
+                    q.append((nj, ni))
+        tiefe, q = {}, deque()
+        for cj, ci in zellen:
+            for dj, di in NACHBARN:
+                nj, ni = cj + dj, ci + di
+                if not (0 <= nj < nyz and 0 <= ni < nxz) or klasse[nj, ni] != st:
+                    tiefe[(cj, ci)] = 1
+                    q.append((cj, ci))
+                    break
+        while q:
+            cj, ci = q.popleft()
+            for dj, di in NACHBARN:
+                nb = (cj + dj, ci + di)
+                if nb not in tiefe and 0 <= nb[0] < nyz and 0 <= nb[1] < nxz and nummer[nb] == nummer[cj, ci]:
+                    tiefe[nb] = tiefe[(cj, ci)] + 1
+                    q.append(nb)
+        mj = sum(c[0] for c in zellen) / len(zellen)
+        mi = sum(c[1] for c in zellen) / len(zellen)
+        beste = max(zellen, key=lambda c: (tiefe.get(c, 0), -abs(c[0] - mj) - abs(c[1] - mi)))
+        flaechen.append((st, zellen, beste, tiefe.get(beste, 0)))
+
+
+def stufe_ab(h):
+    return max([0.0] + [s for s in STUFEN if s <= h])
+
+
+def zonentext(st):
+    if st <= 0:
+        return "keine Bauteile"
+    if st >= max(STUFEN):
+        return "ab %g mm frei" % st
+    return "max %g mm" % st
+
+
+# --------------------------------------------------------------------------- DXF (R12, ASCII)
+class Dxf:
+    def __init__(self, lage):
+        self.lage, self.ent = lage, []
+
+    def linie(self, a, b):
+        self.ent += ["0", "LINE", "8", self.lage, "10", "%.3f" % a[0], "20", "%.3f" % a[1], "30", "0.0",
+                     "11", "%.3f" % b[0], "21", "%.3f" % b[1], "31", "0.0"]
+
+    def zug(self, pts):
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            self.linie(a, b)
+
+    def kreis(self, m, r):
+        self.ent += ["0", "CIRCLE", "8", self.lage, "10", "%.3f" % m[0], "20", "%.3f" % m[1], "30", "0.0",
+                     "40", "%.3f" % r]
+
+    def bogen(self, m, r, w0, w1):
+        """Bogen gegen den Uhrzeigersinn von w0 nach w1 (Grad)."""
+        self.ent += ["0", "ARC", "8", self.lage, "10", "%.3f" % m[0], "20", "%.3f" % m[1], "30", "0.0",
+                     "40", "%.3f" % r, "50", "%.4f" % w0, "51", "%.4f" % w1]
+
+    def kante(self, e):
+        """Kante eines FreeCAD-Drahts: Gerade als LINE, Kreisbogen als ARC."""
+        if hasattr(e.Curve, "Radius"):
+            c, r = e.Curve.Center, e.Curve.Radius
+            wi = [math.degrees(math.atan2(p.y - c.y, p.x - c.x)) % 360
+                  for p in (e.valueAt(e.FirstParameter), e.valueAt((e.FirstParameter + e.LastParameter) / 2),
+                            e.valueAt(e.LastParameter))]
+            if (wi[1] - wi[0]) % 360 < (wi[2] - wi[0]) % 360:
+                self.bogen((c.x, c.y), r, wi[0], wi[2])
+            else:
+                self.bogen((c.x, c.y), r, wi[2], wi[0])
+        else:
+            a, b = e.Vertexes[0].Point, e.Vertexes[-1].Point
+            self.linie((a.x, a.y), (b.x, b.y))
+
+    def text(self, p, h, t, mitte=False):
+        e = ["0", "TEXT", "8", self.lage, "10", "%.3f" % p[0], "20", "%.3f" % p[1], "30", "0.0", "40", "%.2f" % h,
+             "1", t]
+        if mitte:                      # Bezugspunkt = Mitte des Textes
+            e += ["72", "1", "11", "%.3f" % p[0], "21", "%.3f" % p[1], "31", "0.0", "73", "2"]
+        self.ent += e
+
+    def schreiben(self, pfad):
+        kopf = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$INSUNITS", "70", "4",
+                "0", "ENDSEC", "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", "1",
+                "0", "LAYER", "2", self.lage, "70", "0", "62", "7", "6", "CONTINUOUS", "0", "ENDTAB", "0", "ENDSEC",
+                "0", "SECTION", "2", "ENTITIES"]
+        fuss = ["0", "ENDSEC", "0", "EOF"]
+        with open(pfad, "w", encoding="ascii", newline="\r\n") as f_:
+            f_.write("\n".join(kopf + self.ent + fuss) + "\n")
+
+
+umriss = Dxf("EDGE_CUTS")
+for e in flaeche.OuterWire.Edges:
+    umriss.kante(e)
+for m, r in aussparungen:
+    umriss.kreis(m, r)
+umriss.schreiben(os.path.join(PCB, "Platine_v2_Umriss.dxf"))
+
+zonen = Dxf("ZONEN")
+for a, b in grenzen:
+    zonen.linie(a, b)
+texte = []
+for st, zellen, (cj, ci), tiefe in flaechen:
+    if len(zellen) * ZONEN_RASTER ** 2 < BESCHRIFTUNG_MIN:
+        continue
+    th = 1.2 if tiefe >= 3 else 0.8
+    p = xy(ci + 0.5, cj + 0.5)
+    zonen.text(p, th, zonentext(st), mitte=True)
+    texte.append((p, st, th))
+px0, py0, plg, pbr = (w(a) for a in ("Pico_X0", "Pico_Y0", "Pico_L", "Pico_B"))
+zonen.zug([(px0, py0), (px0 + plg, py0), (px0 + plg, py0 + pbr), (px0, py0 + pbr)])
+pico_unter = stufe_ab(w("Pico_Z0") - oben - LUFT_FEST)
+zonen.text((px0 + 1, py0 + pbr - 2), 1.0, "Pico auf Stiftleisten, darunter max %g mm" % pico_unter)
+for m in loecher:
+    zonen.kreis(m, LOCH_R)
+    zonen.kreis(m, SPERR_R)
+zonen.schreiben(os.path.join(PCB, "Platine_v2_Zonen.dxf"))
+
+# --------------------------------------------------------------------------- Bild
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+    stufen_alle = [0.0] + STUFEN
+    farben = plt.cm.viridis(np.linspace(0.0, 1.0, len(stufen_alle)))
+    cmap = ListedColormap(farben)
+    norm = BoundaryNorm(stufen_alle + [99.0], cmap.N)
+    fig, ax = plt.subplots(figsize=(16, 9))
+    bild = np.where(klasse < 0, np.nan, klasse)
+    im = ax.imshow(bild, origin="lower", cmap=cmap, norm=norm, interpolation="nearest",
+                   extent=(x0g, x0g + nxz * ZONEN_RASTER, y0g, y0g + nyz * ZONEN_RASTER))
+    for a, b in grenzen:
+        ax.plot([a[0], b[0]], [a[1], b[1]], color="white", lw=0.6)
+    for p, st, th in texte:
+        ax.text(p[0], p[1], "%g" % st if 0 < st < max(STUFEN) else ("0" if st <= 0 else "%g+" % st),
+                ha="center", va="center", fontsize=8 if th > 1 else 6, color="white" if st < 9 else "black",
+                fontweight="bold")
+    u = RAND + RAND[:1]
+    ax.plot([p[0] for p in u], [p[1] for p in u], color="black", lw=1.4)
+    for (cx, cy), r in aussparungen:
+        ax.add_patch(plt.Circle((cx, cy), r, fill=False, color="black", lw=1.2))
+    for m in loecher:
+        ax.add_patch(plt.Circle(m, SPERR_R, fill=False, color="red", lw=1))
+        ax.add_patch(plt.Circle(m, LOCH_R, fill=False, color="red", lw=1))
+    ax.plot([px0, px0 + plg, px0 + plg, px0, px0], [py0, py0, py0 + pbr, py0 + pbr, py0], color="red", lw=1, ls="--")
+    ax.text(px0 + 1, py0 + pbr - 2.5, "Pico (darunter max %g)" % pico_unter, color="red", fontsize=8)
+    ax.set_aspect("equal")
+    ax.set_xlim(x0g, bb.XMax + 1)
+    ax.set_ylim(y0g, bb.YMax + 1)
+    ax.set_xlabel("X (mm, ab linker Gehäuseaußenseite)")
+    ax.set_ylabel("Y (mm, ab Front)")
+    ax.set_title("Platine v2: erlaubte Bauhöhe über der Oberseite Z %.1f (mm); Luft %.1f fest, %.1f über bewegten Teilen"
+                 % (oben, LUFT_FEST, LUFT_BEWEGT))
+    cb = fig.colorbar(im, ax=ax, ticks=stufen_alle, shrink=0.75)
+    cb.set_label("max. Bauhöhe (mm)")
+    fig.tight_layout()
+    fig.savefig(os.path.join(SKIZZEN, "Platine_v2_Hoehenzonen.png"), dpi=120)
+    plt.close(fig)
+except Exception as e:
+    App.Console.PrintWarning("  Bild nicht geschrieben: %s\n" % e)
+
+# --------------------------------------------------------------------------- Bericht
+App.Console.PrintMessage("Platine v2: %.0f mm², Oberseite Z %.1f, Umriss %d Ecken, %d Aussparungen, %d Teile darüber\n"
+                         % (flaeche.Area, oben, len(UMRISS), len(aussparungen), len(namen)))
+App.Console.PrintMessage("  unter dem Pico (Stiftleisten): max %g mm\n" % pico_unter)
+App.Console.PrintMessage("  Umriss (X/Y): %s\n" % "  ".join("%g/%g" % p for p in UMRISS))
+App.Console.PrintMessage("  Fläche je Stufe (Raster %.1f mm):\n" % ZONEN_RASTER)
+gesamt = np.sum(klasse >= 0)
+for st in [0.0] + STUFEN:
+    n = np.sum(klasse == st)
+    if n:
+        App.Console.PrintMessage("    %-16s %6.0f mm²  %4.1f %%\n" % (zonentext(st), n * ZONEN_RASTER ** 2, 100.0 * n / gesamt))
+App.Console.PrintMessage("  Zonen ab %d mm² (Stufe, Fläche, Bereich X/Y, Teile darüber):\n" % BESCHRIFTUNG_MIN)
+for st, zellen, _, _ in sorted(flaechen, key=lambda f_: (f_[0], -len(f_[1]))):
+    if len(zellen) * ZONEN_RASTER ** 2 < BESCHRIFTUNG_MIN:
+        continue
+    js, is_ = [c[0] for c in zellen], [c[1] for c in zellen]
+    zaehler = {}
+    for cj, ci in zellen:
+        u_ = ursache[cj * f:(cj + 1) * f, ci * f:(ci + 1) * f].ravel()
+        for k in u_[u_ >= 0]:
+            zaehler[k] = zaehler.get(k, 0) + 1
+    teile = ", ".join(namen[k] for k, _ in sorted(zaehler.items(), key=lambda kv: -kv[1])[:3]) or "-"
+    (xa, ya), (xb, yb) = xy(min(is_), min(js)), xy(max(is_) + 1, max(js) + 1)
+    App.Console.PrintMessage("    %-16s %6.0f mm²  X %5.1f..%5.1f  Y %5.1f..%5.1f  %s\n"
+                             % (zonentext(st), len(zellen) * ZONEN_RASTER ** 2, xa, xb, ya, yb, teile))
+H.fertig("Platine_v2_DXF fertig: pcb/Platine_v2_Umriss.dxf, pcb/Platine_v2_Zonen.dxf, skizzen/Platine_v2_Hoehenzonen.png.")

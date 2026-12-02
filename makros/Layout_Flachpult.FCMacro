@@ -1,0 +1,162 @@
+# -*- coding: utf-8 -*-
+# Layout_Flachpult.FCMacro – Lagewerte für das Gehäuse „Flachpult“ (Variante 2b, FreeCAD 1.1)
+#
+# Zweck (14.10.2026, docs/Vorschlag_Gehaeuse_PlanB.md Variante 2b): Das Gehäuse wird flacher (Oberseite Z 70 statt 80)
+# und 20 mm tiefer nach vorn. Display und Tasten sitzen auf der fast senkrechten Front (12° gegen die Senkrechte).
+# Dafür stehen Antrieb, Wägezelle und Spritze 8 mm tiefer; der Motor bleibt, wo er ist.
+#   - Spindel und Stange Z 40 -> 32, Unterkante Wägezelle Z 54 -> 46, Spritzenachse Z 86 -> 78.
+#     Alle Teile, die daran hängen (D02, D04, D05, D07, D08, D09, D10H ...), bauen sich damit neu auf.
+#   - Grundplatte D01 = dunkler Sockel: liegt direkt auf dem Tisch (Boden 0), 6 mm dick, Oberseite wie bisher Z 6.
+#     Das weiße Gehäuse sitzt darauf (D11_D12_Flachpult), Unterteil bis Z 30, Deckel darüber.
+#   - Neue Werte mit Präfix GH (Gehäuse Flachpult) für Front, Sockel, Pult, Teilung und Akku.
+#
+# Längerer Hub (31.10.2026): Hub_Reserve (Hub_Korrektur_2) macht das Gehäuse rechts länger. Platine v2, Pico, Akku und
+# Wanne rücken um PV2_DX (= Hub_Reserve) mit, damit die Micro-USB-Buchse an der rechten Stirnwand bleibt. Das Pult wird
+# symmetrisch breiter (GH_Pult_X1 = Gehaeuse_L - 6,5), Display und Tasten rücken um GH_Inhalt_DX (halbe Reserve) und
+# bleiben mittig. Die Teilung der Hälften (GH_Teil_X) wandert mit der Platine, die rechten Hälften bleiben gleich lang.
+# Hub_Reserve 0 = gedruckter Stand (Gehäuse 169).
+#
+# Reihenfolge: direkt nach Messwerte (vor D04). Danach die Kette wie gewohnt; das alte Gehäuse (D11, D12, D14, D15,
+# D17, D18_Modulhalter, Gestaltung) ist nicht mehr in der Kette (Archiv makros/alt/Stand_2026-10-14_vor_Flachpult).
+import sys, importlib, math
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+for _a in ("Spindel_Z", "Stange_Z", "Zelle_Z", "Achse_Z", "Gehaeuse_H", "Mulde_R", "Zylinder_D"):
+    if H._zelle(_a) is None:
+        raise RuntimeError("Erst Spritzenpumpe_Makro_5 und Messwerte ausführen (%s fehlt)." % _a)
+
+# Neigung der Front aus den Eckpunkten (Winkel als Zahl, siehe Doku 5: Umkehrfunktionen liefern Grad mit Einheit)
+FRONT = (-20.0, 7.4, -8.5, 61.0)   # Y unten, Z unten, Y oben, Z oben (gerades Stück der Front, außen)
+WINKEL = math.degrees(math.atan2(FRONT[2] - FRONT[0], FRONT[3] - FRONT[1]))
+# Lage des Akkus (D18 Stand 6, 27.11.2026: kurzer Akku 61 x 26,6 x 21,5 statt 105 x 20 x 17)
+AK_TEXTE = {
+    "AK_X0": "Akku: linke Stirnseite = Kabelende (hinter dem Motor, über dem TMC2209; Kabelecken 2,8 rechts vom XT30 J14)",
+    "AK_Y0": "Akku: Vorderseite (Wanne 2,4 hinter dem Tastenträger, 8 vor dem Mitnehmer)",
+    "AK_Z0": "Akku: Unterseite (Boden 21 über der Platine für TMC2209 mit Kühlkörper, Akku 2 unter dem Deckel)",
+}
+
+H.param_ergaenzen("Layout Flachpult (Variante 2b)", [
+    # Längerer Hub (31.10.2026, Hub_Korrektur_2): Reserve und was davon mitwandert
+    ("Hub_Reserve", "5", "mm", "Hub über den 50-ml-Weg hinaus (Muster mit 0: rechter Endschalter nur 80,2 mm hinter "
+     "der leeren Spritze, 48,2 ml messbar; 0 = gedruckter Stand mit Gehäuse 169)", "Annahme"),
+    ("PV2_DX", "=Hub_Reserve", "mm", "Platine v2, Pico, Akku und Wanne: Versatz in X gegenüber dem gedruckten Stand "
+     "(folgt der rechten Stirnwand)", "Formel"),
+    ("GH_Inhalt_DX", "=PV2_DX / 2", "mm", "Pult: Display und Tasten so weit rechts vom gedruckten Stand (mittig im "
+     "breiteren Pult)", "Formel"),
+    # Front und Sockel
+    ("GH_Front_Y0", "%.1f" % FRONT[0], "mm", "Front außen unten (Y), Unterkante des weißen Gehäuses", "fest"),
+    ("GH_Sockel_H", "%.1f" % FRONT[1], "mm", "Sockel (Grundplatte) sichtbar bis hier, darüber das weiße Gehäuse (Z)", "fest"),
+    ("GH_Front_Y1", "%.1f" % FRONT[2], "mm", "Front außen: Ende des geraden Stücks oben (Y)", "fest"),
+    ("GH_Front_Z1", "%.1f" % FRONT[3], "mm", "Front außen: Ende des geraden Stücks oben (Z)", "fest"),
+    ("GH_Vorn_Z", "55.3", "mm", "Front: hier beginnt die Rundung in die Oberseite (Z)", "fest"),
+    ("GH_Vorn_Y2", "4", "mm", "Rundung vorn endet auf der Oberseite (Y)", "fest"),
+    ("GH_Sockel_Einzug", "3", "mm", "Sockel ringsum so weit hinter der Gehäuseaußenseite (Schattenfuge)", "fest"),
+    ("GH_Fase", "1.4", "mm", "Fase an den Stirnseiten (45°) wie im Entwurf", "fest"),
+    ("GH_Wand_Z0", "=Grundplatte_OK", "mm", "Gehäusewände unten (Z): bündig mit der Oberseite des Sockels, keine Lücke", "Formel"),
+    # Teilung Unterteil / Deckel und Varianten
+    ("GH_Teile", "4", "", "Gehäuse: 4 = Unterteil und Deckel in X geteilt (Viertel, Stirnseite unten druckbar), 2 = je aus einem Stück", "fest"),
+    ("GH_Teil_X", "84.5", "mm", "Teilung in X bei 4 Teilen (wie die Deckelfuge bisher)", "fest"),
+    ("GH_Falz_H", "6", "mm", "Falz: Lippe des Unterteils ragt so weit in den Deckel", "Annahme"),
+    ("GH_Falz_T", "1.6", "mm", "Falz: Dicke der Lippe (innen an der Wand)", "Annahme"),
+    ("GH_Falz_Luft", "0.15", "mm", "Falz: Luft je Seite", "Annahme"),
+    ("GH_Ueberlapp", "6", "mm", "4 Teile: Überlappung an der Teilung in X", "Annahme"),
+    # Pult (Bedienfeld) auf der Front, Maße entlang der Front (S) ab der Unterkante
+    ("GH_Pult_X0", "6.5", "mm", "Pult: linke Kante", "fest"),
+    ("GH_Pult_X1", "162.5", "mm", "Pult: rechte Kante", "fest"),
+    ("GH_Pult_S0", "2.5", "mm", "Pult: Unterkante, Weg entlang der Front ab Z GH_Sockel_H", "fest"),
+    ("GH_Pult_S1", "48.5", "mm", "Pult: Oberkante, Weg entlang der Front", "fest"),
+    ("GH_Pult_T", "3", "mm", "Pult: Dicke", "Annahme"),
+    ("GH_Pult_Ueber", "1.6", "mm", "Pult: steht so weit vor der Gehäusefront", "fest"),
+    ("GH_Pult_R", "2.5", "mm", "Pult: Eckradius", "fest"),
+    ("GH_Pult_Luft", "0.3", "mm", "Pult: Luft je Seite im Rücksprung der Front", "Annahme"),
+    # Display (quer, wie das Modul 47,7 x 31) und Tasten auf dem Pult: S = Weg entlang der Front ab Z GH_Sockel_H.
+    # Tasten in fünf gleich weiten Spalten (14.10.2026: Spalte Ein/Aus und Start/Stopp weiter rechts).
+    ("GH_Disp_X", "42", "mm", "Display: Mitte des Glases X (Platine mittig zwischen Pultkante und Tastenfeld)", "Annahme"),
+    ("GH_Disp_S", "27.5", "mm", "Display: Mitte S (auf der mittleren Tastenreihe)", "Annahme"),
+    ("GH_Taste_X1", "75", "mm", "Tasten Spalte 1: links (◀)", "Annahme"),
+    ("GH_Taste_dX", "17.5", "mm", "Tasten: Abstand der Spalten (Spalte 2: ▲▼, 3: ▶, 4: Spritze/OK, 5: Ein/Start)", "Annahme"),
+    ("GH_Taste_S1", "15.5", "mm", "Tasten: untere Reihe (▼, OK, Start/Stopp), S (tiefer geht nicht: Tastenträger über der Platine)", "Annahme"),
+    ("GH_Taste_dS", "10", "mm", "Tasten: Abstand der Reihen (mittlere: ◀ ▶, obere: ▲, Spritze, Ein/Aus)", "Annahme"),
+    # Netzbuchse: seit 14.10.2026 abends in einer Blende auf der linken Stirnseite (D11_D12_Gestaltung, GG_DC_*)
+    # Akku vor der Mechanik hinter dem Motor, über dem TMC2209, unter der Mulde (seit 27.11.2026 der kurze Akku)
+    ("AK_L", "61", "mm", "Akku LiPo 3S: Länge (X), Leitungen längs aus dem linken Ende, je eine an jeder Seite", "gemessen"),
+    ("AK_B", "26.6", "mm", "Akku: Breite (Y)", "gemessen"),
+    ("AK_H", "21.5", "mm", "Akku: Dicke (Z, liegt flach)", "gemessen"),
+    ("AK_X0", "59.1", "mm", AK_TEXTE["AK_X0"], "fest"),
+    ("AK_Y0", "7", "mm", AK_TEXTE["AK_Y0"], "fest"),
+    ("AK_Z0", "34", "mm", AK_TEXTE["AK_Z0"], "fest"),
+], ueberschreiben={})
+
+# Bewusste Änderungen an vorhandenen Werten (Variante 2b)
+H.param_ergaenzen("Layout Flachpult (Variante 2b)", [], ueberschreiben={
+    "Spindel_Z": "32",        # 8 mm tiefer: Mulde und Oberseite tiefer, Akku passt vor die Mechanik
+    "Stange_Z": "32",
+    "Zelle_Z": "46",          # die Zelle kreuzt über dem Mitnehmer, sie geht mit dem Antrieb nach unten
+    "Achse_Z": "78",          # die Spritze sitzt auf der Zelle (über D07)
+    "Gehaeuse_H": "70",       # Oberseite des Deckels
+    "Teilung_Z": "30",        # Trennung Unterteil / Deckel
+    "Boden": "0",             # kein Boden mehr: Die Grundplatte ist der Sockel und liegt auf dem Tisch
+    "Grundplatte_T": "6",     # Oberseite bleibt Z 6 (Grundplatte_OK)
+    "Ecke_R": "14",           # Rundung hinten oben
+    # 14.10.2026 (Rückmeldung zum ersten Gehäuse): Akku ganz nach rechts (Kabelraum zum Motor), Tasten und Display
+    # auf einer Mittellinie, so tief es der Tastenträger über der Platine erlaubt
+    # 27.11.2026 (D18 Stand 6): kurzer Akku hinter dem Motor, Boden hoch über TMC2209 und Steckern. X wandert mit der
+    # Platine (Füße der Wanne in ihren Löchern, XT30 davor); bis 27.11.2026 "=58.9 + PV2_DX", Y 13, Z 27.
+    "AK_X0": "=54.1 + PV2_DX",
+    "AK_Y0": "7",
+    "AK_Z0": "34",
+    "GH_Pult_X1": "=Gehaeuse_L - 6.5",   # 31.10.2026: Rand rechts wie links
+    "GH_Teil_X": "=84.5 + PV2_DX",    # 31.10.2026: Teilung bleibt über derselben Stelle der Platine (Magnete, Lippen)
+    "GH_Disp_X": "=42 + GH_Inhalt_DX",
+    "GH_Taste_X1": "=75 + GH_Inhalt_DX",
+    "GH_Taste_S1": "15.5",
+    # 15.10.2026: Tasten vertikal mittig im Pult (oben und unten je 7,75 mm Rand). Die untere Reihe bleibt (tiefer
+    # käme der Taster der Platine zu nah), der Reihenabstand wird kleiner.
+    "GH_Taste_dS": "10",
+    "GH_Disp_S": "27.5",
+})
+H.param_ergaenzen("Layout Flachpult (Variante 2b)", [
+    ("BV_Winkel", "%.2f" % WINKEL, "°", "Front (Pult) gegen die Senkrechte, aus GH_Front_* berechnet", "Formel (Makro)"),
+], ueberschreiben={"BV_Winkel": "%.2f" % WINKEL})
+for _a, _t in AK_TEXTE.items():                # Beschreibung der Akkulage (param_ergaenzen lässt vorhandene Texte stehen)
+    sh.set("A%d" % H._zeile(H._zelle(_a)), "'" + _t)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("Layout Flachpult:\n")
+mulde_unten = w("Achse_Z") - w("Mulde_R")
+pruefe("Mulde (innen) über der Wägezelle", mulde_unten - w("Wand") - (w("Zelle_Z") + w("Zelle_Q")), 0.4)
+pruefe("Akku unter der Mulde (Schale des Deckels unten)", mulde_unten - 0.5 - w("Wand") - (w("AK_Z0") + w("AK_H")), 3.0)
+pruefe("Oberseite über der Spritzenachse (Mulde 'tief')", w("Achse_Z") - w("Gehaeuse_H"), 5)
+pruefe("Mulde: Spritze versenkt (Unterkante bis Oberseite)", w("Gehaeuse_H") - (w("Achse_Z") - w("Zylinder_D") / 2), 6)
+App.Console.PrintMessage("  Front %.2f° gegen die Senkrechte, Gehäuse %.0f x %.0f x %.0f mm\n"
+                         % (WINKEL, w("Gehaeuse_L"), w("Gehaeuse_T") - w("GH_Front_Y0"), w("Gehaeuse_H")))
+H.fertig("Layout Flachpult gesetzt. Danach die Kette ab D04 ausführen (Aufbau_Alles).")

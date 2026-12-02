@@ -1,0 +1,471 @@
+# -*- coding: utf-8 -*-
+# Param_Aufraeumen.FCMacro – Tabelle "Param" aufräumen und nach Baugruppen neu ordnen (FreeCAD 1.1)
+#
+# Grundlage: docs/berichte/Param_Abgleich.md (29.09.2026). Das Makro
+#   - löscht die veralteten Aliase aus LOESCHEN (alte Stände von D05, D07, D08, D10, D14, D18, D21,
+#     D08_Korrektur_2 und alte Elektronik-Platzhalter) und die verwaisten Hilfsobjekte von D21.
+#     Ein Alias, der noch in einem Ausdruck oder einer Formel steckt, bleibt stehen (Meldung),
+#   - schreibt die Tabelle neu: ganz oben die oft verstellten Werte (Kopf_Pos, Greifer_Winkel,
+#     Niederhalter_Winkel), dann Gehäuse, Spritze, Toleranzen, Kaufteile, Anordnung und die Druckteile
+#     D01 ... D20. Je Baugruppe ein Abschnitt; Korrekturen stehen im Abschnitt ihres Teils,
+#   - vereinheitlicht Spalte D (Quelle) auf gemessen, Datenblatt, Norm, Annahme, Formel, Platzhalter,
+#     Probe ok, bestellt, frei und fest (Versionszähler der Makros), korrigiert einige Beschreibungen.
+#
+# Alle Aliasnamen bleiben gleich, alle Werte und Formeln bleiben gleich: Die Geometrie ändert sich nicht.
+#
+# Wichtig für FreeCAD: Einen Alias mit setAlias(zelle, "") zu entfernen schreibt alle Ausdrücke im
+# Dokument auf die Zelladresse um (Param.B211). Deshalb wird die Tabelle mit clearAll() geleert (lässt
+# die Ausdrücke unverändert) und neu geschrieben: erst Zahlen und Aliase, dann Formeln.
+#
+# Prüfungen am Ende: alle Objekt-Ausdrücke unverändert (sonst werden sie wiederhergestellt), jeder Wert
+# gleich wie vorher, kein Objekt mit Fehlerstatus, Bounding Boxes aller Teile gleich, bei Kopf_Pos 0 und Hub.
+# Meldet eine Prüfung FEHLER: Dokument ohne Speichern schließen.
+#
+# TROCKEN = True zeigt nur die neue Gliederung, ohne etwas zu ändern.
+# Mehrfaches Ausführen ist unkritisch.
+import os
+import re
+import sys
+import importlib
+import FreeCAD as App
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+TROCKEN = False   # True = nur die neue Gliederung anzeigen, nichts ändern
+
+doc, sh = H.start()
+
+# --------------------------------------------------------------------------- Vorgaben
+LOESCHEN = """
+FL_Stuetze_E_X FL_Stuetze_E_Y FL_Stuetze_Wand FL_Stuetze_X0 FL_Stuetze_Schraube_L
+DK_FF_Fase
+AK_Bein3_X AK_Bein3_Y AK_Kabel_B AK_Kabel_Vorn
+AK_USB_Rand AK_USB_Boden AK_Schale_X1 AK_Schale_Y0 AK_Schale_B AK_Schale_Z0 AK_Schild_X0 AK_Schild_V_X1 AK_Schild_V_Y0
+AK_Schild_H_X1 AK_Schild_H_Y1 AK_Schild_HR_X0 AK_Schild_HR_Y1 AK_Schild_Lippe_Z0 AK_Schild_Lippe_Y1 AK_Schild_Lippe_X1
+GG_Tr_T GG_Tr_Z0 GG_Tr_Fuss_T
+GG_Bl_T
+GG_FM_B GG_FM_L GG_FM_T GG_FM_R GG_FM_Form GG_FM_X_L GG_FM_X_R
+KU_Kegel_D KU_Kegel_H KU_Kegel_W
+ZM_Kabel_D ZM_Kabel_H ZM_Klemm_Schlitz ZM_Klemm_Schraube_Y ZM_Klemm_Schraube_L ZM_Klemm_Mutter_Z
+FK_Kabel_D FK_X_Kabel FK_Kabel_Band FK_Pfad_B FK_Stuetze_B FK_Stuetze_H FK_Stuetze_Z FK_Fuge
+FK_Servo_Ueber FK_Servo_Luft_X FK_Mulde_Luft FK_Kabel_Austritt_H
+FG_Verst_B FG_Verst_Luft FG_Verst_Z1 FG_Verst_R FG_Schalter_Versatz_Y FG_Schalter_Hebel_Luft
+Schalter_Loch_Z M2_Senk_D
+NH_Arm_W NH_Arm_L NH_Arm_T NH_Leiste_R NH_Leiste_Y NH_Leiste_Z NH_Lasche_R NH_Nase_W NH_Nase_B NH_Nase_R
+NH_Steg_T NH_Basis_T NH_Feder_R_fest NH_Feder_W_fest NH_Schale_Luft NH_Schale_T NH_Schale_W0 NH_Schale_W1
+NH_Schale_Ri NH_Rippe_R NH_Verb_L NH_Verb_Z0 NH_Verb_Z1 NH_Anschl_D NH_Anschl_L NH_Anschl_R NH_Anschl_W
+NH_Anschl_Ueber NH_Block_B NH_Block_L NH_Block_WA NH_Block_WB NH_Feder_Hand NH_Feder_Phi NH_Feder_Vorsp
+NH_Feder_dY NH_Feder_dZ NH_Feder_Nut_W NH_Feder_Lk NH_Feder_Tasche_T NH_Mitn_D NH_Mitn_L NH_Mitn_R
+NH_Mitn_W NH_Mitn_Ueber
+Traeger_D Pico_Sockel_H TMC_L TMC_B TMC_H TMC_X0 TMC_Y0 Disp_Glas_B Disp_Glas_D
+BV_Disp_Rand BV_T_X BV_T_dX BV_T_Z BV_T_dZ BV_Steh_dX
+SD_Rand_H SD_Steg_B SD_Steg_Ende SD_Binder_B SD_Binder_Nut SD_X0 SD_Binder_X1 SD_Binder_X2
+FS_Fuss_B FS_Riemen_Luft FS_Schiene_Luft FS_Motor_Luft FS_Wagen_Luft FS_Y0 FS_Y1 FS_Fuss_Y1 FS_X0 FS_X1
+FS_X_Hals FS_Z_Schiene FS_Z_Wagen FS_Z1 FS_Fuss_Z1
+DC_Y_Versatz BH_Mutter_D FA_Tip_R ZM_Stift_L ZM_Stift_Kern
+BV_Disp_Z BV_E_dZ BV_LED_Z BV_Steh_D BV_Steh_Diag BV_K_Z BV_K_d DK_Turm_Fase
+NH_Griff_L NH_Griff_Pfosten NH_Griff_Hoehe NH_Griff_Steg NH_Griff_B NH_Griff_Rand NH_Griff_R NH_Griff_Front
+NH_Griff_X0 NH_Griff_X1 NH_Griff_SX1 NH_Griff_SX2 NH_Griff_SY1 NH_Griff_SY2
+M2_Kopf_D M2_Kopf_T TA_Kopf_H TA_Hals_D TA_Kragen_D TA_Kragen_H LED_Kragen_D LED_Kragen_T LED_Sitz_Y ES_L_Zugang ES_L_Zugang_B
+Halb_Spiel Halb_Rast_Y1 Halb_Rast_Y2 Halb_Rast_Y3 Halb_Rast_Steg_B Halb_Rast_H Halb_Rast_L Halb_Rast_X0 Halb_Rast_T
+Halb_Rast_Luft Halb_Rast_Haken Halb_Rast_Winkel Halb_Rast_Einlauf Halb_Rast_X_T Halb_Rast_X_B Halb_Rast_X_Luft
+Halb_Rast_X_Vor Lippen_Rast_R Lippen_Rast_T DK_Rast_X0 US_USB_Kabel_B US_USB_Kabel_H US_USB_Kabel_Fase
+DK_ZS_Loch_D DK_ZS_Schraube_L_alt DK_ZS_Senk_T
+Schalter_Snap_L Schalter_Snap_B Schalter_Snap_Tiefe Schalter_Snap_Kragen_L Schalter_Snap_Kragen_B Schalter_Snap_Kragen_D
+Schalter_Snap_X0 Schalter_Snap_Z0 BH_Schalter_dX BH_Schalter_Spiel
+BV_TT_Rand BV_TT_Dom_dW BV_M2_Kopf_D BV_M2_Kopf_T
+SD_Wand SD_P_Luft SD_Pin_Ende SD_Pin_Luft SD_Rand_Oben SD_Clip_B SD_Clip_T SD_Clip_Ueber SD_Clip_Schlitz SD_Clip_Steg
+SD_Clip_dX SD_P_X0 SD_P_Y0
+Endsch_L Endsch_B Endsch_H ES_Hoehe_Hebel ES_Hebel_PT ES_Hebel_FP ES_Hebel_OP ES_Rolle_R ES_Rolle_B ES_Stoessel
+ES_Stoessel_PT ES_R_Nachlauf ES_Anschluss ES_Loch_D ES_Loch_A ES_Loch_H ES_Hebel_B ES_M2_Kopf_D ES_M2_Kopf_T ES_Vorlauf
+ES_L_Senk_Tiefer ES_L_Gasse_Luft ES_L_KP_Rand ES_L_Versatz_X FL_Hebel_Luft FL_Rippe_Z1
+GH_NH_X0 GH_NH_X1 GH_NH_Y0 GH_NH_Y1 GH_Rand_B
+GH_USB_B GH_USB_H GH_USB_Kragen_B GH_USB_Kragen_H GH_USB_Kragen_T GH_DC_X GH_DC_Z GH_DC_Loch_D
+GH_S_v2_X GH_S_v2_Y GH_Fuss_Mulde_T GH_KD_Klein_D GH_KD_Schraube_L GH_KD_Senk_T FK_Fase GH_Buchse_Luft
+GH_Disp_Rand_R
+GH24_Taste_X2
+Disp24_AA_Versatz Disp24_Glas_T GH24_DH_Rand_U GH24_DH_Rand_O
+""".split()
+OBJEKTE_LOESCHEN = ["d21_fuss", "d21_hals", "d21_oben"]
+
+# Abschnitte in dieser Reihenfolge
+GRUPPEN = [
+    ("BEW", "Bewegung und Ansicht – hier verstellen (Kopf_Pos 0 = leere Spritze ... Hub = voll, nie über Hub)"),
+    ("GEH", "Gehäuse"),
+    ("SPR", "Spritze B. Braun Original Perfusor 50 ml"),
+    ("TOL", "Toleranzen (Toleranzprobe, PLA/PETG auf P2S, 0,4-mm-Düse) und Normteile"),
+    ("LAG", "Kaufteil: Flanschlager F608ZZ"),
+    ("LIN", "Kaufteil: Linearführung MGN12H"),
+    ("SPI", "Kaufteil: Spindel Tr8x2 und Anti-Backlash-Mutter"),
+    ("RAD", "Kaufteil: Zahnriemen und Räder"),
+    ("MOT", "Kaufteil: Motor NEMA17, 29 mm"),
+    ("STA", "Kaufteil: Stellring, Passscheibe, Gleitbuchse, Antriebsrohr"),
+    ("ZEL", "Kaufteil: Wägezelle"),
+    ("SRV", "Kaufteil: Servo MG90S"),
+    ("HAL", "Kaufteil: Magnet und Hall-Sensor (Niederhalter)"),
+    ("BED", "Kaufteile Bedienung: Taster, LED, Display"),
+    ("ELK", "Kaufteile Elektronik: Pico, TMC2209, HX711, DC-Buchse"),
+    ("ANO", "Anordnung in X (berechnet, von links), Hub und Schnittmaße"),
+    ("D01", "D01 Grundplatte"),
+    ("D02", "D02 Festlagerbock (mit Stütze vorn)"),
+    ("D03", "D03 Motorhalter"),
+    ("D04", "D04 Zell- und Lagerbock"),
+    ("D05", "D05 Mitnehmer (mit Klemmdeckel)"),
+    ("D07", "D07 Flanschgabel (mit Flanschschalter), D31 Tropfkragen"),
+    ("D08", "D08 Antriebskopf (Hauptteil, Klappe, Klemmdeckel), D22 Druckpolster"),
+    ("D09", "D09 Greiferärmchen"),
+    ("D10", "D10 Niederhalter"),
+    ("GHF", "Gehäuse Flachpult: Layout, Sockel, Unterteil D11, Deckel D12, Pult (GH_)"),
+    ("GHG", "Gehäuse Flachpult: Gestaltung (USB-Fassung, DC-Blende D26, Symbole), Leitungsclips D24/D25"),
+    ("PV2", "Trägerplatine v2 (Platzhalter)"),
+    ("D11", "D11 Unterschale (alt)"),
+    ("HLB", "D11/D12 Hälften für den Seitendruck, Fassung der Bronzebuchse"),
+    ("D12", "D12 Deckel"),
+    ("BLE", "Blenden-Einschub (gemeinsam für D12, D14, D15)"),
+    ("D14", "D14 Pult, D16 Tastenkappen"),
+    ("D15", "D15 Rückblende"),
+    ("D17", "D17 Elektronikträger"),
+    ("D18", "D18 Akkuwanne und Akku"),
+    ("D19", "D19 Schienenstopper"),
+    ("D20", "D20 Endschalter (kleiner Hebelschalter, Stand 10)"),
+    ("REST", "Sonstiges"),
+]
+OBEN = ["Kopf_Pos", "Greifer_Winkel", "Niederhalter_Winkel"]
+
+# Zuordnung über das Präfix des Alias (Doku Abschnitt 5), sonst über den bisherigen Abschnitt
+PRAEFIX = {
+    "GP": "D01", "FL": "D02", "MH": "D03", "ZB": "D04", "LB": "D04", "ZM": "D05", "FG": "D07", "KR": "D07",
+    "FK": "D08", "Kond": "D08", "FA": "D09", "NH": "D10", "NHH": "D10", "US": "D11", "Halb": "HLB", "BU": "HLB",
+    "DK": "D12", "BL": "BLE", "BV": "D14", "TK": "D14", "BH": "D15", "ET": "D17", "SD": "D18",
+    "SA": "D19", "ES": "D20", "TA": "BED", "LED": "BED", "Disp": "BED", "Servo": "SRV", "Hall": "HAL",
+    "Magnet": "HAL", "Tol": "TOL", "M2": "TOL", "M3": "TOL", "M4": "TOL", "M5": "TOL", "Einsatz": "TOL",
+    "Tasche": "TOL", "Loch": "TOL", "Probe": "TOL", "Pico": "ELK", "TMC": "ELK", "HX711": "ELK",
+    "DC": "ELK", "Dupont": "ELK", "AK": "D18", "Kolbenstange": "SPR", "Spritze": "SPR", "Rad": "RAD", "X": "ANO", "DP": "D08",
+    "GH": "GHF", "PV2": "PV2", "GG": "GHG", "LC": "GHG", "LC2": "GHG", "BS": "GHF", "KU": "D09",
+    "GH24": "GHF", "TK24": "D14", "Disp24": "BED",
+}
+ABSCHNITT = [
+    (r"^Kinematik", "BEW"), (r"^Gehäuse", "GEH"), (r"^Spritze", "SPR"), (r"^Toleranzen", "TOL"),
+    (r"Flanschlager", "LAG"), (r"Linearführung", "LIN"), (r"^Spindel", "SPI"), (r"Zahnriemen", "RAD"),
+    (r"^Motor NEMA", "MOT"), (r"^Stellring", "STA"), (r"^Wägezelle", "ZEL"), (r"^Servo", "SRV"),
+    (r"Magnet und Hall", "HAL"), (r"^Taster", "BED"), (r"^LED", "BED"), (r"^Elektronik und Kaufteile", "ELK"),
+    (r"^Pico-Versatz", "ELK"), (r"^Anordnung", "ANO"), (r"^Hub und Schnitt", "ANO"),
+    (r"D01", "D01"), (r"D02", "D02"), (r"D03", "D03"), (r"D04", "D04"), (r"D05", "D05"), (r"D07", "D07"),
+    (r"D08", "D08"), (r"D09", "D09"), (r"^Halbierung|^Bronzebuchse", "HLB"), (r"D10", "D10"),
+    (r"D11", "D11"), (r"^Blenden", "BLE"), (r"D12", "D12"), (r"D14|D16", "D14"), (r"D15", "D15"),
+    (r"D17", "D17"), (r"D18", "D18"), (r"D19", "D19"), (r"D20", "D20"), (r"D21", "D02"),
+]
+
+QUELLE = {
+    "Kaufteil": "Datenblatt", "Hersteller": "Datenblatt", "Datenblatt D2F": "Datenblatt",
+    "Formel (D14)": "Formel", "Formel (D15)": "Formel",
+    "Gemessen": "gemessen", "D04 gemessen": "gemessen", "Probe": "Probe ok", "nicht geprüft": "Annahme",
+}
+# Einzelne Korrekturen: Alias -> (Beschreibung oder None, Quelle oder None)
+KORREKTUR = {
+    "Mutter_Paket_L": ("Mutter komplett zusammengesteckt, Flansch bis Ende: Layoutmaß des gedruckten "
+                       "168-mm-Layouts (gemessen 27,4)", "Annahme"),
+    "NH_Feder_L": ("Schenkelfeder: Länge des Windungspakets (messen, eingebaute Feder)", None),
+    "Stellring_B": ("Stellring Breite (Stahl DIN 705, 8 mm, eingebaut)", "Norm"),
+    "Stellring_D": ("Stellring Außendurchmesser (DIN 705)", "Norm"),
+    "Kolben_Abstand_leer": ("Kolbenflansch bis Zylinderflansch bei leerer Spritze, zugewandte Flächen "
+                            "(neu gemessen ca. 32,1-32,6, siehe Doku 0.5)", None),
+    "Stange_L": ("Schnittmaß Antriebsrohr aus dem Modell (eingebaut: 159 mm gemessen)", None),
+    "Probe_L": (None, "Annahme"),
+    "Probe_B": (None, "Annahme"),
+}
+
+# --------------------------------------------------------------------------- Tabelle lesen
+def inhalt(z):
+    try:
+        return sh.getContents(z)
+    except Exception:
+        return ""
+
+
+def text(c):
+    """Inhalt einer Textzelle ohne das führende ' ."""
+    return c[1:] if c.startswith("'") else c
+
+
+max_zeile = max(H._zeile(z) for z in sh.getUsedCells() if inhalt(z))
+kopf = [inhalt("%s1" % b) for b in "ABCDE"]
+zeilen = []
+abschnitt = ""
+for r in range(2, max_zeile + 1):
+    w = {b: inhalt("%s%d" % (b, r)) for b in "ABCDEFGH"}
+    if not any(w.values()):
+        continue
+    alias = sh.getAlias("B%d" % r) or ""
+    if not alias and w["A"] and not w["B"] and not w["E"]:
+        abschnitt = text(w["A"])
+        continue
+    zeilen.append({"r": r, "alias": alias, "abschnitt": abschnitt, **w})
+
+aliase = [z["alias"] for z in zeilen if z["alias"]]
+ohne_alias = [z for z in zeilen if not z["alias"]]
+App.Console.PrintMessage("\nParam_Aufraeumen: %d Zeilen, %d Aliase, %d Zeilen ohne Alias\n"
+                         % (len(zeilen), len(aliase), len(ohne_alias)))
+
+# --------------------------------------------------------------------------- Zustand vorher
+REF = re.compile(r"(?:<<Param>>|\bParam)\.([A-Za-z_]\w*)")
+IDENT = re.compile(r"[A-Za-z_]\w*")
+
+
+def ausdruecke():
+    erg = {}
+    for o in doc.Objects:
+        if o is sh:
+            continue
+        try:
+            for pfad, a in o.ExpressionEngine:
+                erg[(o.Name, pfad)] = a
+        except Exception:
+            pass
+    return erg
+
+
+def teile():
+    erg = []
+    for g in doc.Objects:
+        if g.isDerivedFrom("App::DocumentObjectGroup") and g.Label.startswith(("00_Toleranz", "01_", "02_")):
+            erg += [o for o in g.Group if hasattr(o, "Shape")]
+    return erg
+
+
+def boxen():
+    erg = {}
+    for o in teile():
+        try:
+            b = o.Shape.BoundBox
+            erg[o.Name] = (b.XMin, b.YMin, b.ZMin, b.XMax, b.YMax, b.ZMax)
+        except Exception:
+            erg[o.Name] = None
+    return erg
+
+
+def werte():
+    doc.recompute()
+    return {a: H.wert(a) for a in aliase if a not in loeschen}   # nur wirklich gelöschte auslassen
+
+
+def boxen_bei(kopf_pos):
+    alt = inhalt(sh.getCellFromAlias("Kopf_Pos"))
+    sh.set(sh.getCellFromAlias("Kopf_Pos"), kopf_pos)
+    doc.recompute()
+    b = boxen()
+    sh.set(sh.getCellFromAlias("Kopf_Pos"), alt)
+    doc.recompute()
+    return b
+
+
+ausdr_vor = ausdruecke()
+# Sicherheitsprüfung: nichts löschen, was noch benutzt wird
+benutzt = set()
+for (name, pfad), a in ausdr_vor.items():
+    if name not in OBJEKTE_LOESCHEN:
+        benutzt |= set(REF.findall(a))
+formeln = {z["alias"]: set(IDENT.findall(z["B"][1:])) for z in zeilen if z["B"].startswith("=")}
+for alias, refs in formeln.items():
+    if alias not in LOESCHEN:
+        benutzt |= refs
+# Bleibt ein Alias aus LOESCHEN stehen (noch benutzt), brauchen auch die Aliase in seiner Formel ihre
+# Zeile (30.09.2026: NH_Griff_SX1 blieb, NH_Griff_X0 aus seiner Formel wurde gelöscht -> Param kaputt)
+while True:
+    dazu = set()
+    for alias in LOESCHEN:
+        if alias in benutzt:
+            dazu |= formeln.get(alias, set()) - benutzt
+    if not dazu:
+        break
+    benutzt |= dazu
+loeschen = [a for a in LOESCHEN if a in aliase and a not in benutzt]
+noch_benutzt = [a for a in LOESCHEN if a in benutzt]
+if noch_benutzt:
+    App.Console.PrintWarning("  Wird noch benutzt, bleibt stehen: %s\n" % ", ".join(noch_benutzt))
+
+# --------------------------------------------------------------------------- neue Gliederung
+reihenfolge = [k for k, _ in GRUPPEN]
+titel = dict(GRUPPEN)
+
+
+def gruppe_von(z):
+    a = z["alias"]
+    if a in OBEN:
+        return "BEW"
+    if a.startswith("Schalter_Snap"):              # Wippschalter (nicht Flanschschalter D07)
+        return "ELK"
+    if a:
+        p = a.split("_")[0]
+        if p in PRAEFIX:
+            return PRAEFIX[p]
+    for g, t in GRUPPEN:                         # schon aufgeräumt: eigener Titel
+        if z["abschnitt"] == t:
+            return g
+    for muster, g in ABSCHNITT:
+        if re.search(muster, z["abschnitt"]):
+            return g
+    return "REST"
+
+
+neu = {k: [] for k in reihenfolge}
+for z in zeilen:
+    if z["alias"] in loeschen:
+        continue
+    neu[gruppe_von(z)].append(z)
+neu["BEW"].sort(key=lambda z: OBEN.index(z["alias"]) if z["alias"] in OBEN else 99)
+
+aenderung_quelle = 0
+for z in zeilen:
+    q = text(z["D"])
+    if q in QUELLE:
+        z["D"] = "'" + QUELLE[q]
+        aenderung_quelle += 1
+    elif q.startswith("STEP"):                   # aus einem STEP-Modell vermessen
+        z["D"] = "'Datenblatt"
+        if "STEP" not in z["A"]:
+            z["A"] = "'%s (%s)" % (text(z["A"]), q)
+        aenderung_quelle += 1
+    if z["alias"] in KORREKTUR:
+        b, q = KORREKTUR[z["alias"]]
+        if b:
+            z["A"] = "'" + b
+        if q:
+            z["D"] = "'" + q
+    if z["alias"]:
+        z["E"] = "'" + z["alias"]
+
+
+def fett(zelle):
+    try:
+        sh.setStyle(zelle, "bold")
+    except Exception:
+        pass
+
+
+def zeigen():
+    """Trockenlauf: neue Gliederung ausgeben, nichts ändern."""
+    for k in reihenfolge:
+        if neu[k]:
+            App.Console.PrintMessage("\n== %s (%d)\n   %s\n" % (titel[k], len(neu[k]),
+                                     " ".join(z["alias"] or "(Zeile %d)" % z["r"] for z in neu[k])))
+    App.Console.PrintMessage("\nTROCKEN: %d Aliase würden gelöscht, %d Quellen vereinheitlicht. Nichts geändert.\n"
+                             % (len(loeschen), aenderung_quelle))
+
+
+def umbauen():
+    werte_vor = werte()
+    boxen_vor = {"0": boxen_bei("0"), "Hub": boxen_bei("=Hub")}
+    for n in OBJEKTE_LOESCHEN:                   # verwaiste Hilfsobjekte von D21 (vor dem Umbau)
+        o = doc.getObject(n)
+        if o is not None and not o.InList:
+            doc.removeObject(n)
+
+
+    # ------------------------------------------------------------------- neu schreiben
+    breiten = {b: sh.getColumnWidth(b) for b in "ABCDE"}
+    sh.clearAll()
+    for b, w in breiten.items():
+        sh.setColumnWidth(b, w)
+    for b, c in zip("ABCDE", kopf):
+        if c:
+            sh.set("%s1" % b, c)
+            fett("%s1" % b)
+    formeln = []
+    r = 2
+    for k in reihenfolge:
+        if not neu[k]:
+            continue
+        if r > 2:
+            r += 1                                   # Leerzeile zwischen den Abschnitten
+        sh.set("A%d" % r, "'" + titel[k])
+        fett("A%d" % r)
+        r += 1
+        for z in neu[k]:
+            for b in "ACDEFGH":
+                if z[b]:
+                    sh.set("%s%d" % (b, r), z[b])
+            if z["B"].startswith("="):
+                sh.set("B%d" % r, "0")
+                formeln.append((r, z["B"]))
+            elif z["B"]:
+                sh.set("B%d" % r, z["B"])
+            if z["alias"]:
+                sh.setAlias("B%d" % r, z["alias"])
+            r += 1
+    for zr, f in formeln:
+        sh.set("B%d" % zr, f)
+    doc.recompute()
+    letzte = r - 1
+
+    # ------------------------------------------------------------------- Prüfungen
+    fehler = []
+
+    def meldung(ok, txt):
+        if ok:
+            App.Console.PrintMessage("  ok          %s\n" % txt)
+        else:
+            fehler.append(txt)
+            App.Console.PrintWarning("  FEHLER      %s\n" % txt)
+
+    def veraendert():
+        nach = ausdruecke()
+        return [k for k, a in ausdr_vor.items() if doc.getObject(k[0]) is not None and nach.get(k) != a]
+
+    anders = veraendert()
+    for (name, pfad) in anders:
+        doc.getObject(name).setExpression(pfad, ausdr_vor[(name, pfad)])
+    if anders:
+        App.Console.PrintWarning("  %d Ausdrücke waren verändert und wurden wiederhergestellt\n" % len(anders))
+        doc.recompute()
+    meldung(not veraendert(), "Objekt-Ausdrücke unverändert (%d)" % len(ausdr_vor))
+
+    werte_nach = werte()
+
+    def gleich(a, b):
+        return a == b or (a != a and b != b) or abs(a - b) < 1e-9
+
+    abw = [a for a, w in werte_vor.items() if not gleich(w, werte_nach.get(a, float("inf")))]
+    meldung(not abw, "Werte unverändert (%d Aliase)%s" % (len(werte_vor), (": " + ", ".join(abw[:10])) if abw else ""))
+    fehlend = [a for a in werte_vor if not H._zelle(a)]
+    meldung(not fehlend, "alle behaltenen Aliase vorhanden%s" % ((": " + ", ".join(fehlend[:10])) if fehlend else ""))
+    noch = [a for a in loeschen if H._zelle(a)]
+    meldung(not noch, "%d veraltete Aliase gelöscht" % len(loeschen))
+    e_falsch = [r for r in range(2, letzte + 1) if sh.getAlias("B%d" % r) and
+                text(inhalt("E%d" % r)) != sh.getAlias("B%d" % r)]
+    meldung(not e_falsch, "Spalte E = Alias in jeder Zeile")
+    ungueltig = [o.Name for o in doc.Objects if "Invalid" in o.State or "Error" in o.State]
+    meldung(not ungueltig, "kein Objekt mit Fehlerstatus%s" % ((": " + ", ".join(ungueltig[:10])) if ungueltig else ""))
+    for fall, kp in (("0", "0"), ("Hub", "=Hub")):
+        nach = boxen_bei(kp)
+        diff = [n for n, b in boxen_vor[fall].items()
+                if b is not None and (nach.get(n) is None or max(abs(x - y) for x, y in zip(b, nach[n])) > 1e-6)]
+        meldung(not diff, "Bounding Boxes aller %d Teile gleich bei Kopf_Pos = %s%s"
+                % (len(boxen_vor[fall]), fall, (": " + ", ".join(diff[:10])) if diff else ""))
+    oben = [sh.getAlias("B%d" % r) for r in (3, 4, 5)]
+    meldung(oben == OBEN, "Zeilen 3-5: %s" % ", ".join(str(a) for a in oben))
+
+    H.fertig("\nParam_Aufraeumen: %d Aliase in %d Abschnitten, letzte Zeile %d, %d Quellen vereinheitlicht. %s"
+             % (len(werte_vor), len([k for k in reihenfolge if neu[k]]), letzte, aenderung_quelle,
+                "Alles ok, jetzt speichern." if not fehler else
+                "%d FEHLER: Dokument NICHT speichern, ohne Speichern schließen." % len(fehler)))
+
+
+if TROCKEN:
+    zeigen()
+else:
+    umbauen()

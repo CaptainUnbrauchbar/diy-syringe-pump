@@ -1,0 +1,219 @@
+# -*- coding: utf-8 -*-
+# Platine_v2_STEP_Import.FCMacro – bestückte Platine aus KiCad (STEP) ins Gehäuse setzen und prüfen (FreeCAD 1.1)
+#
+# Zweck (15.10.2026): Ansehen und prüfen, ob die in KiCad platzierten Bauteile ins Gehäuse passen. Nicht in der Kette
+# (Aufbau_Alles). Ändert nur das offene Dokument: am besten Spritzenpumpe_Neuaufbau_Testlauf.FCStd oder eine Kopie
+# öffnen, nicht die Hauptdatei speichern.
+#   1. KiCad (Leiterplatte): Datei -> Exportieren -> STEP… nach pcb/models/platine_v2.step (Ursprung egal, Bauteile
+#      ein; „Ersatzmodelle STEP für VRML“ an). Oder auf der Kommandozeile:
+#      kicad-cli pcb export step --force --subst-models -D KICAD10_3DMODEL_DIR=<path-to-kicad-3dmodels>
+#                -o pcb/models/platine_v2.step pcb/pump_carrier_pcb/pump_carrier_pcb.kicad_pcb
+#   2. Makro ausführen. Es lädt STEP_DATEI (in der GUI mit Farben), legt die Baugruppe in die Gruppe 05_Platine_3D,
+#      verschiebt sie so, dass die Leiterplatte genau auf dem Platzhalter K_Platine_v2 liegt (Ecke vorn links,
+#      Unterseite PV2_Z0; nur Verschieben, KiCad exportiert mit Y nach oben wie das Modell) und blendet K_Platine_v2
+#      und K_Pico aus. Ein zweiter Lauf ersetzt den vorigen Import (nach jedem neuen Export einfach wiederholen).
+#   3. Dome (seit 17.10.2026): Das Makro sucht die M2-Löcher (Ø LOCH_D) in der Leiterplatte, schreibt sie nach
+#      pcb/models/platine_v2_loecher.json und setzt, wenn sie sich geändert haben, die Dome im Sockel neu
+#      (D01_Korrektur_3 und Platine_v2_Platzhalter laufen dann mit; D01 liest die Datei auch beim Neuaufbau).
+#      Ändert den Sockel D01 im offenen Dokument; danach speichern, wenn es die eigene Datei ist.
+#   4. Prüfung (Konsole / Bericht): Überschneidungen und Abstände unter MIN_LUFT zwischen Bauteilen und allen
+#      Druck- und Kaufteilen bei leerer und voller Spritze, mit Lage im Modell; höchstes Bauteil.
+# Bauteile ohne 3D-Modell in KiCad (Liste beim Export) fehlen auch hier.
+import os, sys, importlib
+import FreeCAD as App
+import Part
+
+PRUEFEN = True                                    # False: nur einsetzen, ohne Kollisionsprüfung (schneller)
+DOME_ANPASSEN = True                              # False: Löcher nur melden, Dome im Sockel nicht verändern
+LOCH_D = 2.2                                      # Bohrung der Befestigungslöcher (MountingHole_2.2mm_M2…)
+MIN_LUFT = 0.5                                    # Abstand darunter wird als knapp gemeldet (mm)
+GRUPPE = "05_Platine_3D"
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        MAKROS = _o
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden.")
+import sp_helfer as H
+importlib.reload(H)
+
+STEP_DATEI = os.path.join(os.path.dirname(MAKROS), "pcb", "models", "platine_v2.step")
+LOECHER_DATEI = os.path.join(os.path.dirname(STEP_DATEI), "platine_v2_loecher.json")
+
+doc, sh = H.start()
+ref = doc.getObject("K_Platine_v2")
+if ref is None:
+    raise RuntimeError("K_Platine_v2 fehlt: erst Platine_v2_Platzhalter ausführen.")
+if not os.path.isfile(STEP_DATEI):
+    raise RuntimeError("STEP-Datei fehlt: %s (in KiCad exportieren, siehe Kopf des Makros)" % STEP_DATEI)
+
+# --------------------------------------------------------------------------- vorigen Import entfernen
+g = H.gruppe(GRUPPE)
+for o in list(g.Group):
+    g.removeObject(o)
+    try:
+        if hasattr(o, "removeObjectsFromDocument"):
+            o.removeObjectsFromDocument()
+        doc.removeObject(o.Name)
+    except Exception:
+        pass
+doc.recompute()
+
+# --------------------------------------------------------------------------- STEP laden (in der GUI mit Farben)
+vorher = set(o.Name for o in doc.Objects)
+if App.GuiUp:
+    import ImportGui
+    ImportGui.insert(STEP_DATEI, doc.Name)
+else:
+    import Import
+    Import.insert(STEP_DATEI, doc.Name)
+doc.recompute()
+neu = [o for o in doc.Objects if o.Name not in vorher]
+koerper = [o for o in neu if o.isDerivedFrom("Part::Feature") and o.Shape.Solids]
+if not koerper:
+    raise RuntimeError("Keine Körper in %s" % STEP_DATEI)
+
+
+def welt(o):
+    s = o.Shape.copy()
+    s.Placement = o.getGlobalPlacement()
+    return s
+
+
+# Wurzeln des Imports (Objekte ohne Eltern aus dem Import) kommen in die Gruppe und werden verschoben
+wurzeln = [o for o in neu if not any(p.Name in {x.Name for x in neu} for p in o.InList)]
+platte = max(koerper, key=lambda o: welt(o).BoundBox.XLength * welt(o).BoundBox.YLength)
+bp, br = welt(platte).BoundBox, ref.Shape.BoundBox
+d = App.Vector(br.XMin - bp.XMin, br.YMin - bp.YMin, br.ZMin - bp.ZMin)
+abw = max(abs(bp.XLength - br.XLength), abs(bp.YLength - br.YLength))
+for o in wurzeln:
+    if hasattr(o, "Placement"):
+        o.Placement = App.Placement(o.Placement.Base + d, o.Placement.Rotation)
+    if o not in g.Group:
+        g.addObject(o)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Löcher der Platine -> Dome im Sockel
+# M2-Löcher (Bohrung Ø LOCH_D) der Leiterplatte aus dem STEP, in CAD-Koordinaten. Die Liste geht nach LOECHER_DATEI
+# (liest D01_Korrektur_3, auch beim Neuaufbau). Weichen die Löcher von den Domen ab, baut das Makro die Dome neu
+# (D01_Korrektur_3, Platine_v2_Platzhalter). Nummerierung: wie bisher (nächstes Loch), neue Löcher hinten angehängt.
+if DOME_ANPASSEN:
+    form = welt(platte)
+    gefunden = []
+    for e in form.Edges:
+        kurve = e.Curve
+        if (isinstance(kurve, Part.Circle) and abs(kurve.Radius - LOCH_D / 2) < 0.03 and abs(kurve.Axis.z) > 0.99
+                and not any(abs(kurve.Center.x - x) < 0.05 and abs(kurve.Center.y - y) < 0.05 for x, y in gefunden)):
+            gefunden.append((round(kurve.Center.x, 3), round(kurve.Center.y, 3)))
+    alt = []
+    if H._zelle("GP_H1_X") is not None:
+        n_alt = (int(round(H.wert("GP_Loecher_N"))) if H._zelle("GP_Loecher_N") is not None
+                 else sum(1 for k in range(1, 30) if H._zelle("GP_H%d_X" % k) is not None))
+        alt = [(H.wert("GP_H%d_X" % k), H.wert("GP_H%d_Y" % k)) for k in range(1, n_alt + 1)
+               if H._zelle("GP_H%d_X" % k) is not None]
+    rest, neu_l = list(gefunden), []
+    for ax, ay in alt:
+        if rest:
+            b = min(rest, key=lambda p: (p[0] - ax) ** 2 + (p[1] - ay) ** 2)
+            neu_l.append(b)
+            rest.remove(b)
+    neu_l += sorted(rest)
+    if not neu_l:
+        App.Console.PrintWarning("  ZU KNAPP  keine M2-Löcher (Ø%.1f) in der Leiterplatte gefunden, Dome bleiben\n" % LOCH_D)
+    else:
+        import json, time
+        stand = "%s vom %s" % (os.path.basename(STEP_DATEI), time.strftime("%d.%m.%Y %H:%M", time.localtime(os.path.getmtime(STEP_DATEI))))
+        dx_ = H.wert("PV2_DX") if H._zelle("PV2_DX") else 0.0   # Datei im gedruckten Stand (D01_Korrektur_3 addiert)
+        with open(LOECHER_DATEI, "w", encoding="utf-8") as f_:
+            json.dump({"stand": stand, "loecher": [[round(p_[0] - dx_, 3), p_[1]] for p_ in neu_l],
+                       "hinweis": "M2-Löcher der Platine v2 in CAD-Koordinaten (Platine_v2_STEP_Import), "
+                                  "Lage der Dome in D01_Korrektur_3"}, f_, indent=1)
+        gleich = len(neu_l) == len(alt) and all(abs(a_[0] - b_[0]) < 0.01 and abs(a_[1] - b_[1]) < 0.01
+                                                 for a_, b_ in zip(alt, neu_l))
+        App.Console.PrintMessage("\nLöcher der Platine (%d, nach %s):\n" % (len(neu_l), os.path.basename(LOECHER_DATEI)))
+        for k_, (x_, y_) in enumerate(neu_l, 1):
+            vorher = " (vorher %.2f | %.2f)" % alt[k_ - 1] if k_ <= len(alt) and (abs(alt[k_ - 1][0] - x_) > 0.01
+                                                                                 or abs(alt[k_ - 1][1] - y_) > 0.01) else ""
+            App.Console.PrintMessage("  H%d  X %.3f  Y %.3f%s\n" % (k_, x_, y_, vorher))
+        if gleich:
+            App.Console.PrintMessage("  ok        Dome stehen schon an diesen Löchern\n")
+        elif H._zelle("GP_H1_X") is None or doc.getObject("D01_Grundplatte") is None:
+            App.Console.PrintWarning("  Hinweis   Modell ohne Sockel D01: Dome kommen beim nächsten Neuaufbau\n")
+        else:
+            App.Console.PrintMessage("  Dome werden neu gesetzt: D01_Korrektur_3, Platine_v2_Platzhalter\n")
+            for m_ in ("D01_Korrektur_3", "Platine_v2_Platzhalter"):
+                pfad_ = os.path.join(MAKROS, m_ + ".FCMacro")
+                exec(compile(open(pfad_, encoding="utf-8").read(), pfad_, "exec"), {"__name__": "__main__", "__file__": pfad_})
+            doc.recompute()
+
+for n in ("K_Platine_v2", "K_Pico"):
+    if doc.getObject(n) is not None:
+        H._sichtbar(doc.getObject(n), False)
+H._sichtbar(g, True)
+App.Console.PrintMessage("Platine aus %s: %d Körper, verschoben um X %.2f Y %.2f Z %.2f; Leiterplatte %.1f x %.1f "
+                         "(Platzhalter %.1f x %.1f)\n" % (os.path.basename(STEP_DATEI), len(koerper), d.x, d.y, d.z,
+                                                          bp.XLength, bp.YLength, br.XLength, br.YLength))
+if abw > 0.5:
+    App.Console.PrintWarning("  ZU KNAPP  Umriss im STEP weicht um %.1f mm vom Platzhalter ab: Lage prüfen\n" % abw)
+
+# --------------------------------------------------------------------------- Prüfung
+befunde = {}
+bauteile = [(o, welt(o)) for o in koerper if o is not platte]
+if PRUEFEN:
+    alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+            if hasattr(o, "Shape") and o.Shape.Solids and o.Label not in ("K_Platine_v2", "K_Pico")]
+    zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+    alt_pos = sh.getContents(zelle_pos)
+    try:
+        for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+            sh.set(zelle_pos, pos)
+            doc.recompute()
+            for b in alle:
+                bb = b.Shape.BoundBox
+                bb_w = App.BoundBox(bb.XMin - MIN_LUFT, bb.YMin - MIN_LUFT, bb.ZMin - MIN_LUFT,
+                                    bb.XMax + MIN_LUFT, bb.YMax + MIN_LUFT, bb.ZMax + MIN_LUFT)
+                for o, s in bauteile:
+                    if not s.BoundBox.intersect(bb_w):
+                        continue
+                    try:
+                        v = s.common(b.Shape).Volume
+                        a = 0.0 if v > 0.01 else s.distToShape(b.Shape)[0]
+                    except Exception:
+                        continue
+                    if v > 0.01 or a < MIN_LUFT:
+                        k = (o.Label, b.Label, round(s.BoundBox.XMin, 1), round(s.BoundBox.YMin, 1))
+                        alt = befunde.get(k)
+                        if alt is None or v > alt[1] or (alt[1] <= 0.01 and a < alt[2]):
+                            befunde[k] = (stellung, v, a, s.BoundBox)
+    finally:
+        sh.set(zelle_pos, alt_pos)
+        doc.recompute()
+    App.Console.PrintMessage("\nBauteile der Platine gegen Gehäuse und Mechanik (Luft unter %.1f mm wird gemeldet):\n"
+                             % MIN_LUFT)
+    for (tl, bl, _x, _y), (stellung, v, a, tb) in sorted(befunde.items(), key=lambda kv: -kv[1][1]):
+        ort = "X %.0f..%.0f Y %.0f..%.0f, Z %.1f..%.1f" % (tb.XMin, tb.XMax, tb.YMin, tb.YMax, tb.ZMin, tb.ZMax)
+        if v > 0.01:
+            App.Console.PrintWarning("  ÜBERSCHNEIDUNG %-44s mit %-20s %7.2f mm³ (%s; %s)\n" % (tl, bl, v, stellung, ort))
+        else:
+            App.Console.PrintWarning("  ZU KNAPP  %-48s bis %-20s %5.2f mm (%s; %s)\n" % (tl, bl, a, stellung, ort))
+    if not befunde:
+        App.Console.PrintMessage("  ok        keine Überschneidungen, überall mindestens %.1f mm Luft\n" % MIN_LUFT)
+hoch = max(bauteile, key=lambda t: t[1].BoundBox.ZMax)
+tief = min(bauteile, key=lambda t: t[1].BoundBox.ZMin)
+App.Console.PrintMessage("  Info      höchstes Bauteil: %s, %.1f mm über der Platine; tiefstes: %s, %.1f mm unter der Platine "
+                         "(Grundplatte %.1f mm darunter)\n"
+                         % (hoch[0].Label, hoch[1].BoundBox.ZMax - br.ZMax, tief[0].Label, br.ZMin - tief[1].BoundBox.ZMin,
+                            br.ZMin - H.wert("Grundplatte_OK")))
+if App.GuiUp:
+    import FreeCADGui as Gui
+    Gui.SendMsgToActiveView("ViewFit")
+H.fertig("Platine aus KiCad eingesetzt (Gruppe %s, K_Platine_v2 ausgeblendet), %d Befunde." % (GRUPPE, len(befunde)))

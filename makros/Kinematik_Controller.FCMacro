@@ -1,0 +1,407 @@
+# -*- coding: utf-8 -*-
+"""
+Kinematik-Controller für DIY Spritzenpumpe 50ml
+Bietet intuitive Schieberegler (Slider) und Schnell-Presets
+zur Echtzeit-Simulation der Kinematik direkt in der 3D-Ansicht von FreeCAD.
+
+Gesteuerte Parameter (im Spreadsheet 'Param'):
+  - Kopf_Pos:             Vorschub des Antriebskopfs (0 .. Hub mm)
+  - Greifer_Winkel:       Öffnungswinkel der Greiferärmchen (0° .. 90°)
+  - Niederhalter_Winkel:  Schwenkwinkel des Niederhalters (-15° .. 115°)
+"""
+
+import sys, os
+import FreeCAD as App
+
+try:
+    import FreeCADGui as Gui
+    from PySide import QtCore, QtWidgets, QtGui
+except Exception as err:
+    App.Console.PrintError("Kinematik-Controller erfordert die FreeCAD GUI: %s\n" % str(err))
+    raise
+
+
+class KinematikController(QtWidgets.QWidget):
+    """Schwebendes HUD-Bedienpanel mit Schiebereglern und Presets."""
+
+    def __init__(self, parent=None):
+        super(KinematikController, self).__init__(parent)
+        self.doc = App.ActiveDocument
+        if not self.doc:
+            raise RuntimeError("Kein aktives FreeCAD-Dokument geöffnet!")
+
+        self.sh = self.doc.getObject("Param")
+        if not self.sh:
+            raise RuntimeError("Tabelle 'Param' im Dokument nicht gefunden!")
+
+        # Hub-Grenzen auslesen
+        try:
+            self.max_hub = float(self.sh.get("Hub"))
+        except Exception:
+            self.max_hub = 75.7
+
+        # Fenster-Setup: Immer im Vordergrund, schwebendes Tool-Panel
+        self.setWindowFlags(QtCore.Qt.Tool | QtCore.Qt.WindowStaysOnTopHint)
+        self.setWindowTitle("Kinematik Simulation")
+        self.resize(360, 420)
+
+        # Timer für automatische Animation (z.B. Dosierfahrt)
+        self.anim_timer = QtCore.QTimer(self)
+        self.anim_timer.timeout.connect(self._anim_step)
+        self.anim_dir = -1
+        self.anim_speed = 1.5 # mm pro Frame
+
+        self._init_ui()
+        self._ensure_d11_parameters()
+        self._ensure_greifer_expressions()
+        self._load_current_values()
+
+    def _init_ui(self):
+        # Modernes Dark-Theme mit Glas-Optik
+        self.setStyleSheet("""
+            QWidget {
+                background-color: rgba(36, 40, 48, 235);
+                color: #e0e6ed;
+                font-family: 'Segoe UI', Arial, sans-serif;
+                font-size: 12px;
+                border-radius: 8px;
+            }
+            QGroupBox {
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                border-radius: 6px;
+                margin-top: 14px;
+                padding-top: 10px;
+                font-weight: bold;
+                color: #58a6ff;
+            }
+            QGroupBox::title {
+                subcontrol-origin: margin;
+                subcontrol-position: top left;
+                padding: 0 6px;
+            }
+            QLabel {
+                background: transparent;
+            }
+            QSlider::groove:horizontal {
+                border: 1px solid #30363d;
+                height: 6px;
+                background: #161b22;
+                border-radius: 3px;
+            }
+            QSlider::sub-page:horizontal {
+                background: #238636;
+                border-radius: 3px;
+            }
+            QSlider::handle:horizontal {
+                background: #58a6ff;
+                border: 1px solid #1f6feb;
+                width: 16px;
+                margin-top: -5px;
+                margin-bottom: -5px;
+                border-radius: 8px;
+            }
+            QSlider::handle:horizontal:hover {
+                background: #79c0ff;
+            }
+            QPushButton {
+                background-color: #21262d;
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                border-radius: 4px;
+                padding: 6px 10px;
+                font-weight: 500;
+                color: #f0f6fc;
+            }
+            QPushButton:hover {
+                background-color: #30363d;
+                border-color: #8b949e;
+            }
+            QPushButton:pressed {
+                background-color: #161b22;
+            }
+            QPushButton#btnAnim {
+                background-color: #238636;
+                border-color: #2ea043;
+                font-weight: bold;
+            }
+            QPushButton#btnAnim:hover {
+                background-color: #2ea043;
+            }
+        """)
+
+        main_layout = QtWidgets.QVBoxLayout(self)
+        main_layout.setContentsMargins(14, 14, 14, 14)
+        main_layout.setSpacing(12)
+
+        # Header
+        header = QtWidgets.QLabel("Kinematik Simulation")
+        header.setStyleSheet("font-size: 15px; font-weight: bold; color: #58a6ff; margin-bottom: 2px;")
+        main_layout.addWidget(header)
+
+        # ------------------------------------------------ 1. Antriebskopf (Hub)
+        grp_kopf = QtWidgets.QGroupBox("1. Antriebskopf (Linearhub)")
+        lay_kopf = QtWidgets.QVBoxLayout(grp_kopf)
+        
+        info_row1 = QtWidgets.QHBoxLayout()
+        self.lbl_kopf_val = QtWidgets.QLabel("0.0 mm")
+        self.lbl_kopf_val.setStyleSheet("font-size: 13px; font-weight: bold; color: #7ee787;")
+        lbl_kopf_desc = QtWidgets.QLabel("0 = leer ... %.1f mm = voll" % self.max_hub)
+        lbl_kopf_desc.setStyleSheet("color: #8b949e; font-size: 11px;")
+        info_row1.addWidget(lbl_kopf_desc)
+        info_row1.addStretch()
+        info_row1.addWidget(self.lbl_kopf_val)
+        lay_kopf.addLayout(info_row1)
+
+        self.slider_kopf = QtWidgets.QSlider(QtCore.Qt.Horizontal)
+        self.slider_kopf.setRange(0, int(self.max_hub * 10)) # 0.1 mm Auflösung
+        self.slider_kopf.valueChanged.connect(self._on_kopf_changed)
+        lay_kopf.addWidget(self.slider_kopf)
+        main_layout.addWidget(grp_kopf)
+
+        # ------------------------------------------------ 2. Greifer (Servos)
+        grp_greifer = QtWidgets.QGroupBox("2. Greifer (Servos für Kolbenflansch)")
+        lay_greifer = QtWidgets.QVBoxLayout(grp_greifer)
+        
+        info_row2 = QtWidgets.QHBoxLayout()
+        self.lbl_greifer_val = QtWidgets.QLabel("0°")
+        self.lbl_greifer_val.setStyleSheet("font-size: 13px; font-weight: bold; color: #7ee787;")
+        lbl_greifer_desc = QtWidgets.QLabel("0° = geschlossen ... 90° = offen")
+        lbl_greifer_desc.setStyleSheet("color: #8b949e; font-size: 11px;")
+        info_row2.addWidget(lbl_greifer_desc)
+        info_row2.addStretch()
+        info_row2.addWidget(self.lbl_greifer_val)
+        lay_greifer.addLayout(info_row2)
+
+        self.slider_greifer = QtWidgets.QSlider(QtCore.Qt.Horizontal)
+        self.slider_greifer.setRange(0, 90)
+        self.slider_greifer.valueChanged.connect(self._on_greifer_changed)
+        lay_greifer.addWidget(self.slider_greifer)
+        main_layout.addWidget(grp_greifer)
+
+        # ------------------------------------------------ 3. Niederhalter (Bügel)
+        grp_nh = QtWidgets.QGroupBox("3. Niederhalter (Spritzenklemme D10)")
+        lay_nh = QtWidgets.QVBoxLayout(grp_nh)
+        
+        info_row3 = QtWidgets.QHBoxLayout()
+        self.lbl_nh_val = QtWidgets.QLabel("0°")
+        self.lbl_nh_val.setStyleSheet("font-size: 13px; font-weight: bold; color: #7ee787;")
+        lbl_nh_desc = QtWidgets.QLabel("0° = gespannt ... 115° = geöffnet")
+        lbl_nh_desc.setStyleSheet("color: #8b949e; font-size: 11px;")
+        info_row3.addWidget(lbl_nh_desc)
+        info_row3.addStretch()
+        info_row3.addWidget(self.lbl_nh_val)
+        lay_nh.addLayout(info_row3)
+
+        self.slider_nh = QtWidgets.QSlider(QtCore.Qt.Horizontal)
+        self.slider_nh.setRange(-15, 115)
+        self.slider_nh.valueChanged.connect(self._on_nh_changed)
+        lay_nh.addWidget(self.slider_nh)
+        main_layout.addWidget(grp_nh)
+
+        # ------------------------------------------------ Presets
+        grp_presets = QtWidgets.QGroupBox("Schnell-Szenarien")
+        lay_presets = QtWidgets.QGridLayout(grp_presets)
+        lay_presets.setSpacing(6)
+
+        btn_wechsel = QtWidgets.QPushButton("🔄 Spritze wechseln")
+        btn_wechsel.setToolTip("Kopf ganz zurück, Greifer 90° offen, Niederhalter 110° offen")
+        btn_wechsel.clicked.connect(lambda: self.set_pose(self.max_hub, 90, 110))
+        lay_presets.addWidget(btn_wechsel, 0, 0)
+
+        btn_gespannt = QtWidgets.QPushButton("🔒 Spritze spannen")
+        btn_gespannt.setToolTip("Spritze voll eingelegt, Greifer geschlossen, Niederhalter auf Spritze")
+        btn_gespannt.clicked.connect(lambda: self.set_pose(self.max_hub, 0, 0))
+        lay_presets.addWidget(btn_gespannt, 0, 1)
+
+        btn_leer = QtWidgets.QPushButton("💧 Dosiert (leer)")
+        btn_leer.setToolTip("Kopf auf 0 mm (leere Spritze), Greifer geschlossen, Niederhalter 0°")
+        btn_leer.clicked.connect(lambda: self.set_pose(0.0, 0, 0))
+        lay_presets.addWidget(btn_leer, 1, 0)
+
+        btn_park = QtWidgets.QPushButton("⏹ Parken (ohne Spritze)")
+        btn_park.setToolTip("Kopf 0 mm, Greifer 0°, Niederhalter schnappt federbelastet auf -15°")
+        btn_park.clicked.connect(lambda: self.set_pose(0.0, 0, -15))
+        lay_presets.addWidget(btn_park, 1, 1)
+
+        main_layout.addWidget(grp_presets)
+
+        # ------------------------------------------------ Animation & Steuerung
+        btn_row = QtWidgets.QHBoxLayout()
+        self.btn_anim = QtWidgets.QPushButton("▶ Auto-Dosierung")
+        self.btn_anim.setObjectName("btnAnim")
+        self.btn_anim.clicked.connect(self._toggle_animation)
+        btn_row.addWidget(self.btn_anim)
+
+        btn_close = QtWidgets.QPushButton("Schließen")
+        btn_close.clicked.connect(self.close)
+        btn_row.addWidget(btn_close)
+        main_layout.addLayout(btn_row)
+
+    def _ensure_d11_parameters(self):
+        """Ergänzt fehlende D11-Parameter in Param, um Recompute-Fehler für die Gehäuseteile zu verhindern."""
+        try:
+            missing = False
+            for alias in ("US_Fuss_dX", "Falz_T", "US_Saeule_X1", "Falz_H", "US_Buchse_Luft", "US_Bund_Luft", "US_Schraube_A", "US_Frei_D", "US_Fase"):
+                try:
+                    if self.sh.getCellFromAlias(alias) is None:
+                        missing = True
+                        break
+                except Exception:
+                    missing = True
+                    break
+
+            if missing:
+                _ordner = []
+                try:
+                    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+                except Exception:
+                    pass
+                _ordner.append(App.getUserMacroDir(True))
+                for _o in _ordner:
+                    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+                        if _o not in sys.path:
+                            sys.path.insert(0, _o)
+                        break
+                import sp_helfer as H
+                H.start()
+                H.param_ergaenzen("Unterschale D11", [
+                    ("US_Fase", "1.5", "mm", "Fase an den unteren Außenkanten", "Annahme"),
+                    ("Falz_T", "1.2", "mm", "Falz: Dicke der Feder innen an der Unterschale", "Annahme"),
+                    ("Falz_H", "2.5", "mm", "Falz: Höhe der Feder über der Trennfuge", "Annahme"),
+                    ("US_Saeule_X1", "=GP_X0 + GP_Ecke - 0.5", "mm", "Schraubsäulen vorn: Innenkante, Abstand von Front und Stirnseite", "Formel"),
+                    ("US_Schraube_A", "=(Wand + US_Saeule_X1) / 2", "mm", "Gehäuseschrauben vorn: Achse, Abstand von Front und Stirnseite", "Formel"),
+                    ("US_Schraube_L", "16", "mm", "Gehäuseschrauben M3 x 16, ISO 4762", "Annahme"),
+                    ("US_Einschraub", "5", "mm", "Schraube ragt so weit über die Trennfuge in den Einsatz im Deckel", "Annahme"),
+                    ("US_Senk_Z", "=Teilung_Z + US_Einschraub - US_Schraube_L", "mm", "Oberkante der Kopfsenkung (Auflage Schraubenkopf)", "Formel"),
+                    ("US_Opfer", "0.2", "mm", "Opferschicht über der Kopfsenkung, nach dem Druck durchstechen", "Annahme"),
+                    ("US_Frei_D", "=M3_D + 1", "mm", "Freilöcher im Boden unter den Schrauben von oben", "Formel"),
+                    ("US_Buchse_Luft", "0.5", "mm", "Luft radial um die Bronzebuchse in der Stirnwand", "Annahme"),
+                    ("US_Bund_Luft", "0.5", "mm", "Senkung außen um den Buchsenbund: Tiefe und radiale Luft", "Annahme"),
+                    ("US_Fuss_D", "12", "mm", "Gummifuß, Durchmesser", "Platzhalter"),
+                    ("US_Fuss_H", "5", "mm", "Gummifuß, Höhe (höher als die Schraubenköpfe unter dem Boden)", "Platzhalter"),
+                    ("US_Fuss_dX", "28", "mm", "Gummifüße: Mitte ab Stirnseite", "Annahme"),
+                    ("US_Fuss_dY", "15", "mm", "Gummifüße: Mitte ab Front und Rückseite", "Annahme"),
+                ])
+                self.doc.recompute()
+                App.Console.PrintMessage("Fehlende D11-Parameter in Param automatisch ergänzt.\n")
+        except Exception as e:
+            App.Console.PrintWarning("Hinweis bei D11-Parametern: %s\n" % str(e))
+
+    def _ensure_greifer_expressions(self):
+        """Stellt sicher, dass D09_Arm_vorn und D09_Arm_hinten an Greifer_Winkel gekoppelt sind."""
+        arm_vorn = self.doc.getObject("D09_Arm_vorn")
+        arm_hinten = self.doc.getObject("D09_Arm_hinten")
+        if not arm_vorn or not arm_hinten:
+            return
+
+        needs_setup = True
+        if hasattr(arm_vorn, "ExpressionEngine"):
+            for prop, expr in arm_vorn.ExpressionEngine:
+                if "Greifer_Winkel" in expr:
+                    needs_setup = False
+                    break
+
+        if needs_setup:
+            arm_vorn.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation(App.Vector(1, 0, 0), 0))
+            arm_vorn.setExpression("Placement.Rotation.Angle", "Param.Greifer_Winkel")
+            arm_vorn.setExpression(
+                "Placement.Base.y",
+                "(Param.Achse_Y - Param.FK_Servo_Y) * (1 - cos(Param.Greifer_Winkel)) + Param.Achse_Z * sin(Param.Greifer_Winkel)"
+            )
+            arm_vorn.setExpression(
+                "Placement.Base.z",
+                "Param.Achse_Z * (1 - cos(Param.Greifer_Winkel)) - (Param.Achse_Y - Param.FK_Servo_Y) * sin(Param.Greifer_Winkel)"
+            )
+
+            arm_hinten.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation(App.Vector(1, 0, 0), 0))
+            arm_hinten.setExpression("Placement.Rotation.Angle", "-Param.Greifer_Winkel")
+            arm_hinten.setExpression(
+                "Placement.Base.y",
+                "(Param.Achse_Y + Param.FK_Servo_Y) * (1 - cos(-Param.Greifer_Winkel)) + Param.Achse_Z * sin(-Param.Greifer_Winkel)"
+            )
+            arm_hinten.setExpression(
+                "Placement.Base.z",
+                "Param.Achse_Z * (1 - cos(-Param.Greifer_Winkel)) - (Param.Achse_Y + Param.FK_Servo_Y) * sin(-Param.Greifer_Winkel)"
+            )
+            self.doc.recompute()
+
+    def _load_current_values(self):
+        """Aktuelle Werte aus der Param-Tabelle einlesen und Slider initialisieren."""
+        try:
+            kopf = float(self.sh.get("Kopf_Pos"))
+            self.slider_kopf.setValue(int(kopf * 10))
+            self.lbl_kopf_val.setText("%.1f mm" % kopf)
+        except Exception:
+            pass
+
+        try:
+            gr = float(self.sh.get("Greifer_Winkel"))
+            self.slider_greifer.setValue(int(gr))
+            self.lbl_greifer_val.setText("%d°" % int(gr))
+        except Exception:
+            pass
+
+        try:
+            nh = float(self.sh.get("Niederhalter_Winkel"))
+            self.slider_nh.setValue(int(nh))
+            self.lbl_nh_val.setText("%d°" % int(nh))
+        except Exception:
+            pass
+
+    def _on_kopf_changed(self, val):
+        pos = val / 10.0
+        self.lbl_kopf_val.setText("%.1f mm" % pos)
+        self.sh.set("Kopf_Pos", "%.2f" % pos)
+        self.doc.recompute()
+
+    def _on_greifer_changed(self, val):
+        self.lbl_greifer_val.setText("%d°" % val)
+        self.sh.set("Greifer_Winkel", "%d" % val)
+        self.doc.recompute()
+
+    def _on_nh_changed(self, val):
+        self.lbl_nh_val.setText("%d°" % val)
+        self.sh.set("Niederhalter_Winkel", "%d" % val)
+        self.doc.recompute()
+
+    def set_pose(self, kopf_pos, greifer_w, nh_w):
+        """Setzt eine vordefinierte Gelenkstellung."""
+        self.slider_kopf.setValue(int(kopf_pos * 10))
+        self.slider_greifer.setValue(int(greifer_w))
+        self.slider_nh.setValue(int(nh_w))
+
+    def _toggle_animation(self):
+        if self.anim_timer.isActive():
+            self.anim_timer.stop()
+            self.btn_anim.setText("▶ Auto-Dosierung")
+            self.btn_anim.setStyleSheet("")
+        else:
+            self.anim_timer.start(50) # 20 FPS
+            self.btn_anim.setText("⏸ Pause")
+            self.btn_anim.setStyleSheet("background-color: #d29922; border-color: #bb8009;")
+
+    def _anim_step(self):
+        current = self.slider_kopf.value() / 10.0
+        new_val = current + (self.anim_dir * self.anim_speed)
+        if new_val <= 0.0:
+            new_val = 0.0
+            self.anim_dir = 1 # Richtung umkehren
+        elif new_val >= self.max_hub:
+            new_val = self.max_hub
+            self.anim_dir = -1 # Richtung umkehren
+        self.slider_kopf.setValue(int(new_val * 10))
+
+    def closeEvent(self, event):
+        if self.anim_timer.isActive():
+            self.anim_timer.stop()
+        event.accept()
+
+
+# Starten oder globales Fenster wiederverwenden
+global _kinematik_window
+try:
+    _kinematik_window.close()
+except Exception:
+    pass
+
+_kinematik_window = KinematikController()
+_kinematik_window.show()

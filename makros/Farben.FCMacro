@@ -1,0 +1,148 @@
+# -*- coding: utf-8 -*-
+# Farben.FCMacro – Farben und matte Oberflächen der sichtbaren Druckteile (nur Darstellung, FreeCAD 1.1)
+#
+# Ändert nur die Ansicht (ViewObject.ShapeAppearance), keine Form und keine Tabelle. Ohne GUI (FreeCADCmd)
+# tut es nichts. Nach Makros, die Teile neu anlegen oder ihre Flächen ändern (Gehaeuse_Gestaltung,
+# D14_D16_Bedienfeld_5, D09, D10H ...), erneut ausführen; die Symbole der Tasten sind flächenweise gefärbt.
+#
+# SCHEMA wählt die Farbgebung (Tabelle SCHEMATA unten):
+#   "wunsch"    – Gehäuse und Rückblende weiß, Bedienfeld dunkelgrau, Tasten weiß mit blauen Symbolen, Haube: Turm
+#                 weiß, Bügel blau, Greifarme blau, Antriebskopf und Klemmdeckel D08 weiß, Klappe D08 blau,
+#                 Flanschgabel und Leitungsclips leuchtend grün (alles matt, das grüne PETG mit etwas Glanz),
+#                 Kantenschutz D23 und Druckpolster D22 (beide TPU) schwarz,
+#                 ebenso die TPU-Polster D05_Polster_* der Stangenklemme.
+#   "anthrazit" – wie "wunsch", Bedienfeld anthrazit: Der schwarze Rand des Displays verschwindet in der Blende.
+#   "gruen"     – wie "anthrazit", alles, was man anfasst oder einlegt, grün (Greifarme, Bügel, Flanschgabel,
+#                 Clips), Symbole blau, Start-Taste mit grünem Symbol.
+# Druck der Tasten zweifarbig: Die Symbole sind die obersten TK_Symbol_H (0,6 mm) der Kappe in Drucklage
+# (Knopf oben). Filamentwechsel auf dieser Höhe (Slicer: Farbwechsel auf Schicht) – keine eigenen Teile nötig.
+import FreeCAD as App
+
+SCHEMA = "wunsch"
+
+WEISS = (0.93, 0.93, 0.91)
+GRAU = (0.50, 0.52, 0.55)
+DUNKELGRAU = (0.36, 0.38, 0.41)    # Bedienfeld seit 13.10.2026 (vorher GRAU)
+ANTHRAZIT = (0.20, 0.21, 0.23)
+BLAU = (0.10, 0.33, 0.72)
+GRUEN = (0.12, 0.85, 0.22)
+SCHWARZ = (0.07, 0.07, 0.07)
+MATT, GLANZ = 0.0, 0.25            # Glanz (Shininess / Spiegelung): PLA matt, PETG leicht glänzend
+
+HELLGRAU = (0.85, 0.87, 0.88)      # Unterteil Flachpult (14.10.2026)
+GEHAEUSE = ("D11_A", "D11_B", "D12_A", "D12_B", "D11_Unterschale", "D12_Deckel", "D15_Rueckwand")
+# Schema: Label-Anfang -> (Farbe, Glanz). "D16_Kappe_": Kappe; Symbole über SYMBOL / SYMBOL_START.
+SCHEMATA = {
+    "wunsch": {
+        ("D11_Unterteil", "D30_"): (HELLGRAU, MATT), ("D01_Grundplatte", "D27_"): (ANTHRAZIT, MATT),
+        ("D14_Pult", "D26_", "D29_"): (DUNKELGRAU, MATT), ("D14_Displayhalter", "D14_Tastentraeger", "D14_Tastenrahmen", "D14_Tastenschale"): (GRAU, MATT),
+        GEHAEUSE: (WEISS, MATT), ("D14_Bedienfeld",): (DUNKELGRAU, MATT), ("D16_Kappe_",): (WEISS, MATT),
+        "SYMBOL": (BLAU, MATT), "SYMBOL_START": (BLAU, MATT),
+        ("D10H_Turm", "D10H_Fuss"): (WEISS, MATT), ("D10H_Buegel",): (BLAU, MATT), ("D09_Arm",): (BLAU, MATT),
+        ("D08_Antriebskopf", "D08_Klemmdeckel"): (WEISS, MATT), ("D08_Klappe",): (BLAU, MATT),
+        ("D28_",): (WEISS, MATT),
+        ("D07_Flanschgabel", "D31_Tropfkragen", "D24_", "D25_"): (GRUEN, GLANZ), ("D22_Druckpolster", "D23_", "D05_Polster", "D08_Polster"): (SCHWARZ, MATT),
+    },
+}
+SCHEMATA["anthrazit"] = dict(SCHEMATA["wunsch"])
+SCHEMATA["anthrazit"][("D14_Bedienfeld",)] = (ANTHRAZIT, MATT)
+SCHEMATA["gruen"] = dict(SCHEMATA["anthrazit"])
+SCHEMATA["gruen"].update({("D10H_Buegel",): (GRUEN, GLANZ), ("D09_Arm",): (GRUEN, GLANZ),
+                          "SYMBOL_START": (GRUEN, GLANZ)})
+
+
+def material(farbe, glanz):
+    m = App.Material()
+    m.DiffuseColor = farbe
+    m.AmbientColor = tuple(0.3 * c for c in farbe)
+    m.SpecularColor = (glanz, glanz, glanz)
+    m.EmissiveColor = (0.0, 0.0, 0.0)
+    m.Shininess = glanz
+    m.Transparency = 0.0
+    return m
+
+
+def symbol_flaechen_pult(o, sh, ein):
+    """Kappen von D14_Pult (Gehäuse Flachpult, Formen in Weltlage): Symbolflächen liegen vor der Knopffläche,
+    gemessen entlang der Normalen der Front."""
+    import math
+    w = lambda a: float(sh.get(a))
+    y0, z0 = w("GH_Front_Y0"), w("GH_Sockel_H")
+    a = math.atan2(w("GH_Front_Y1") - y0, w("GH_Front_Z1") - z0)
+    ny, nz = -math.cos(a), math.sin(a)
+    vorn = w("GH_Pult_Ueber") - w("GH_Ein_Mulde_T") if ein else w("GH_Pult_Ueber") + w("TK_Ueber")
+    idx = []
+    for i, f in enumerate(o.Shape.Faces):
+        p = f.CenterOfMass
+        if (p.y - y0) * ny + (p.z - z0) * nz > vorn + 0.05:
+            idx.append(i)
+    return idx
+
+
+def symbol_flaechen(o, oben):
+    """Indizes der Flächen einer Tastenkappe, die zu den erhabenen Symbolen gehören: in Einbaulage (vor dem
+    Kippen) ganz vor der Knopffläche (Y < -TK_Ueber)."""
+    inv = o.Placement.inverse().toMatrix()
+    idx = []
+    for i, f in enumerate(o.Shape.Faces):
+        g = f.copy()
+        g.transformShape(inv)
+        b = g.BoundBox
+        if b.YMin < oben - 0.01 and b.YMax < oben + 0.01:
+            idx.append(i)
+    return idx
+
+
+def faerben():
+    doc = App.ActiveDocument
+    if doc is None:
+        raise RuntimeError("Kein Dokument offen.")
+    if SCHEMA not in SCHEMATA:
+        raise RuntimeError("SCHEMA %r unbekannt, möglich: %s" % (SCHEMA, ", ".join(SCHEMATA)))
+    tab = SCHEMATA[SCHEMA]
+    sh = doc.getObject("Param")
+    oben = -float(sh.get("TK_Ueber")) if sh is not None else -0.8
+    try:
+        oben_ein = float(sh.get("BV_Ein_Mulde_T"))       # Ein/Aus-Kappe versenkt (D14 Stand 5)
+    except Exception:
+        oben_ein = oben
+    gefaerbt, symbole = [], 0
+    for o in doc.Objects:
+        if not hasattr(o, "Shape") or o.Shape.isNull() or not hasattr(o, "ViewObject") or o.ViewObject is None:
+            continue
+        for anfaenge, (farbe, glanz) in tab.items():
+            if isinstance(anfaenge, str) or not o.Label.startswith(anfaenge):
+                continue
+            vo = o.ViewObject
+            grund = material(farbe, glanz)
+            if o.Label.startswith("D16_Kappe_"):
+                f_sym, g_sym = tab["SYMBOL_START" if o.Label.endswith(("_start", "_ein")) else "SYMBOL"]
+                sym = material(f_sym, g_sym)
+                if o.TypeId == "Part::Feature" and sh is not None and sh.getCellFromAlias("GH_Front_Y0"):
+                    idx = set(symbol_flaechen_pult(o, sh, o.Label.endswith("_ein")))
+                else:
+                    idx = set(symbol_flaechen(o, oben_ein if o.Label.endswith("_ein") else oben))
+                vo.ShapeAppearance = [sym if i in idx else grund for i in range(len(o.Shape.Faces))]
+                symbole += len(idx)
+            elif o.Label == "D31_Tropfkragen" and sh is not None and sh.getCellFromAlias("KR_Wechsel_Z"):
+                z_w = float(sh.get("KR_Wechsel_Z"))
+                tpu_m = material(SCHWARZ, MATT)
+                vo.ShapeAppearance = [tpu_m if f.CenterOfMass.z > z_w + 0.02 else grund for f in o.Shape.Faces]
+            else:
+                vo.ShapeAppearance = [grund]
+            gefaerbt.append(o.Label)
+            break
+    App.Console.PrintMessage("Farben (Schema %s): %d Teile gefärbt, %d Symbolflächen auf den Tasten.\n"
+                             % (SCHEMA, len(gefaerbt), symbole))
+    fehlen = [a for k in tab if not isinstance(k, str) for a in k
+              if not any(l.startswith(a) for l in gefaerbt) and a not in GEHAEUSE + ("D14_Bedienfeld", "D14_Pult",
+                                                                                       "D14_Displayhalter", "D14_Tastentraeger")]
+    if fehlen:
+        App.Console.PrintWarning("  nicht gefunden: %s\n" % ", ".join(fehlen))
+    return gefaerbt
+
+
+if App.GuiUp:
+    faerben()
+else:
+    App.Console.PrintMessage("Farben: ohne GUI nichts zu tun.\n")

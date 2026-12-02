@@ -1,0 +1,944 @@
+# -*- coding: utf-8 -*-
+# D11_D12_Flachpult.FCMacro – Gehäuse „Flachpult“: Unterteil und Deckel (FreeCAD 1.1)
+#
+# Form wie im Entwurf (docs/Vorschlag_Gehaeuse_PlanB.md, Variante 2b, 14.10.2026):
+#   - Profil in Y-Z über die ganze Länge: Front 12° geneigt (GH_Front_*), Rundung in die Oberseite, Mulde für die
+#     Spritze (GH_Mulde_R um Achse_Y/Achse_Z), hinten Rundung Ecke_R. Fase GH_Fase (45°) an allen Kanten der Stirnseiten.
+#   - Unterteil hellgrau von GH_Wand_Z0 (Oberseite des Sockels) bis Teilung_Z, Deckel weiß darüber. GH_Fuge > 0 gibt an
+#     der Teilung eine V-Fuge (seit 14.10.2026 abends 0: keine Schattenfuge zwischen den Teilen, Wunsch des Nutzers).
+#   - Das Gehäuse steht auf dem Sockel D01 (3 mm eingezogen); die Wände reichen bis auf seine Oberseite. Seit 14.10.2026
+#     spät deckt die Bodenschale D27 den Sockel von unten ab, ihr Rand schließt bündig an die Wände an.
+#   - Pult (D14_Pult, grau) in einer Öffnung der Front, 1,6 mm erhaben. Der Niederhalter D10H steht auf seinem eigenen
+#     Podest (Teil von D10H_Fuss, NHH_Sockel_H); der Deckel hat dort nur die zwei Schraubenlöcher.
+#
+# Zusammenbau (finaler Check 21.10.2026: das Unterteil kommt VOR der Mechanik, denn seine rechte Stirnwand trägt den
+# Bund der Bronzebuchse von unten und lässt sich nicht über die fertige Mechanik senken):
+#   1. Platine v2 auf den Sockel D01 schrauben, Frontleiste D30 vorn auflegen (Flansch unter die Platinenkante
+#      schieben, Laschen über den Löchern v1/v3).
+#   2. Unterteil (Hälften A und B zusammengesteckt) von oben auf den Sockel setzen, von unten mit 8 x M3 x 12 Senkkopf
+#      (ISO 10642) in Gewindeeinsätze M3 (Ø GH_Einsatz_D x GH_Einsatz_T) in den Domen (GH_S_*); vorn gehen die Schrauben
+#      durch die Laschen von D30. Die Bodenschale D27 deckt später alle Köpfe ab.
+#   3. Mechanik von oben einsetzen: Schiene mit Wagen und D19, Antrieb aus D02 (mit Spindel, Riemenrad, Mutter,
+#      linkem Endschalter), D05 und D04 (mit Loslager, Bronzebuchse und Wägezelle) als vormontierte Einheit, D03 mit
+#      Motor und Riemen, D29, dann D07, Akkuwanne; Anschlussblende D26 von oben in die Nut der linken Stirnwand.
+#   4. Pult mit Display und Tasten von oben in die Front schieben: Seitenlippen gleiten zwischen Frontstreifen und
+#      Pultsäulen, unten haken zwei Laschen hinter die Frontleiste D30. Oben auf jeder Säule 1 x M2 x 8 (flacher Kopf).
+#      Das Pult gehört damit zum Unterteil, der Deckel trägt keine Elektronik außer der DC-Buchse.
+#   5. Deckel von oben aufsetzen: Er gleitet über die Lippe (Falz) des Unterteils und die Pultsäulen und rastet mit
+#      drei Federzungen hinten (GH_Rast_*) ein, deren Haken in verdeckte Taschen der Deckelwand greifen. Seit 21.10.2026
+#      dazu 5 x M3 x GH_DS_L Senkkopf in Gewindeeinsätze: vorn links/rechts durch die Stirnwände in die Verdickungen der
+#      Pultsäulen, hinten links durch die Rückwand in den Turm auf D02, hinten Mitte rechts durch die Rückwand in D04
+#      (gespiegelt dazu), hinten rechts durch die Stirnwand in D04. Lösen: Schrauben heraus, Deckel gerade nach oben
+#      ziehen. Der Deckel liegt außerdem auf D04 auf (Stütze). Hinter dem Pult stützen eine Lippe an D30 (unten) und der
+#      Pultanschlag im Deckel (oben, Band entlang der Rundung) es nach hinten ab.
+#   Außen sind keine Schrauben oder Zugangslöcher sichtbar (nur unten im Sockel).
+#
+# Frontleiste D30 (20.10.2026): der Streifen der Front unter dem Pult als eigenes Teil über die ganze Länge, hinten
+# verstärkt, mit Laschen unter den Domen v1/v3 verschraubt (Sockelschrauben). Druck liegend auf der Unterseite.
+# Motorwelle: Tasche innen in der linken Wand (Unterteil und Deckel, über die Teilung).
+# Teile: D11_Unterteil und D12_Deckel aus einem Stück (169 mm lang). Druck: Unterteil auf der Unterseite, Deckel stehend
+# auf der linken Stirnseite (169 mm hoch) oder liegend auf der offenen Seite mit Stützen unter der Decke.
+# Vier Teile (GH_Teile = 4, für kleinere Drucker und Druck auf den Stirnseiten) macht D11_D12_Teilung aus diesen beiden.
+# Micro-USB-Fassung, Blende mit der DC-Buchse, Schiene für den Leitungsclip und Symbole setzt D11_D12_Gestaltung.
+# Magnete (14.10.2026 nachts): Der Deckel rastet und wird zusätzlich von einem Magnetpaar 6 x 3 gehalten (seit 21.10.2026,
+# vorher 6 x 2 und ein zweites Paar rechts): Turm vorn links am Unterteil, Polster am Deckel, K_Magnete_Deckel. Magnete
+# mit Sekundenkleber einkleben, dabei die Pole beachten (Paar vorher zusammenhalten und die Außenseiten markieren).
+#
+# Formen werden im Makro berechnet (Part::Feature). Nach Wertänderungen dieses Makro erneut ausführen, danach
+# D11_D12_Gestaltung und D11_D12_Teilung. Reihenfolge: nach D01_Korrektur_3 (Schrauben GH_S_*), Platine_v2_Platzhalter, D18_Akkuwanne,
+# D20_Endschalter_4, D07 und D10 (Fenster, Schrauben des Niederhalters); vor D11_D12_Gestaltung, D11_D12_Teilung, D14_Pult und
+# D10_Niederhalter_Haube.
+import sys, importlib, math
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+for _a, _m in (("GH_S_v1_X", "D01_Korrektur_3"), ("PV2_Z0", "Platine_v2_Platzhalter"), ("ES_L_Nut_T", "D20_Endschalter_4"),
+               ("FG_Wand_X0", "D07_Flanschgabel_4"), ("NH_X_Mitte", "D10_Niederhalter"), ("FL_DS_X", "D02_Korrektur_2")):
+    if H._zelle(_a) is None:
+        raise RuntimeError("Erst %s ausführen (%s fehlt)." % (_m, _a))
+
+alt = H.wert("GH_Version") if H._zelle("GH_Version") else 1.0
+ueber = {"GH_Version": "3"}
+if alt < 2:
+    ueber["GH_Fuge"] = "0"     # 14.10.2026 abends: keine Schattenfuge zwischen den Teilen (Wunsch des Nutzers)
+if alt < 3:
+    # 21.10.2026 abends (Wunsch des Nutzers): alle Magnete des Gehäuses 6 x 3 statt 6 x 2; vordere Deckelschraube 0,1
+    # weiter hinten (1,2 Wand vor dem Einsatz in der Verdickung der Pultsäule)
+    ueber.update({"GH_Mag_T": "3", "GH_DS_V_T": "8.2"})
+H.param_ergaenzen("Gehäuse Flachpult D11/D12", [
+    ("GH_Version", "3", "", "Stand des Makros D11_D12_Flachpult", "fest"),
+    ("GH_Mulde_R", "=Mulde_R + 0.5", "mm", "Mulde im Deckel: Radius (wie im Entwurf)", "Formel"),
+    ("GH_Fuge", "0", "mm", "V-Fuge an den Teilungen (45°, je Teil), 0 = keine", "Annahme"),
+    ("GH_Kranz_H", "6", "mm", "Unterteil: Lippe reicht so weit unter die Teilung (an die Wand angeformt)", "Annahme"),
+    ("GH_Rast_B", "8", "mm", "Federzunge: Breite", "Annahme"),
+    ("GH_Rast_T", "1.6", "mm", "Federzunge: Dicke", "Annahme"),
+    ("GH_Rast_Luft", "0.4", "mm", "Federzunge: Abstand zur Wand (federt nach innen)", "Annahme"),
+    ("GH_Rast_Z0", "18", "mm", "Federzunge: Fuß (Z), darunter der Steg zur Wand", "Annahme"),
+    ("GH_Rast_Nase", "0.9", "mm", "Federzunge: Haken greift so tief in die Deckelwand", "Annahme"),
+    ("GH_Rast_Haken_H", "2", "mm", "Federzunge: Haken, gerade Fläche (Z), Rampen 45° darüber und darunter", "Annahme"),
+    ("GH_Rast_Haken_Z", "=Teilung_Z + GH_Falz_H - 2.5", "mm", "Federzunge: Mitte des Hakens (Z)", "Formel"),
+    ("GH_Rast_Spalt", "0.8", "mm", "Federzunge: Schlitz in der Lippe je Seite", "Annahme"),
+    ("GH_Einsatz_D", "4.0", "mm", "Gewindeeinsatz M3 im Unterteil: Loch Ø", "Annahme"),
+    ("GH_Einsatz_T", "6", "mm", "Gewindeeinsatz M3: Lochtiefe", "Annahme"),
+    ("GH_Dom_H", "7", "mm", "Dome für die Sockelschrauben: Höhe über der Unterkante", "Annahme"),
+    ("GH_Saeule_B", "6", "mm", "Pultsäule: Breite (X)", "Annahme"),
+    ("GH_Saeule_H0", "5", "mm", "Pultsäule: Vorderseite so weit hinter der Front (Platz für die Seitenlippe des Pults)", "Annahme"),
+    ("GH_Saeule_T", "4.5", "mm", "Pultsäule: Tiefe", "Annahme"),
+    ("GH_Saeule_Z1", "50", "mm", "Pultsäule: Oberkante (Kernloch M2 für die Lasche des Pults)", "Annahme"),
+    # Bronzebuchse an der Stange (K_Buchse): Bund in einer Tasche der rechten Stirnwand wie im alten Gehäuse (15.10.2026)
+    ("BU_Bund_Spiel", "=Tol_Gleit", "mm", "Tasche für den Bund der Bronzebuchse: Luft radial (je Seite)", "Formel"),
+    ("BU_Oeffnung_D", "=Buchse_D", "mm", "Sichtbare Öffnung in der Stirnwand vor dem Bund", "Formel"),
+    ("BU_Fase", "0.6", "mm", "Fase 45° außen an der Öffnung vor dem Bund", "Annahme"),
+    ("BU_Kragen_W", "1.5", "mm", "Kragen innen um den Bund, Wandstärke radial", "Annahme"),
+    ("BU_Kragen_Luft", "0.3", "mm", "Kragen bis zur rechten Fläche von D04 (X)", "Annahme"),
+    ("GH_FF_Luft", "1.0", "mm", "Fenster für die Flanschgabel D07 im Deckel: Luft", "Annahme"),
+    ("DK_FF_X0", "=FG_Wand_X0 - GH_FF_Luft", "mm", "Fenster für D07 im Deckel: links (X)", "Formel"),
+    ("DK_FF_Y0", "=FG_Y0 - GH_FF_Luft", "mm", "Fenster für D07 im Deckel: vorn (Y)", "Formel"),
+    ("DK_FF_Y1", "=FG_Y1 + GH_FF_Luft", "mm", "Fenster für D07 im Deckel: hinten (Y)", "Formel"),
+    ("DK_FS_Nut_T", "1", "mm",
+     "Nut innen in der rechten Stirnwand des Deckels für die M2-Köpfe am Flanschschalter, Tiefe", "Annahme"),
+    ("GH_D04_Luft", "0.2", "mm", "Deckel: Stütze auf D04, Luft", "Annahme"),
+    # Magnete 6 x 3 mm (Neodym, Scheibe, seit 21.10.2026; vorher 6 x 2): Deckel auf dem Unterteil und Hälften
+    # untereinander (D11_D12_Teilung)
+    ("GH_Mag_D", "6", "mm", "Magnet: Durchmesser (Scheibe 6 x 3, Neodym)", "Annahme"),
+    ("GH_Mag_T", "3", "mm", "Magnet: Dicke", "Annahme"),
+    ("GH_Mag_Spiel", "0.1", "mm", "Magnettasche: je Seite größer als der Magnet (Magnet eingeklebt)", "Annahme"),
+    ("GH_Mag_Versenkt", "0.1", "mm", "Magnet sitzt so weit unter der Fläche (zwischen zwei Magneten doppelt)", "Annahme"),
+    ("GH_Mag_Rand", "1.2", "mm", "Magnettasche: Wand ringsum (3 Düsenlinien)", "Annahme"),
+    ("GH_MagD_Z", "=Teilung_Z + GH_Falz_H + 1", "mm", "Magnete Unterteil/Deckel: Trennfläche (Z), über Lippe und Federzungen", "Formel"),
+    ("GH_MagD_Luft", "0.2", "mm", "Magnete Unterteil/Deckel: Spalt zwischen Turm und Polster (der Deckel sitzt auf der Wand)", "Annahme"),
+    # Frontleiste D30 unter dem Pult (20.10.2026): eigenes Teil statt des dünnen Streifens der Unterteil-Hälften
+    ("GH_VL_Luft", "0.15", "mm", "Frontleiste D30: Fuge an den Enden, Luft der Laschen in den Taschen des Unterteils", "Annahme"),
+    ("GH_VL_Flansch_T", "1.2", "mm", "Frontleiste D30: Flansch und Laschen auf dem Sockel, Dicke (Laschen unter den Domen v1/v3)",
+     "Annahme"),
+    ("GH_VL_Block_Y", "-16.2", "mm", "Frontleiste D30: Verstärkung hinter der Wand bis hier (Y), vor der Platinenkante Y -16",
+     "Annahme"),
+    ("GH_VL_Flansch_Y", "-15.4", "mm", "Frontleiste D30: Flansch auf dem Sockel bis hier (Y), 0,6 unter der Platinenkante, "
+     "vor dem Dom H4", "Annahme"),
+    # Pult nach hinten abgestützt (21.10.2026): unten eine Lippe an D30, oben eine Rippe im Deckel hinter der Pultlippe
+    ("GH_Stuetz_Luft", "0.1", "mm", "Stützen hinter dem Pult (Lippe an D30, Rippe im Deckel): Luft zum Pult", "Annahme"),
+    ("GH_VL_Stuetz_T", "1.3", "mm", "Frontleiste D30: Stützlippe hinter der Unterkante des Pults, Dicke", "Annahme"),
+    ("GH_VL_Stuetz_S1", "7", "mm", "Frontleiste D30: Stützlippe bis hier (Weg entlang der Front), unter dem Tastenträger",
+     "Annahme"),
+    # Lippen des Pults (wie in D14_Pult, das erst nach diesem Makro läuft; der Pultanschlag braucht sie schon hier)
+    ("GH_Lippe_T", "1.5", "mm", "Pult: Seiten-, Ober- und Hakenlippen, Dicke", "Annahme"),
+    ("GH_Lippe_Luft", "0.3", "mm", "Pult: Lippen hinter der Gehäusewand, Luft", "Annahme"),
+    ("GH_DR_T", "2", "mm", "Deckel: Pultanschlag hinter der oberen Lippe des Pults, Dicke an der Unterkante", "Annahme"),
+    ("GH_DR_Unter", "0.5", "mm", "Deckel: Pultanschlag reicht so weit unter die obere Pultlippe (Z)", "Annahme"),
+    ("GH_DR_Q", "1.5", "mm", "Deckel: Pultanschlag läuft so weit hinter dem Ende der vorderen Rundung in die Decke aus (Y)",
+     "Annahme"),
+    ("GH_Kante_Fase", "1", "mm", "Halterungen im Gehäuse (Magnetpolster, Stütze auf D04): Fase an den freien Kanten",
+     "Annahme"),
+    # Deckelschrauben (21.10.2026): je Deckelhälfte zwei M3 Senkkopf in Gewindeeinsätze M3 (GH_Einsatz_D x GH_Einsatz_T)
+    ("GH_DS_L", "8", "mm", "Deckelschrauben: M3 x Länge Senkkopf (ISO 10642), alle vier gleich", "Annahme"),
+    ("GH_DS_Dom_R", "3.2", "mm", "Deckelschraube vorn: Dom um den Einsatz an der Pultsäule, Radius", "Annahme"),
+    ("GH_DS_V_Z", "38", "mm", "Deckelschraube vorn (Pultsäule, durch die Stirnwand): Achse Z", "Annahme"),
+    ("GH_DS_V_T", "8.2", "mm", "Deckelschraube vorn: Achse so weit hinter der Front (senkrecht zur Front)", "Annahme"),
+    ("GH_DS_H2_X", "=Gehaeuse_L - FL_DS_X", "mm", "Deckelschraube hinten Mitte rechts (D04, durch die Rückwand): X, "
+     "gespiegelt zu der an D02", "Formel"),
+    ("GH_DS_H2_Z", "=FL_DS_Z", "mm", "Deckelschraube hinten Mitte rechts (D04): Z", "Formel"),
+    ("GH_DS_D04_R", "4", "mm", "Deckelschraube hinten rechts (D04): Polster innen an der Deckelwand bis D04, Radius",
+     "Annahme"),
+    # Motorwelle 1 mm länger als bis 19.10. im Modell (Messwerte): Tasche innen in der linken Wand
+    ("GH_Welle_Luft", "1", "mm", "Tasche für die Motorwelle in der linken Wand: Luft radial", "Annahme"),
+    ("GH_Welle_Rest", "1.2", "mm", "Tasche für die Motorwelle: Restwand außen (X)", "Annahme"),
+], ueberschreiben=ueber)
+doc.recompute()
+w = H.wert
+V = App.Vector
+
+# --------------------------------------------------------------------------- Grundmaße
+L, T, HH, W = w("Gehaeuse_L"), w("Gehaeuse_T"), w("Gehaeuse_H"), w("Wand")
+ZS, ZT = w("GH_Sockel_H"), w("Teilung_Z")      # ZS: Bezug der Front (Pult), unten an der Front
+ZB = w("GH_Wand_Z0")                            # Unterkante der Wände (auf dem Sockel)
+FY0, FY1, FZ1 = w("GH_Front_Y0"), w("GH_Front_Y1"), w("GH_Front_Z1")
+WINKEL = math.atan2(FY1 - FY0, FZ1 - ZS)               # Front gegen die Senkrechte
+UY, UZ = math.sin(WINKEL), math.cos(WINKEL)            # die Front hinauf
+NY, NZ = -UZ, UY                                       # nach außen
+F, FUGE = w("GH_Fase"), w("GH_Fuge")
+LUFT = w("GH_Falz_Luft")
+
+
+def fy(z):
+    """Y der Front (außen) in der Höhe z."""
+    return FY0 + (FY1 - FY0) * (z - ZS) / (FZ1 - ZS)
+
+
+def fp(s, h):
+    """Punkt (y, z) auf der Front: s entlang der Front ab der Unterkante, h nach außen (negativ = innen)."""
+    return (FY0 + s * UY + h * NY, ZS + s * UZ + h * NZ)
+
+
+def prisma_yz(punkte, x0, x1):
+    """Vieleck in Y-Z, von x0 bis x1 extrudiert."""
+    pts = [V(x0, y, z) for y, z in punkte]
+    return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(x1 - x0, 0, 0))
+
+
+def kasten(x0, x1, y0, y1, z0, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
+
+
+def zyl(r, h, p, d):
+    return Part.makeCylinder(r, h, p, d)
+
+
+# --------------------------------------------------------------------------- Profil und Hüllen
+def profil(x):
+    zv, yv2, R = w("GH_Vorn_Z"), w("GH_Vorn_Y2"), w("Ecke_R")
+    my, mz, mr = w("Achse_Y"), w("Achse_Z"), w("GH_Mulde_R")
+    dm = math.sqrt(mr ** 2 - (mz - HH) ** 2)
+    k = []
+    k.append(Part.LineSegment(V(x, fy(ZB), ZB), V(x, fy(zv), zv)).toShape())      # Front bis auf den Sockel verlängert
+    b1 = Part.BezierCurve()
+    b1.setPoles([V(x, fy(zv), zv), V(x, fy(HH), HH), V(x, yv2, HH)])
+    k.append(b1.toShape())
+    k.append(Part.LineSegment(V(x, yv2, HH), V(x, my - dm, HH)).toShape())
+    k.append(Part.Arc(V(x, my - dm, HH), V(x, my, mz - mr), V(x, my + dm, HH)).toShape())
+    k.append(Part.LineSegment(V(x, my + dm, HH), V(x, T - R, HH)).toShape())
+    b2 = Part.BezierCurve()
+    b2.setPoles([V(x, T - R, HH), V(x, T, HH), V(x, T, HH - R)])
+    k.append(b2.toShape())
+    k.append(Part.LineSegment(V(x, T, HH - R), V(x, T, ZB)).toShape())
+    k.append(Part.LineSegment(V(x, T, ZB), V(x, fy(ZB), ZB)).toShape())
+    return Part.Face(Part.Wire(k))
+
+
+def auf_ebene(s, x):
+    """Kanten, die ganz in der Ebene X = x liegen."""
+    return [e for e in s.Edges if abs(e.BoundBox.XMin - x) < 1e-4 and abs(e.BoundBox.XMax - x) < 1e-4]
+
+
+def in_hoehe(s, z):
+    return [e for e in s.Edges if abs(e.BoundBox.ZMin - z) < 1e-4 and abs(e.BoundBox.ZMax - z) < 1e-4]
+
+
+def fasen(s, kanten, r, name):
+    if r <= 0 or not kanten:
+        return s
+    try:
+        t = s.makeChamfer(r, kanten)
+        if t.isValid():
+            return t
+    except Exception as e:
+        App.Console.PrintWarning("  Hinweis: Fase %s nicht möglich (%s)\n" % (name, e))
+    return s
+
+
+huelle = profil(0.0).extrude(V(L, 0, 0))
+# Fase an allen Kanten der Stirnseiten außer der unteren: Dort geht die Wand bündig in den Rand der Bodenschale D27
+# über, die Fasen der Ecken laufen in ihr weiter (14.10.2026 spät)
+kanten_stirn = [e for e in auf_ebene(huelle, 0.0) + auf_ebene(huelle, L)
+                if not (abs(e.BoundBox.ZMin - ZB) < 1e-4 and abs(e.BoundBox.ZMax - ZB) < 1e-4)]
+huelle = fasen(huelle, kanten_stirn, F, "Stirnseiten")
+unten_aussen = huelle.common(kasten(-1, L + 1, FY0 - 5, T + 5, ZB - 1, ZT))
+oben_aussen = huelle.common(kasten(-1, L + 1, FY0 - 5, T + 5, ZT, HH + 5))
+unten_aussen = fasen(unten_aussen, in_hoehe(unten_aussen, ZT), FUGE, "Fuge Unterteil")
+oben_aussen = fasen(oben_aussen, in_hoehe(oben_aussen, ZT), FUGE, "Fuge Deckel")
+
+# Innenraum: Profil um die Wand nach innen, unten offen
+innen_f = profil(W).makeOffset2D(-W, 0)
+hohl = innen_f.extrude(V(L - 2 * W, 0, 0))
+yi = lambda z: fy(z) + W / UZ
+hohl = hohl.fuse(prisma_yz([(yi(ZB - 5), ZB - 5), (T - W, ZB - 5), (T - W, ZB + W + 1), (yi(ZB + W + 1), ZB + W + 1)], W, L - W))
+unterteil = unten_aussen.cut(hohl)
+deckel = oben_aussen.cut(hohl)
+
+# --------------------------------------------------------------------------- Pultöffnung (beide Teile)
+PL = w("GH_Pult_Luft")
+PX0, PX1 = w("GH_Pult_X0") - PL, w("GH_Pult_X1") + PL
+PS0, PS1 = w("GH_Pult_S0") - PL, w("GH_Pult_S1") + PL
+PR = w("GH_Pult_R") + PL
+
+
+def front_rundrechteck(x0, x1, s0, s1, r, h):
+    """Rechteck mit Eckradius r in der Frontebene (X, s) im Abstand h vor der Front, als Fläche."""
+    def p(x, s):
+        y, z = fp(s, h)
+        return V(x, y, z)
+    k = [Part.LineSegment(p(x0 + r, s0), p(x1 - r, s0)).toShape()]
+    for (xa, sa), (xm, sm), (xb, sb) in (((x1 - r, s0), (x1 - r + r * 0.7071, s0 + r - r * 0.7071), (x1, s0 + r)),):
+        k.append(Part.Arc(p(xa, sa), p(xm, sm), p(xb, sb)).toShape())
+    k.append(Part.LineSegment(p(x1, s0 + r), p(x1, s1 - r)).toShape())
+    k.append(Part.Arc(p(x1, s1 - r), p(x1 - r + r * 0.7071, s1 - r + r * 0.7071), p(x1 - r, s1)).toShape())
+    k.append(Part.LineSegment(p(x1 - r, s1), p(x0 + r, s1)).toShape())
+    k.append(Part.Arc(p(x0 + r, s1), p(x0 + r - r * 0.7071, s1 - r + r * 0.7071), p(x0, s1 - r)).toShape())
+    k.append(Part.LineSegment(p(x0, s1 - r), p(x0, s0 + r)).toShape())
+    k.append(Part.Arc(p(x0, s0 + r), p(x0 + r - r * 0.7071, s0 + r - r * 0.7071), p(x0 + r, s0)).toShape())
+    return Part.Face(Part.Wire(k))
+
+
+oeffnung = front_rundrechteck(PX0, PX1, PS0, PS1, PR, 3.0).extrude(V(0, -NY * 9.0, -NZ * 9.0))
+unterteil = unterteil.cut(oeffnung)
+deckel = deckel.cut(oeffnung)
+
+# --------------------------------------------------------------------------- Unterteil: Lippe, Federzungen, Dome
+FT, FH, KH = w("GH_Falz_T"), w("GH_Falz_H"), w("GH_Kranz_H")
+RB, RT, RL, RZ0 = w("GH_Rast_B"), w("GH_Rast_T"), w("GH_Rast_Luft"), w("GH_Rast_Z0")
+NASE, HKH, HKZ, SPALT = w("GH_Rast_Nase"), w("GH_Rast_Haken_H"), w("GH_Rast_Haken_Z"), w("GH_Rast_Spalt")
+Z_LIPPE = ZT + FH
+
+
+# Wände als (Name, Achse entlang der Wand, Lage der Außenfläche, Richtung nach innen)
+def wand_box(wand, a0, a1, t0, t1, z0, z1):
+    """Quader an einer Wand: a entlang der Wand, t = Abstand von der Außenfläche nach innen."""
+    if wand == "hinten":
+        return kasten(a0, a1, T - t1, T - t0, z0, z1)
+    if wand == "links":
+        return kasten(t0, t1, a0, a1, z0, z1)
+    return kasten(L - t1, L - t0, a0, a1, z0, z1)       # rechts
+
+
+def haken(wand, a, b):
+    """Haken auf der Außenseite der Zunge: Trapez in (t, z), entlang der Wand b breit."""
+    t_zunge, t_spitze = W + RL, W - NASE
+    hoch = t_zunge - t_spitze                           # 45°-Rampen
+    pts_tz = [(t_zunge, HKZ - HKH / 2 - hoch), (t_spitze, HKZ - HKH / 2), (t_spitze, HKZ + HKH / 2),
+              (t_zunge, HKZ + HKH / 2 + hoch), (t_zunge + 0.3, HKZ + HKH / 2 + hoch), (t_zunge + 0.3, HKZ - HKH / 2 - hoch)]
+    if wand == "hinten":
+        pts = [V(a - b / 2, T - t, z) for t, z in pts_tz]
+        return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(b, 0, 0))
+    if wand == "links":
+        pts = [V(t, a - b / 2, z) for t, z in pts_tz]
+        return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(0, b, 0))
+    pts = [V(L - t, a - b / 2, z) for t, z in pts_tz]
+    return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(0, b, 0))
+
+
+# Lippenabschnitte: frei von Mechanik (Säule von D02 und D04 hinten, Riemenscheiben und Motor links, D07/Pico rechts).
+# Montage (finaler Check 21.10.2026): Das Unterteil kommt zuerst auf den Sockel, die Mechanik danach von oben hinein
+# (umgekehrt geht es nicht: Die rechte Stirnwand trägt den Bund der Bronzebuchse von unten). Hinten beginnt die Lippe
+# deshalb erst hinter dem Fuß von D02 (bis X 66, reicht bis an die Wand; vorher ab X 48, der Fuß streifte sie beim
+# Einsetzen von oben).
+LIPPEN = [("hinten", 67.0, 120.0), ("links", -8.5, 11.5), ("rechts", -8.5, 10.0)]   # vorn hinter der Pultsäule
+# Federzungen (Wand, Lage entlang der Wand, Deckelhälfte bei 4 Teilen)
+# Die Zungen links und rechts vorn (Y 0) entfallen seit 21.10.2026: Dort sitzen jetzt die Dome der Deckelschrauben an
+# den Pultsäulen (zwischen Zunge, Säule und Kernloch der Pultschraube war kein Platz für einen Einsatz Ø4). Die Zunge
+# hinten bei X 60 entfällt ebenfalls: Der Fuß von D02 liegt darunter und streifte sie beim Einsetzen von oben.
+ZUNGEN = [("hinten", 72.0, "A"), ("hinten", 96.0, "B"), ("hinten", 110.0, "B")]
+lippe = []
+for wand, a0, a1 in LIPPEN:
+    lippe.append(wand_box(wand, a0, a1, W - 0.01, W + LUFT + FT, ZT - KH, ZT))          # angeformt
+    lippe.append(wand_box(wand, a0, a1, W + LUFT, W + LUFT + FT, ZT - 0.01, Z_LIPPE))   # Lippe
+lippe_s = lippe[0].fuse(lippe[1:])
+schlitze, zungen = [], []
+for wand, a, _h in ZUNGEN:
+    schlitze.append(wand_box(wand, a - RB / 2 - SPALT, a + RB / 2 + SPALT, W - 0.02, W + RL + RT + 1, RZ0, Z_LIPPE + 2))
+    zungen.append(wand_box(wand, a - RB / 2, a + RB / 2, W + RL, W + RL + RT, RZ0, Z_LIPPE + 0.5))
+    zungen.append(wand_box(wand, a - RB / 2, a + RB / 2, W - 0.01, W + RL + RT, RZ0 - 2, RZ0 + 0.01))   # Steg zur Wand
+    zungen.append(haken(wand, a, RB - 1.0))
+lippe_s = lippe_s.cut(schlitze)
+unterteil = unterteil.cut(schlitze).fuse([lippe_s] + zungen)
+
+# Magnete Unterteil -> Deckel (14.10.2026 nachts, Wunsch des Nutzers): Der Deckel rastet nicht nur, er wird auch von
+# einem Magnetpaar 6 x 3 gehalten. Platz ist nur vorn an den Stirnwänden (hinten fährt der Mitnehmer bis an die Wand,
+# daneben liegen Riemen, Akku und D07). Turm am Unterteil (Tasche oben, Unterseite 45° für den Druck ohne Stützen),
+# Polster am Deckel darüber (Tasche unten). Über der Teilung bleibt der Turm GH_Falz_Luft von der Deckelwand weg.
+# Das Paar rechts ist seit 21.10.2026 nachts entfallen (Wunsch des Nutzers): Sein Polster lag unter der Flanschgabel
+# D07 und stieß beim senkrechten Abheben des Deckels nach 8 mm von unten an sie; direkt daneben sitzt jetzt die
+# vordere rechte Deckelschraube.
+RP = w("GH_Mag_D") / 2 + w("GH_Mag_Spiel")              # Radius der Tasche
+MT = w("GH_Mag_T") + w("GH_Mag_Versenkt")                # Tiefe der Tasche
+MR, ZM, MLU = w("GH_Mag_Rand"), w("GH_MagD_Z"), w("GH_MagD_Luft")
+KERN_T = RP + MR                                         # halbe Kantenlänge des Kerns um die Tasche
+# (Wand, Lage der Tasche entlang der Wand a, Abstand von der Außenfläche t), direkt an der Wand. Seit 21.10.2026
+# (finaler Check) hinten 0,5 vor dem Motorhalter D03: Dessen Fuß reicht links bis an den Turm und streifte ihn beim
+# Einsetzen der Mechanik von oben (vorher Y 9,5, neben der damaligen Federzunge).
+MAG_TUERME = [("links", w("Motor_Y") - w("Motor_Kante") / 2 - 0.5 - KERN_T, W + LUFT + KERN_T)]
+FASE = w("GH_Kante_Fase")
+
+
+def wand_kanten(form, wand, t_wand):
+    """Kanten der Form, die nicht in der Ebene t = t_wand (an der Wand) liegen."""
+    if wand == "hinten":
+        c_, lo_, hi_ = T - t_wand, (lambda e: e.BoundBox.YMin), (lambda e: e.BoundBox.YMax)
+    elif wand == "links":
+        c_, lo_, hi_ = t_wand, (lambda e: e.BoundBox.XMin), (lambda e: e.BoundBox.XMax)
+    else:
+        c_, lo_, hi_ = L - t_wand, (lambda e: e.BoundBox.XMin), (lambda e: e.BoundBox.XMax)
+    return [e for e in form.Edges if not (abs(lo_(e) - c_) < 1e-4 and abs(hi_(e) - c_) < 1e-4)]
+
+
+def wand_prisma(wand, pts_tz, a0, a1):
+    """Vieleck in (t, z) an einer Wand, entlang der Wand von a0 bis a1 extrudiert."""
+    if wand == "hinten":
+        pts = [V(a0, T - t_, z_) for t_, z_ in pts_tz]
+        return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(a1 - a0, 0, 0))
+    x_ = (lambda t_: t_) if wand == "links" else (lambda t_: L - t_)
+    pts = [V(x_(t_), a0, z_) for t_, z_ in pts_tz]
+    return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(0, a1 - a0, 0))
+
+
+def wand_zyl_z(wand, a, t_, r, z0, z1):
+    x_, y_ = {"links": (t_, a), "rechts": (L - t_, a), "hinten": (a, T - t_)}[wand]
+    return zyl(r, z1 - z0, V(x_, y_, z0), V(0, 0, 1))
+
+
+tuerme, polster_d, mag_taschen_u, mag_taschen_d, magnete = [], [], [], [], []
+for wand, a_c, t_c in MAG_TUERME:
+    t_max = t_c + KERN_T
+    a0, a1 = a_c - KERN_T, a_c + KERN_T
+    z_low = ZM - MT - MR - (t_c + RP - W)                 # Unterseite 45°: unter der Tasche bleibt MR
+    # Turm: ein Block an der Wand, freie Kanten oben und innen gefast, Unterseite 45° (druckbar ohne Stützen)
+    k_ = wand_box(wand, a0, a1, W - 0.01, t_max, z_low - 1, ZM)
+    k_ = k_.makeChamfer(FASE, [e for e in wand_kanten(k_, wand, W - 0.01) if e.BoundBox.ZMax > z_low - 0.5])
+    k_ = k_.cut(wand_prisma(wand, [(W - 30, z_low - 30), (W + 40, z_low + 40), (W + 40, z_low - 60), (W - 30, z_low - 60)],
+                            a0 - 1, a1 + 1))                         # unterhalb der 45°-Ebene weg
+    k_ = k_.cut(wand_box(wand, a0 - 1, a1 + 1, -1, W + LUFT, ZT, ZM + 1))   # Platz für die Deckelwand
+    tuerme.append(k_)
+    # Polster am Deckel: ein Block an der Wand, alle freien Kanten gefast
+    p_ = wand_box(wand, a0, a1, W - 0.01, t_max, ZM + MLU, ZM + MLU + MT + 1.5)
+    polster_d.append(p_.makeChamfer(FASE, wand_kanten(p_, wand, W - 0.01)))
+    mag_taschen_u.append(wand_zyl_z(wand, a_c, t_c, RP, ZM - MT, ZM + 0.01))
+    mag_taschen_d.append(wand_zyl_z(wand, a_c, t_c, RP, ZM + MLU - 0.01, ZM + MLU + MT))
+    magnete.append(wand_zyl_z(wand, a_c, t_c, w("GH_Mag_D") / 2, ZM - MT, ZM - w("GH_Mag_Versenkt")))
+    magnete.append(wand_zyl_z(wand, a_c, t_c, w("GH_Mag_D") / 2, ZM + MLU + w("GH_Mag_Versenkt"), ZM + MLU + MT))
+tuerme = [k_.cut(schlitze) for k_ in tuerme]            # Freiraum der Federzungen (nur aus den Türmen schneiden)
+unterteil = unterteil.fuse(tuerme).cut(mag_taschen_u)
+
+# Dome für die Sockelschrauben (von unten), vorn hinter dem Pult abgeschnitten. Vorn (v1, v3) liegt seit 20.10.2026
+# die Lasche der Frontleiste D30 unter dem Dom: Dom und Einsatz dort um GH_VL_Flansch_T höher.
+SCHRAUBEN = ("v1", "v3", "h1", "h2", "h3", "h4", "l1", "l2")       # v2 unter dem Display entfällt (14.10.2026 spät)
+DD, ED, ET, DH = w("GH_Dom_D"), w("GH_Einsatz_D"), w("GH_Einsatz_T"), w("GH_Dom_H")
+VL_FT = w("GH_VL_Flansch_T")
+pult_raum = prisma_yz([fp(-5, 4), fp(60, 4), fp(60, -2.0), fp(-5, -2.0)], -1, L + 1)   # vor -2 mm: Pult und Lippen
+dome, einsaetze = [], []
+for n in SCHRAUBEN:
+    x, y = w("GH_S_%s_X" % n), w("GH_S_%s_Y" % n)
+    dz = VL_FT if n.startswith("v") else 0.0
+    d = zyl(DD / 2, DH + dz, V(x, y, ZB), V(0, 0, 1))
+    if n.startswith("v"):
+        d = d.cut(pult_raum)
+    dome.append(d)
+    if n.startswith("h"):                         # Steg zur Rückwand (Schrauben GH_S_Innen innerhalb der Sockelkante)
+        dome.append(kasten(x - DD / 2, x + DD / 2, y, T - W + 0.01, ZB, ZB + DH))
+    elif n.startswith("l"):                         # Steg zur linken Stirnwand
+        dome.append(kasten(W - 0.01, x, y - DD / 2, y + DD / 2, ZB, ZB + DH))
+    einsaetze.append(zyl(ED / 2, ET, V(x, y, ZB + dz - 0.01), V(0, 0, 1)))
+# Die Löcher für die Einsätze schneidet das Makro erst nach den Pultsäulen (bis 19.10.2026 davor: Die Säulen über v1/v3
+# füllten die Löcher halb wieder auf).
+unterteil = unterteil.fuse(dome)
+
+# Pultsäulen links und rechts (auf den Domen v1/v3, an der Stirnwand), oben waagrecht mit Kernloch M2
+SB, SH0, ST, SZ1 = w("GH_Saeule_B"), w("GH_Saeule_H0"), w("GH_Saeule_T"), w("GH_Saeule_Z1")
+saeulen = []
+for x0, x1 in ((W, w("GH_Pult_X0") + 2.0), (w("GH_Pult_X1") - 2.0, L - W)):
+    p = prisma_yz([fp(-5, -SH0), fp(80, -SH0), fp(80, -SH0 - ST), fp(-5, -SH0 - ST)], x0, x1)
+    p = p.common(kasten(x0 - 1, x1 + 1, FY0 - 5, T, ZB, SZ1))
+    # über der Teilung von der Stirnwand des Deckels abrücken (der Deckel gleitet daran entlang)
+    if x0 < L / 2:
+        p = p.cut(kasten(x0 - 1, x0 + LUFT, FY0 - 5, T, ZT, SZ1 + 1))
+    else:
+        p = p.cut(kasten(x1 - LUFT, x1 + 1, FY0 - 5, T, ZT, SZ1 + 1))
+    saeulen.append(p)
+unterteil = unterteil.fuse(saeulen)
+saeule_loecher = []
+for x0, x1 in ((W, w("GH_Pult_X0") + 2.0), (w("GH_Pult_X1") - 2.0, L - W)):
+    xm = (x0 + x1) / 2
+    # Mitte der Säule auf der Oberkante: Front bei SZ1, dann SH0 + ST/2 waagrecht nach innen (senkrecht zur Front)
+    ym = fy(SZ1) + (SH0 + ST / 2) / UZ
+    saeule_loecher.append(zyl(w("GP_M2_Kern") / 2, 8, V(xm, ym, SZ1 - 8), V(0, 0, 1)))
+
+# Deckelschrauben vorn (21.10.2026, Wunsch des Nutzers): Der Deckel hielt nur mit Magneten und Federzungen und konnte
+# sich beim Anheben am Deckel lösen. Je Pultsäule ein Einsatz M3 quer (X); die Schraube M3 Senkkopf kommt von außen
+# durch die Stirnwand des Deckels. Die Säule ist dort nach hinten verdickt (vor ihr liegt die Seitenlippe des Pults):
+# Querschnitt mit 45°-Flanken zur Rückseite der Säule (Stand 2 vom 21.10. abends, vorher ein Zylinder quer zur Säule),
+# über den Magnettürmen und unter dem Kernloch der Pultschraube (das danach geschnitten wird).
+DS_Z, DS_T, DS_R, DS_L = w("GH_DS_V_Z"), w("GH_DS_V_T"), w("GH_DS_Dom_R"), w("GH_DS_L")
+DS_Y = fy(DS_Z) + DS_T / UZ                    # Achse der vorderen Deckelschrauben (Y)
+DS_S = (DS_Y - FY0) * UY + (DS_Z - ZS) * UZ    # dieselbe Achse als Weg entlang der Front (s), h = -DS_T
+h_f, h_s, h_b = -SH0, -(SH0 + ST), -(DS_T + DS_R)          # Vorderseite, Rückseite der Säule, Rückseite der Verdickung
+fl_ = h_s - h_b                                             # Flanke 45°
+DS_PROFIL = [(DS_S - DS_R - fl_, h_f), (DS_S + DS_R + fl_, h_f), (DS_S + DS_R + fl_, h_s), (DS_S + DS_R, h_b),
+             (DS_S - DS_R, h_b), (DS_S - DS_R - fl_, h_s)]
+ds_dome, ds_einsaetze = [], []
+for x_s, r_ in ((W + LUFT, 1.0), (L - W - LUFT, -1.0)):     # Säulenfläche über der Teilung, Richtung nach innen
+    xa_, xb_ = sorted((x_s, x_s + r_ * (ET + 1.2)))
+    ds_dome.append(prisma_yz([fp(s_, h_) for s_, h_ in DS_PROFIL], xa_, xb_))
+    ds_einsaetze.append(zyl(ED / 2, ET + 0.5, V(x_s - r_ * 0.5, DS_Y, DS_Z), V(r_, 0, 0)))
+unterteil = unterteil.fuse(ds_dome).cut(saeule_loecher)
+
+# Frontleiste D30 (20.10.2026, Wunsch des Nutzers): Der Streifen der Front unter dem Pult war 2,5 x 3,5 mm dünn, hing
+# je Hälfte 78 mm frei an der Ecke und stand beim Druck der Hälften (Stirnseite unten) als dünner Turm. Jetzt ein
+# eigenes Teil über die ganze Länge zwischen den Rundungen der Pultöffnung (liegend gedruckt): außen bündig wie die
+# Wand, dahinter verstärkt (Block bis vor die Platinenkante, Flansch auf dem Sockel bis unter die Platinenkante),
+# ausgespart an den zwei Haken des Pults. An den Enden je eine Lasche unter dem Dom v1/v3: Die Sockelschraube M3 x 12
+# geht durch die Lasche in den Einsatz (keine Änderung an Sockel und Deckel, kein Kleber). Die Laschen sitzen in
+# Taschen des Unterteils; sie richten die Leiste bündig aus und verbinden die Hälften A und B vorn.
+VL_LUFT, VL_YB, VL_YF = w("GH_VL_Luft"), w("GH_VL_Block_Y"), w("GH_VL_Flansch_Y")
+S_OBEN = w("GH_Pult_S0") - PL                  # Unterkante der Pultöffnung (s), Oberseite der Leiste
+XJ0, XJ1 = PX0 + PR, PX1 - PR                  # Fugen außen: dort beginnen die Rundungen der Pultöffnung
+_DX_PV2 = w("PV2_DX") if H._zelle("PV2_DX") else 0.0   # 31.10.2026: Haken folgen den Kerben der Platine
+HAKEN_X = (20.0 + _DX_PV2, 140.0 + _DX_PV2)    # Haken unten am Pult (D14_Pult), je 10 breit
+
+
+def y_h(z, h):
+    """Y der Ebene im Abstand h vor der Front (h < 0: innen) in der Höhe z."""
+    return fy(z) - h / UZ
+
+
+def z_s(y, s):
+    """Z der Ebene senkrecht zur Front im Weg s ab der Unterkante, an der Stelle y."""
+    h = (y - FY0 - s * UY) / NY
+    return ZS + s * UZ + h * NZ
+
+
+def leiste_prisma(x0, x1, g, aussen):
+    """Querschnitt der Frontleiste (Y-Z) von x0 bis x1. g: Zugabe an Oberseite und Rückseiten, aussen: Überstand nach
+    außen und unten (für den Schnitt aus dem Unterteil)."""
+    z0, zf = ZB - aussen, ZB + VL_FT + g
+    yb, yf = VL_YB + g, VL_YF + g
+    return prisma_yz([(y_h(z0, aussen), z0), fp(S_OBEN + g, aussen), (yb, z_s(yb, S_OBEN + g)), (yb, zf), (yf, zf),
+                      (yf, z0)], x0, x1)
+
+
+def lasche(x, y, g, z0, z1):
+    """Lasche unter einem vorderen Dom: Kreis um die Schraube und Steg nach vorn bis hinter die Wand."""
+    y0 = y_h(ZB + VL_FT, -W) + VL_LUFT - g
+    return zyl(DD / 2 + g, z1 - z0, V(x, y, z0), V(0, 0, 1)).fuse(kasten(x - DD / 2 - g, x + DD / 2 + g, y0, y, z0, z1))
+
+
+VL_SCHRAUBEN = [(w("GH_S_%s_X" % n), w("GH_S_%s_Y" % n)) for n in ("v1", "v3")]
+leiste = leiste_prisma(XJ0 + VL_LUFT, XJ1 - VL_LUFT, 0.0, 0.0)
+leiste = leiste.fuse([lasche(x, y, 0.0, ZB, ZB + VL_FT) for x, y in VL_SCHRAUBEN])
+for xm in HAKEN_X:                             # hinter der Wand frei für die Haken (0,5 Luft je Seite)
+    leiste = leiste.cut(prisma_yz([(y_h(ZB - 1, -W), ZB - 1), fp(S_OBEN + 3, -W), fp(S_OBEN + 3, -15),
+                                   (y_h(ZB - 1, -15), ZB - 1)], xm - 5.5, xm + 5.5))
+# Stützlippe (21.10.2026, Wunsch des Nutzers): Das Pult ließ sich in der Mitte eindrücken. Hinter seiner Unterkante
+# steigt eine Lippe auf (Luft GH_Stuetz_Luft zur Rückseite des Pults), vor der Platinenkante und unter dem
+# Tastenträger; ausgespart an den Haken und am Dom v3. Das Pult wird von oben eingeschoben und gleitet an ihr entlang.
+H_PULT = w("GH_Pult_Ueber") - w("GH_Pult_T")   # Rückseite des Pults (h)
+SL0 = H_PULT - w("GH_Stuetz_Luft")
+SL1 = SL0 - w("GH_VL_Stuetz_T")
+SL_S1 = w("GH_VL_Stuetz_S1")
+STUETZ_X = [(HAKEN_X[0] + 6.0, HAKEN_X[1] - 6.0), (HAKEN_X[1] + 6.0, VL_SCHRAUBEN[1][0] - DD / 2 - 0.5)]
+leiste = leiste.fuse([prisma_yz([fp(S_OBEN - 0.01, SL0), fp(SL_S1, SL0), fp(SL_S1, SL1), fp(S_OBEN - 0.01, SL1)], xa, xb)
+                      for xa, xb in STUETZ_X])
+leiste = leiste.cut([zyl(w("M3_D") / 2, VL_FT + 2, V(x, y, ZB - 1), V(0, 0, 1)) for x, y in VL_SCHRAUBEN]).removeSplitter()
+vl_raum = [leiste_prisma(XJ0, XJ1, VL_LUFT, 2.0)] + [lasche(x, y, VL_LUFT, ZB - 1, ZB + VL_FT) for x, y in VL_SCHRAUBEN]
+unterteil = unterteil.cut(vl_raum).cut(einsaetze).cut(ds_einsaetze)
+
+# Linke Stirnwand: Tasche für die Motorwelle (20.10.2026: Welle 1 mm länger als bis dahin im Modell, sie reicht
+# 0,5 mm in die Wand). Innen offen, außen bleibt GH_Welle_Rest; geht über die Teilung (Unterteil und Deckel). Im
+# Unterteil als Nut nach unten offen: Es wird von oben über die Mechanik gesetzt, die Wand unter der Tasche würde
+# sonst am Wellenende streifen. Der Deckel hebt nach oben ab, dort reicht die Tasche.
+welle_r, wx0 = w("Motor_Welle_D") / 2 + w("GH_Welle_Luft"), w("GH_Welle_Rest")
+welle_tasche = zyl(welle_r, W - wx0 + 0.5, V(wx0, w("Motor_Y"), w("Motor_Z")), V(1, 0, 0))
+welle_nut = kasten(wx0, W + 0.5, w("Motor_Y") - welle_r, w("Motor_Y") + welle_r, ZB - 1, w("Motor_Z"))
+unterteil = unterteil.cut([welle_tasche, welle_nut])
+deckel = deckel.cut(welle_tasche)
+
+# Rückwand: Nut für die M2-Köpfe des linken Endschalters, über die ganze Höhe des Unterteils offen (seit 21.10.2026;
+# vorher nur nach unten offen: Beim Einsetzen der Mechanik von oben stießen die Köpfe an die Wand darüber)
+nx0 = w("ES_L_Loch_X") - w("ES_L_Stell") - w("ES_L_Kopf_D") / 2 - 0.5
+nx1 = w("ES_L_Loch_X") + w("ES_L_Kopf_D") / 2 + 0.5
+nz1 = w("ES_L_Z0") + w("Schalter_L") / 2 + w("Schalter_Loch_Abstand") / 2 + w("ES_L_Kopf_D") / 2 + 0.5
+unterteil = unterteil.cut(kasten(nx0, nx1, T - W - 0.5, T - W + w("ES_L_Nut_T"), ZB - 1, ZT + 0.01))
+
+# Rechte Stirnwand: Fassung für den Micro-USB des Pico setzt D11_D12_Gestaltung (Kontur des Buchsenkragens).
+
+# Rechte Stirnwand: Fassung der Bronzebuchse K_Buchse wie im alten Gehäuse (15.10.2026, Wunsch des Nutzers). Der Bund
+# liegt in einer Tasche der Stirnwand zwischen der Wand davor (BU_Wand_Vorn, hält ihn zum Antriebskopf hin) und der
+# rechten Fläche von D04; die Nabe von D04 trägt den Buchsenkörper (ZB_Nabe_X0). Außen sieht man durch die Öffnung
+# Ø BU_Oeffnung_D (Fase BU_Fase) nur die Stirnfläche der Buchse. Innen ein Kragen um den Bund (die Wand ist dünner
+# als Bund + Wand davor). Die Teilung Z 30 geht durch die Fassung: Unterteil und Deckel fassen je eine Hälfte.
+for name_, xa_ in (("k_buchse_bund", "§BU_X0"), ("k_buchse_koerper", "§BU_X0 - (§Buchse_L - §Buchse_Bund_T)")):
+    o_ = doc.getObject(name_)
+    if o_ is None:
+        App.Console.PrintWarning("  %s fehlt, K_Buchse nicht verschoben\n" % name_)
+    else:
+        H.ausdruck(o_, "Placement.Base.x", xa_)
+doc.recompute()
+BU_SY, BU_SZ, BU_X0 = w("Stange_Y"), w("Stange_Z"), w("BU_X0")
+r_tasche = w("Buchse_Bund_D") / 2 + w("BU_Bund_Spiel")
+r_kragen = r_tasche + w("BU_Kragen_W")
+x_kragen = BU_X0 + w("BU_Kragen_Luft")
+kragen = zyl(r_kragen, L - W + 0.01 - x_kragen, V(x_kragen, BU_SY, BU_SZ), V(1, 0, 0))
+bu_tasche = zyl(r_tasche, w("Buchse_Bund_T") + w("BU_Bund_Z") + 1, V(BU_X0 - 1, BU_SY, BU_SZ), V(1, 0, 0))
+bu_oeffnung = zyl(w("BU_Oeffnung_D") / 2, L - BU_X0 + 1, V(BU_X0, BU_SY, BU_SZ), V(1, 0, 0))
+bu_fase = Part.makeCone(w("BU_Oeffnung_D") / 2, w("BU_Oeffnung_D") / 2 + w("BU_Fase") + 0.5, w("BU_Fase") + 0.5,
+                        V(L - w("BU_Fase"), BU_SY, BU_SZ), V(1, 0, 0))
+bu_weg = [bu_tasche, bu_oeffnung, bu_fase]
+unterteil = unterteil.fuse(kragen.common(kasten(0, L, FY0 - 5, T + 5, ZB, ZT))).cut(bu_weg)
+deckel = deckel.fuse(kragen.common(kasten(0, L, FY0 - 5, T + 5, ZT, HH))).cut(bu_weg)
+
+# --------------------------------------------------------------------------- Deckel
+# Taschen für die Haken der Federzungen (verdeckt, innen in der Wand)
+taschen = []
+for wand, a, _h in ZUNGEN:
+    taschen.append(wand_box(wand, a - RB / 2, a + RB / 2, W - NASE - 0.2, W + 0.01,
+                            HKZ - HKH / 2 - (W - (W - NASE)) - 0.25, HKZ + HKH / 2 + (W - (W - NASE)) + 0.25))
+deckel = deckel.cut(taschen)
+# Fenster für die Flanschgabel D07 (ragt durch den Deckel)
+deckel = deckel.cut(kasten(w("DK_FF_X0"), L - W + 0.01, w("DK_FF_Y0"), w("DK_FF_Y1"), ZT + 10, HH + 10))
+# Polster mit den Gegenmagneten über den Türmen des Unterteils (nach dem Fenster: D07 beginnt erst darüber)
+deckel = deckel.fuse(polster_d).cut(mag_taschen_d)
+# Nut für die M2-Köpfe am Flanschschalter (innen in der rechten Stirnwand, unten offen)
+fsy0 = w("FG_Schalter_Y") - w("Schalter_Loch_Abstand") / 2 - w("FG_Kopf_D") / 2 - 0.5
+fsy1 = w("FG_Schalter_Y") + w("Schalter_Loch_Abstand") / 2 + w("FG_Kopf_D") / 2 + 0.5
+fsz1 = w("FG_Schalter_Loch_Z") + w("FG_Kopf_D") / 2 + 0.5
+deckel = deckel.cut(kasten(L - W - 0.5, L - W + w("DK_FS_Nut_T"), fsy0, fsy1, ZT - 1, fsz1))
+# DC-Buchse: seit 14.10.2026 abends in einer Blende auf der linken Stirnseite (D11_D12_Gestaltung)
+# Löcher für die Schrauben des Niederhalters (M3 von unten durch Deckel und Podest von D10H_Fuss in den Turm)
+ye = (w("NH_Steg_Y0") + w("NH_Steg_Y1")) / 2
+for dx in (-1, 1):
+    deckel = deckel.cut(zyl(w("M3_D") / 2, 10, V(w("NH_X_Mitte") + dx * w("NH_Einsatz_dX"), ye, HH - 6), V(0, 0, 1)))
+# Stütze auf D04: unter der Decke bis auf die Oberseite von D04
+d04 = None
+for o in doc.Objects:
+    if o.Label == "D04_Zell_Lagerbock":
+        d04 = o
+if d04 is not None:
+    # D04 hinten oben an die Rundung Ecke_R des Deckels anpassen (0,4 mm Luft): Werkzeug in D04
+    frei = profil(W).makeOffset2D(-(W + 0.4), 0).extrude(V(L - 2 * W, 0, 0))
+    b4 = d04.Shape.BoundBox
+    rund = kasten(b4.XMin - 1, b4.XMax + 1, b4.YMin - 1, b4.YMax + 1, ZT, b4.ZMax + 1).cut(frei)
+    wz4 = d04.Tool
+    t4 = doc.getObject("d04_gh_rundung") or doc.addObject("Part::Feature", "d04_gh_rundung")
+    t4.Shape = rund
+    if t4 not in wz4.Shapes:
+        wz4.Shapes = list(wz4.Shapes) + [t4]
+    H._verstecken([t4])
+    # Einsatz M3 von hinten für die dritte Deckelschraube (21.10.2026 abends, Wunsch des Nutzers): gespiegelt zu der an
+    # D02, im Steg hinten an D04 (Y ZB_Y1 - GH_Einsatz_T bis ZB_Y1)
+    doc.recompute()
+    v04_vor = d04.Shape.Volume
+    t5 = doc.getObject("d04_ds_einsatz_hinten") or doc.addObject("Part::Feature", "d04_ds_einsatz_hinten")
+    t5.Shape = zyl(ED / 2, ET + 1.0, V(w("GH_DS_H2_X"), w("ZB_Y1") - ET, w("GH_DS_H2_Z")), V(0, 1, 0))
+    neu_t5 = t5 not in wz4.Shapes
+    if neu_t5:
+        wz4.Shapes = list(wz4.Shapes) + [t5]
+    H._verstecken([t5])
+    doc.recompute()
+    # Volumen, das das Einsatzloch aus D04 nimmt (nur beim ersten Lauf messbar; sonst aus der Form)
+    d04_loch_v = (v04_vor - d04.Shape.Volume) if neu_t5 else None
+    App.Console.PrintMessage("  D04 an der Rundung des Deckels freigeschnitten (Werkzeug d04_gh_rundung)\n")
+    z_d04 = d04.Shape.BoundBox.ZMax
+    oben = d04.Shape.common(kasten(0, L, -50, T + 5, z_d04 - 0.3, z_d04 + 1))
+    if oben.Volume > 0.1:
+        b = oben.BoundBox
+        st = kasten(b.XMin + 1, b.XMax - 1, b.YMin + 1, min(b.YMax - 1, T - W), z_d04 + w("GH_D04_Luft"), HH - 0.5)
+        # Unterkanten gefast (21.10.2026 abends: keine scharfkantige Platte unter der Decke)
+        st = st.makeChamfer(FASE, [e for e in st.Edges if e.BoundBox.ZMax < z_d04 + w("GH_D04_Luft") + 0.01])
+        st = st.cut(kasten(w("DK_FF_X0") - 1, L, w("DK_FF_Y0") - 1, w("DK_FF_Y1") + 1, 0, HH + 10))
+        deckel = deckel.fuse(st.common(huelle))
+
+# Pultanschlag oben (Stand 2, 21.10.2026 abends, Wunsch des Nutzers: Die Rippe vom Mittag hing eckig nach unten und
+# folgte nicht der Rundung). Der Deckel wird hinter der oberen Pultlippe zu einem Band verdickt, das der Rundung der
+# Front folgt: Seine Rückseite ist eine Bezierkurve, die unten senkrecht beginnt und tangential in die Decke ausläuft
+# (GH_DR_Q hinter dem Ende der Rundung); vorn eine senkrechte Anlage hinter der Pultlippe (Luft GH_Stuetz_Luft an ihrer
+# Oberkante, darunter mehr, Front 12° geneigt). Parallel zur Front ginge es nicht: Beim senkrechten Abheben liefe die
+# Anlage in die Lippe. Das Band ist ein Profil entlang X (beim Druck der Hälften auf der Stirnseite ohne Überhänge);
+# D11_D12_Teilung führt den Ring an der Teilung über die Kontur des Bandes (gh_hohl ohne Band).
+H_LIPPE_O = -(W + w("GH_Lippe_Luft") + w("GH_Lippe_T"))    # Rückseite der oberen Pultlippe (h)
+LIPPE_S0, LIPPE_S1 = w("GH_Pult_S1") - 1.5, w("GH_Pult_S1") + 2.0   # obere Lippe des Pults (D14_Pult), Weg
+DR_Y0 = fp(LIPPE_S1, H_LIPPE_O)[0] + w("GH_Stuetz_Luft")            # Anlage (Y)
+DR_Z0 = fp(LIPPE_S0, H_LIPPE_O)[1] - w("GH_DR_Unter")              # Unterkante (Z)
+DR_X0, DR_X1 = w("GH_Pult_X0") + 3.0, min(w("GH_Pult_X1") - 3.0, w("DK_FF_X0") - 0.5)   # Pultlippe, vor dem D07-Fenster
+B_R = [(fy(w("GH_Vorn_Z")), w("GH_Vorn_Z")), (fy(HH), HH), (w("GH_Vorn_Y2"), HH)]      # Rundung vorn wie in profil()
+
+
+def rundung(t_, versatz):
+    """Punkt der vorderen Rundung (Parameter t_ 0..1) um versatz nach innen versetzt, als (y, z)."""
+    (y0, z0), (y1, z1), (y2, z2) = B_R
+    y_ = (1 - t_) ** 2 * y0 + 2 * t_ * (1 - t_) * y1 + t_ ** 2 * y2
+    z_ = (1 - t_) ** 2 * z0 + 2 * t_ * (1 - t_) * z1 + t_ ** 2 * z2
+    dy_, dz_ = 2 * (1 - t_) * (y1 - y0) + 2 * t_ * (y2 - y1), 2 * (1 - t_) * (z1 - z0) + 2 * t_ * (z2 - z1)
+    l_ = math.hypot(dy_, dz_)
+    return (y_ + versatz * dz_ / l_, z_ - versatz * dy_ / l_)
+
+
+# Über der Pultlippe schließt das Band an die Haut an (Abdeckung, Unterseite GH_Stuetz_Luft über der Oberkante der
+# Lippe, senkrecht zur Front): kein Spalt, in den der Ring der Teilung laufen könnte.
+S_CAP = LIPPE_S1 + w("GH_Stuetz_Luft")
+t_lo, t_hi = 0.0, 1.0                          # Mitte der Wand auf der Ebene der Abdeckung suchen
+for _i in range(50):
+    t_m = (t_lo + t_hi) / 2
+    y_m, z_m = rundung(t_m, W / 2)
+    if (y_m - FY0) * UY + (z_m - ZS) * UZ < S_CAP:
+        t_lo = t_m
+    else:
+        t_hi = t_m
+Z_CAP = z_s(DR_Y0, S_CAP)                      # Abdeckung an der Anlage (Z)
+P_D = (DR_Y0 + w("GH_DR_T"), DR_Z0)            # Rückseite unten
+Q_ = (w("GH_Vorn_Y2") + w("GH_DR_Q"), HH - W)  # Auslauf an der Decke (innen)
+k1_, k2_ = 0.55 * (Q_[1] - P_D[1]), 0.55 * (Q_[0] - P_D[0])
+bz_ = Part.BezierCurve()                       # unten in der Neigung der Front (UY, UZ), oben waagrecht in die Decke
+bz_.setPoles([V(0, P_D[0], P_D[1]), V(0, P_D[0] + k1_ * UY, P_D[1] + k1_ * UZ), V(0, Q_[0] - k2_, Q_[1]),
+              V(0, Q_[0], Q_[1])])
+wand_mitte = [(Q_[0], HH - W / 2)] + [rundung(1 - i_ / 40.0 * (1 - t_hi), W / 2) for i_ in range(41)]
+kanten_ = [Part.LineSegment(V(0, DR_Y0, DR_Z0), V(0, P_D[0], P_D[1])).toShape(), bz_.toShape(),
+           Part.LineSegment(V(0, Q_[0], Q_[1]), V(0, *wand_mitte[0])).toShape()]
+kanten_ += [Part.LineSegment(V(0, *a_), V(0, *b_)).toShape() for a_, b_ in zip(wand_mitte[:-1], wand_mitte[1:])
+            if math.hypot(a_[0] - b_[0], a_[1] - b_[1]) > 1e-6]
+kanten_.append(Part.LineSegment(V(0, *wand_mitte[-1]), V(0, DR_Y0, Z_CAP)).toShape())     # Abdeckung über der Lippe
+kanten_.append(Part.LineSegment(V(0, DR_Y0, Z_CAP), V(0, DR_Y0, DR_Z0)).toShape())        # Anlage
+band = Part.Face(Part.Wire(kanten_)).extrude(V(DR_X1 - DR_X0, 0, 0))
+band.translate(V(DR_X0, 0, 0))
+band = band.common(huelle).common(kasten(-1, L + 1, FY0 - 5, T + 5, ZT, HH + 1))
+deckel = deckel.fuse(band)
+
+
+# Deckelschrauben (21.10.2026): vier M3 Senkkopf (GH_DS_L), je Deckelhälfte zwei. Vorn durch die Stirnwände in die
+# Dome an den Pultsäulen, hinten links durch die Rückwand in den Turm auf D02 (D02_Korrektur_2), hinten rechts durch
+# die Stirnwand in den vorhandenen Einsatz von D04 (ZB_Deckel_Y/Z, innen ein Polster bis vor D04).
+def senkloch(p, n, laenge):
+    """Senkkopfloch M3 (90°) ab dem Punkt p der Außenfläche in Richtung n (nach innen), laenge tief."""
+    sd, d3 = w("GH_S_Senk_D"), w("M3_D")
+    loch = zyl(d3 / 2, laenge + 1, p - n * 1.0, n)
+    return loch.fuse(Part.makeCone(sd / 2 + 0.5, d3 / 2, (sd - d3) / 2 + 0.5, p - n * 0.5, n))
+
+
+XX = V(1, 0, 0)
+DS_D02 = (w("FL_DS_X"), w("FL_DS_Z"))
+d04_x1 = L - W - 1.0                           # rechte Fläche von D04 an der Schraube (ohne D04: 1 mm vor der Wand)
+if d04 is not None:
+    # neben dem Einsatzloch messen (im Loch fände man dessen Grund)
+    um = d04.Shape.common(kasten(L - 20, L, w("ZB_Deckel_Y") + 2.5, w("ZB_Deckel_Y") + 3.5, w("ZB_Deckel_Z") - 0.5,
+                                 w("ZB_Deckel_Z") + 0.5))
+    if um.Volume > 0.01:
+        d04_x1 = um.BoundBox.XMax
+ds_polster = zyl(w("GH_DS_D04_R"), L - W + 0.01 - (d04_x1 + 0.2), V(d04_x1 + 0.2, w("ZB_Deckel_Y"), w("ZB_Deckel_Z")), XX)
+deckel = deckel.fuse(ds_polster)
+# Polster innen an der Rückwand um die zwei hinteren Schrauben (21.10.2026, Wunsch des Nutzers): Zwischen Rückwand und
+# D02-Turm bzw. D04 waren 0,5 mm Luft, die Schraube hätte die Wand nach innen gezogen. Jetzt bleiben 0,2 mm wie an der
+# Stirnwand (der Deckel gleitet beim Aufsetzen weiter frei vorbei).
+ds_polster_h = [zyl(w("GH_DS_D04_R"), (T - W) - (y_g + 0.2) + 0.01, V(x_, y_g + 0.2, z_), V(0, 1, 0))
+                for x_, z_, y_g in ((w("FL_DS_X"), w("FL_DS_Z"), w("FL_Y1")),
+                                    (w("GH_DS_H2_X"), w("GH_DS_H2_Z"), w("ZB_Y1")))]
+deckel = deckel.fuse(ds_polster_h)
+DS_LOECHER = [("vorn links", V(0, DS_Y, DS_Z), XX, W + 1),
+              ("vorn rechts", V(L, DS_Y, DS_Z), V(-1, 0, 0), W + 1),
+              ("hinten links (D02)", V(DS_D02[0], T, DS_D02[1]), V(0, -1, 0), W + 1),
+              ("hinten rechts (D04)", V(L, w("ZB_Deckel_Y"), w("ZB_Deckel_Z")), V(-1, 0, 0), L - d04_x1 + 0.5),
+              ("hinten Mitte rechts (D04)", V(w("GH_DS_H2_X"), T, w("GH_DS_H2_Z")), V(0, -1, 0), W + 1)]
+deckel = deckel.cut([senkloch(p, n, l_) for _n, p, n, l_ in DS_LOECHER])
+
+# --------------------------------------------------------------------------- Hilfskörper für D11_D12_Teilung
+# (ausgeblendet, nicht in den Druckteilen): Außenhülle, Innenraum, Lippe des Unterteils
+# Innenraum ohne den Pultanschlag: Der Ring, mit dem die B-Hälfte des Deckels in A greift, folgt so dessen Kontur
+for name, form in (("gh_huelle", huelle), ("gh_hohl", hohl.cut(band)), ("gh_lippe", lippe_s)):
+    o = doc.getObject(name) or doc.addObject("Part::Feature", name)
+    o.Shape = form
+    H._verstecken([o])
+teile_u = {"D11_Unterteil": unterteil}
+teile_d = {"D12_Deckel": deckel}
+
+# --------------------------------------------------------------------------- Objekte
+GRAU = (0.85, 0.87, 0.88)
+WEISS = (0.95, 0.95, 0.94)
+# Hälften eines früheren Laufs von D11_D12_Teilung passen nicht mehr zu den neuen Formen: entfernen
+ALLE = ("D11_Unterteil", "D11_Unterteil_A", "D11_Unterteil_B", "D12_Deckel", "D12_Deckel_A", "D12_Deckel_B")
+g_druck = H.gruppe("02_Druckteile")
+neu = {}
+for name, form in list(teile_u.items()) + list(teile_d.items()):
+    form = form.removeSplitter()
+    if not form.isValid() or len(form.Solids) != 1:
+        App.Console.PrintWarning("  %s: Form ungültig oder %d Körper, bitte melden\n" % (name, len(form.Solids)))
+    o = doc.getObject(name)
+    if o is not None and o.TypeId != "Part::Feature":
+        doc.removeObject(name)
+        o = None
+    o = o or doc.addObject("Part::Feature", name)
+    o.Shape = form
+    o.Label = name
+    if o not in g_druck.Group:
+        g_druck.addObject(o)
+    if App.GuiUp:
+        o.ViewObject.ShapeColor = GRAU if name.startswith("D11") else WEISS
+    neu[name] = o
+for name in ALLE:                                     # Teile der anderen Variante entfernen
+    if name not in neu and doc.getObject(name) is not None:
+        doc.removeObject(name)
+# Frontleiste D30 (bei 2 und 4 Teilen gleich, liegend auf der Unterseite gedruckt), Farbe wie das Unterteil
+if not leiste.isValid() or len(leiste.Solids) != 1:
+    App.Console.PrintWarning("  D30_Frontleiste: Form ungültig oder %d Körper, bitte melden\n" % len(leiste.Solids))
+vl_o = doc.getObject("D30_Frontleiste") or doc.addObject("Part::Feature", "D30_Frontleiste")
+vl_o.Shape = leiste
+vl_o.Label = "D30_Frontleiste"
+if vl_o not in g_druck.Group:
+    g_druck.addObject(vl_o)
+if App.GuiUp:
+    vl_o.ViewObject.ShapeColor = GRAU
+# Magnete Unterteil/Deckel (Kaufteil, 2 Scheiben 6 x 3)
+k_mag = doc.getObject("K_Magnete_Deckel") or doc.addObject("Part::Feature", "K_Magnete_Deckel")
+k_mag.Shape = Part.makeCompound(magnete)
+k_mag.Label = "K_Magnete_Deckel"
+g_kauf = H.gruppe("01_Kaufteile")
+if k_mag not in g_kauf.Group:
+    g_kauf.addObject(k_mag)
+if App.GuiUp:
+    k_mag.ViewObject.ShapeColor = (0.62, 0.64, 0.68)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-56s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-56s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("\nGehäuse Flachpult (Unterteil und Deckel):\n")
+dehn = 1.5 * RT * (NASE + 0.05) / (Z_LIPPE + 0.5 - RZ0) ** 2 * 100
+if dehn > 1.5:
+    App.Console.PrintWarning("  ZU KNAPP  Federzunge: Dehnung beim Einrasten %.2f %% (max. 1,5 %%)\n" % dehn)
+else:
+    App.Console.PrintMessage("  ok        Federzunge: frei %.1f mm, Dehnung beim Einrasten %.2f %% (max. 1,5 %%), Haken %.1f mm\n"
+                             % (Z_LIPPE + 0.5 - RZ0, dehn, NASE))
+pruefe("Deckelwand hinter der Tasche (Haken)", W - (NASE + 0.2), 1.2)
+pruefe("Unterteil: Wand an der Nut für die Endschalterköpfe", W - w("ES_L_Nut_T"), 1.2)
+pruefe("Deckel: Stirnwand an der Nut für die Flanschschalterköpfe", W - w("DK_FS_Nut_T"), 1.2)
+pruefe("Pultsäule: Kernloch M2 unter der Oberkante (Länge)", 8, 6)
+pruefe("Buchse: Wand vor dem Bund (hält ihn zum Kopf hin)", L - BU_X0 - w("Buchse_Bund_T") - w("BU_Bund_Z"), 1.2)
+pruefe("Buchse: Wand überdeckt den Bundrand (radial)", (w("Buchse_Bund_D") - w("BU_Oeffnung_D")) / 2, 1.5)
+pruefe("Buchse: Bund umschlossen von Tasche und Kragen (axial)", w("Buchse_Bund_T") - w("BU_Kragen_Luft"), 1.5)
+pruefe("Buchse: Öffnung um die Stange (radial)", (w("BU_Oeffnung_D") - w("Stange_D")) / 2, 1)
+_d04 = [o for o in doc.Objects if o.Label == "D04_Zell_Lagerbock"]
+if _d04:
+    pruefe("Buchse: Kragen bis D04 (X)", x_kragen - _d04[0].Shape.BoundBox.XMax, 0.2)
+    pruefe("Buchse: Bund bis D04 (X, Bund liegt dazwischen)", BU_X0 - _d04[0].Shape.BoundBox.XMax, 0.1)
+pruefe("Magnete Deckel: Turm oben über der Lippe des Unterteils (Z)", ZM - Z_LIPPE, 0.4)
+pruefe("Magnete Deckel: Polster über der Lippe des Unterteils (Z)", ZM + MLU - Z_LIPPE, 0.5)
+pruefe("Magnete Deckel: Boden unter der Tasche (Turm)", MR, 1.0)
+pruefe("Magnete Deckel: Polster über der Tasche", 1.5, 1.0)
+App.Console.PrintMessage("  Info      Magnete Deckel: 1 Paar 6 x 3 links (Y %.1f), Trennfläche Z %.1f, Spalt %.1f mm\n"
+                         % (MAG_TUERME[0][1], ZM, MLU + 2 * w("GH_Mag_Versenkt")))
+# Deckel senkrecht abheben, während D07 montiert ist (21.10.2026 nachts: das rechte Polster stieß von unten an D07)
+d07_ = [o for o in doc.Objects if o.Label == "D07_Flanschgabel"]
+if d07_:
+    stoss_ = max((deckel.translated(V(0, 0, dz_)).common(d07_[0].Shape).Volume, dz_)
+                 for dz_ in (0.0, 0.5, 1, 2, 3, 5, 8, 12, 16, 20, 25, 30, 40, 50))
+    if stoss_[0] > 0.05:
+        App.Console.PrintWarning("  ZU KNAPP  Deckel stößt beim Abheben an D07: %.1f mm³ bei %.0f mm Hub\n" % stoss_)
+    else:
+        App.Console.PrintMessage("  ok        Deckel hebt senkrecht frei über der Flanschgabel D07 ab (bis 50 mm geprüft)\n")
+for n, e_ in zip(SCHRAUBEN, einsaetze):
+    pruefe("Dom %s: Einsatz unter der Oberkante" % n, DH - ET, 0.8)
+    # Loch für den Einsatz frei (bis 19.10.2026 füllten die Pultsäulen die Löcher v1/v3 halb auf)
+    v_ = neu["D11_Unterteil"].Shape.common(e_).Volume
+    if v_ > 0.01:
+        App.Console.PrintWarning("  ZU KNAPP  Dom %s: Loch für den Einsatz zum Teil zu (%.1f mm³)\n" % (n, v_))
+    else:
+        App.Console.PrintMessage("  ok        Dom %s: Loch für den Einsatz frei\n" % n)
+pruefe("Frontleiste: Sockelschraube M3 x 12 v1/v3, Gewinde im Einsatz (durch die Lasche)", 12 - (ZB + VL_FT), 4.5)
+pruefe("Frontleiste: Wand um das Schraubloch der Lasche", (DD - w("M3_D")) / 2, 1.5)
+pruefe("Frontleiste: Verstärkung bis Platinenkante (Y -16)", -16.0 - VL_YB, 0.2)
+pruefe("Frontleiste: Verstärkung oben bis Platinenunterseite (Z)", w("PV2_Z0") - z_s(VL_YB, S_OBEN), 0.3)
+pruefe("Frontleiste: Flansch unter der Platine bis Platinenunterseite (Z, Lötstellen)", w("PV2_Z0") - (ZB + VL_FT), 1.5)
+pruefe("Frontleiste: Lasche hinter der Wand der Ecke (Y)", VL_LUFT, 0.1)
+App.Console.PrintMessage("  Info      Frontleiste D30: X %.2f-%.2f, Querschnitt %.1f tief (unten) x %.1f hoch (vorn), Wand %.1f; "
+                         "Haken bei X %s frei\n" % (XJ0 + VL_LUFT, XJ1 - VL_LUFT, VL_YF - y_h(ZB, 0.0),
+                                                     fp(S_OBEN, 0.0)[1] - ZB, W, ", ".join("%g" % x for x in HAKEN_X)))
+pruefe("Tasche Motorwelle: Welle bis Boden der Tasche (X)", w("Motor_X") - w("Motor_Welle_L") - w("GH_Welle_Rest"), 0.5)
+pruefe("Tasche Motorwelle: Restwand außen", w("GH_Welle_Rest"), 1.2)
+pruefe("Tasche Motorwelle: Luft radial", w("GH_Welle_Luft"), 0.8)
+# Stützen hinter dem Pult
+pv2_oben = w("PV2_Z0") + w("PV2_T")
+pruefe("Stützlippe D30: Rückseite bis Platinenkante Y -16 (Höhe Oberseite Platine)", -16.0 - y_h(pv2_oben, SL1), 0.2)
+pruefe("Stützlippe D30: Dicke", w("GH_VL_Stuetz_T"), 1.2)
+App.Console.PrintMessage("  Info      Stützlippe D30: X %s, bis Weg %.1f (Z %.1f)\n"
+                         % (", ".join("%.1f-%.1f" % ab for ab in STUETZ_X), SL_S1, fp(SL_S1, SL0)[1]))
+# Pultanschlag oben (Band im Deckel)
+App.Console.PrintMessage("  Info      Pultanschlag im Deckel: X %.1f-%.1f, Anlage senkrecht bei Y %.2f ab Z %.1f, unten %.1f dick, "
+                         "Rückseite als Kurve bis in die Decke (Y %.1f); Luft zur Pultlippe %.1f oben, %.2f unten\n"
+                         % (DR_X0, DR_X1, DR_Y0, DR_Z0, w("GH_DR_T"), Q_[0], w("GH_Stuetz_Luft"),
+                            DR_Y0 - fp(LIPPE_S0, H_LIPPE_O)[0]))
+if band.Volume < 1.0 or len(band.Solids) != 1:
+    App.Console.PrintWarning("  ZU KNAPP  Pultanschlag: Band leer oder mehrteilig (%d Körper)\n" % len(band.Solids))
+# Deckelschrauben
+gew = {"vorn": DS_L - (W + LUFT), "hinten links (D02)": DS_L - (T - w("FL_Y1")),
+       "hinten rechts (D04, Stirnwand)": DS_L - (L - d04_x1), "hinten Mitte rechts (D04, Rückwand)": DS_L - (T - w("ZB_Y1"))}
+tief = {"vorn": ET, "hinten links (D02)": w("Einsatz_T"), "hinten rechts (D04, Stirnwand)": w("Einsatz_T"),
+        "hinten Mitte rechts (D04, Rückwand)": ET}                                       # Lochtiefe ab der Fläche
+for n_, g_ in gew.items():
+    pruefe("Deckelschraube %s: M3 x %.0f, Gewinde im Einsatz" % (n_, DS_L), g_, 4.5)
+    pruefe("Deckelschraube %s: Spitze vor dem Grund des Lochs" % n_, tief[n_] - g_, 0.3)
+pruefe("Deckelschraube vorn: Wand um den Einsatz seitlich/hinten", DS_R - ED / 2, 1.2)
+pruefe("Deckelschraube vorn: Wand vor dem Einsatz (zur Seitenlippe des Pults)", DS_T - ED / 2 - SH0, 1.2)
+pruefe("Deckelschraube vorn: Einsatz bis Kernloch der Pultschraube (Z)", (SZ1 - 8) - (DS_Z + ED / 2), 0.8)
+pruefe("Deckelschraube vorn: Verdickung bis Seitenlippe des Pults (senkrecht zur Front)",
+       SH0 - (W + w("GH_Lippe_Luft") + w("GH_Lippe_T")), 0.5)
+pruefe("Deckelschraube vorn: Verdickung bis Magnetpolster des Deckels",
+       min(d_.distToShape(p_)[0] for d_ in ds_dome for p_ in polster_d), 0.5)
+pruefe("Deckelschraube vorn: Verdickung bis Magnetturm (Unterteil)",
+       min(d_.distToShape(t_)[0] for d_ in ds_dome for t_ in tuerme), 0.5)
+pruefe("Deckelschraube vorn: Kopf bis Unterkante Deckel (Z)", DS_Z - w("GH_S_Senk_D") / 2 - ZT, 2.0)
+if d04 is not None:
+    ring_ = zyl(ED / 2 + 1.2, ET, V(w("GH_DS_H2_X"), w("ZB_Y1") - ET, w("GH_DS_H2_Z")), V(0, 1, 0)).cut(
+        zyl(ED / 2, ET + 1, V(w("GH_DS_H2_X"), w("ZB_Y1") - ET - 0.5, w("GH_DS_H2_Z")), V(0, 1, 0)))
+    voll_ = d04.Shape.common(ring_).Volume / ring_.Volume * 100
+    if voll_ < 99.5:
+        App.Console.PrintWarning("  ZU KNAPP  D04: Wand 1,2 um den neuen Einsatz hinten nur zu %.1f %% aus Material\n" % voll_)
+    else:
+        App.Console.PrintMessage("  ok        D04: Wand 1,2 um den neuen Einsatz hinten voll aus Material (%.1f %%)\n" % voll_)
+    if not d04.Shape.isValid() or len(d04.Shape.Solids) != 1:
+        App.Console.PrintWarning("  D04_Zell_Lagerbock ungültig oder mehrteilig, bitte melden\n")
+App.Console.PrintMessage("  Info      Deckelschrauben 5 x M3 x %.0f Senkkopf: vorn Y %.1f / Z %.1f (Stirnwände), hinten links "
+                         "X %.1f / Z %.1f (Rückwand, D02), hinten Mitte rechts X %.1f / Z %.1f (Rückwand, D04), hinten "
+                         "rechts Y %.1f / Z %.1f (Stirnwand, D04)\n"
+                         % (DS_L, DS_Y, DS_Z, DS_D02[0], DS_D02[1], w("GH_DS_H2_X"), w("GH_DS_H2_Z"), w("ZB_Deckel_Y"),
+                            w("ZB_Deckel_Z")))
+for name, o in neu.items():
+    bb = o.Shape.BoundBox
+    App.Console.PrintMessage("  %-18s %5.1f x %5.1f x %5.1f mm, %.0f cm³\n" % (name, bb.XLength, bb.YLength, bb.ZLength,
+                                                                             o.Shape.Volume / 1000))
+
+# Überschneidungen mit Mechanik und Elektronik (Kopf leer, voll und an den Anschlägen)
+eigene = list(neu.values()) + [k_mag, vl_o]
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+        if hasattr(o, "Shape") and o.Shape.Solids and o not in eigene
+        and not o.Label.startswith(("K_DC_Buchse", "D24_", "D25_", "D26_"))]   # setzt erst D11_D12_Gestaltung
+ERLAUBT = {("K_Buchse", "D11_Unterteil"),
+           ("K_Buchse", "D12_Deckel"), ("K_Buchse", "D11_Unterteil_B"), ("K_Buchse", "D12_Deckel_B")}
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+gesehen = set()
+try:
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub"), ("rechter Anschlag", "=Hub + X_Puffer")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in eigene:
+            for b in alle + [x for x in eigene if x is not a]:
+                key = tuple(sorted((a.Label, b.Label)))
+                if (key + (stellung,)) in gesehen or key in ERLAUBT or (key[1], key[0]) in ERLAUBT:
+                    continue
+                gesehen.add(key + (stellung,))
+                if b.Label.startswith("D10_") or b.Label.startswith("K_NH_"):
+                    continue                                 # Niederhalter Version 4 (Alternative zur Haube)
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 0.5:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.1f mm³\n" % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Anschläge, leer, voll)\n")
+H.fertig("Gehäuse Flachpult fertig (%s). Vier Teile: danach D11_D12_Teilung (GH_Teile = 4)." % ", ".join(sorted(neu)))

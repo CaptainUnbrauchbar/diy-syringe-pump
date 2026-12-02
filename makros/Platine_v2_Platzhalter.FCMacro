@@ -1,0 +1,162 @@
+# -*- coding: utf-8 -*-
+# Platine_v2_Platzhalter.FCMacro – Trägerplatine v2 und Pico als Kaufteil-Platzhalter (Gehäuse Flachpult, FreeCAD 1.1)
+#
+# Zweck (14.10.2026): Ersetzt im Modell den alten Elektronikträger D17 mit den v1-Modulen. Die Platine v2 liegt auf den
+# Domen der Grundplatte (Unterseite Z Grundplatte_OK + Traeger_Hoehe = 9,2 seit 15.10.2026, vorher 11), der Pico sitzt
+# seit 26.10.2026 ohne Buchsenleisten direkt auf normalen 2,5-mm-Stiftleisten (Pico_Buchse_H = 0, Pico_Stift_K = 2,5 mm;
+# vorher 8,4-mm-Buchsenleisten).
+#   K_Platine_v2   Umriss PV2_UMRISS (unten), 1,6 mm, mit den Löchern H1–H5 (M2, seit 16.10.2026 fünf) und den Löchern für die Füße der
+#                  Akkuwanne (AK_Bein_*). Vorn Aussparungen um die Schraubdome des Unterteils (GH_S*).
+#   K_Pico         Pico 2 W: Platine, Chip, Micro-USB, zwei Buchsenleisten.
+# Der Umriss steht hier und in Platine_v2_DXF (für KiCad). Ändert er sich, beide anpassen und Pruefung_Platine_v2 laufen lassen.
+# Reihenfolge: nach D01_Korrektur_3 (Dome, Sockel), vor D18_Akkuwanne und D11_D12_Flachpult (USB-Öffnung, Akku).
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+import Part
+
+doc, sh = H.start()
+if H._zelle("GP_H1_X") is None:
+    raise RuntimeError("Erst D01_Korrektur_3 ausführen.")
+
+BEIN_TEXTE = {
+    "AK_Bein1_X": "Akkuwanne Fuß 1 (links): X, Loch in der Platine v2",
+    "AK_Bein1_Y": "Akkuwanne Fuß 1: Y, Loch in der Platine v2",
+    "AK_Bein2_X": "Akkuwanne Fuß 2 (links vom Pico): X, Loch in der Platine v2",
+    "AK_Bein2_Y": "Akkuwanne Fuß 2: Y, Loch in der Platine v2",
+}
+H.param_ergaenzen("Platine v2 und Pico (Platzhalter)", [
+    ("PV2_Z0", "=Grundplatte_OK + Traeger_Hoehe", "mm", "Platine v2: Unterseite", "Formel"),
+    ("PV2_T", "1.6", "mm", "Platine v2: Dicke", "fest"),
+    ("Pico_L", "51", "mm", "Raspberry Pi Pico Länge", "Kaufteil"),
+    ("Pico_B", "21", "mm", "Raspberry Pi Pico Breite", "Kaufteil"),
+    ("Pico_H", "1", "mm", "Raspberry Pi Pico PCB-Dicke", "Kaufteil"),
+    ("Pico_X0", "=113.89 + PV2_DX", "mm", "Pico X-Start (Micro-USB 0,5 mm vor der rechten Stirnwand innen)", "Formel"),
+    ("Pico_Buchse_H", "0", "mm", "Buchsenleiste unter dem Pico (0 = direkt auf 2,5-mm-Stiftleisten)", "Annahme"),
+    ("Pico_Stift_K", "2.5", "mm", "Kunststoff der Stiftleiste unter dem Pico", "Datenblatt"),
+    ("Pico_Z0", "=PV2_Z0 + PV2_T + Pico_Buchse_H + Pico_Stift_K", "mm", "Pico: Unterseite der Platine", "Formel"),
+    ("US_USB_Ueber", "1.1", "mm", "Micro-USB: Mündung vor der Platinenkante", "gemessen"),
+    ("AK_Bein_D", "7", "mm", "Akkuwanne: Füße, Durchmesser (Loch in der Platine + 1 mm)", "Annahme"),
+    ("AK_Bein1_X", "=62.9 + PV2_DX", "mm", BEIN_TEXTE["AK_Bein1_X"], "fest"),
+    ("AK_Bein1_Y", "23", "mm", BEIN_TEXTE["AK_Bein1_Y"], "fest"),
+    ("AK_Bein2_X", "=Pico_X0 - 5", "mm", BEIN_TEXTE["AK_Bein2_X"], "Formel"),
+    ("AK_Bein2_Y", "23", "mm", BEIN_TEXTE["AK_Bein2_Y"], "fest"),
+], ueberschreiben={"Pico_Buchse_H": "0", "Pico_X0": "=113.89 + PV2_DX",   # 31.10.2026: wandert mit (Hub_Reserve)
+                   # 27.11.2026: Die Löcher sind in der gefertigten Platine. Bis dahin hingen sie am Akku
+                   # (=AK_X0 + 4, =AK_Y0 + AK_B / 2); der neue Akku (D18 Stand 6) liegt anders, die Füße bleiben.
+                   "AK_Bein1_X": "=62.9 + PV2_DX", "AK_Bein1_Y": "23", "AK_Bein2_Y": "23"})
+for _a, _t in BEIN_TEXTE.items():
+    _r = H._zeile(H._zelle(_a))
+    sh.set("A%d" % _r, "'" + _t)
+    sh.set("D%d" % _r, "'" + ("Formel" if _a == "AK_Bein2_X" else "fest"))
+doc.recompute()
+w = H.wert
+V = App.Vector
+
+# --------------------------------------------------------------------------- Umriss (CAD-Koordinaten, Blick von oben)
+# vorn Y −16, Lasche vor dem Motor ab X 12,5 (Dome v1/l1 links davor; bis Y 11,5, Motor ab 12,3), hinten wie bisher
+# (Y 57,5, Bein von D04 rechts hinten). Vorn rechts frei bis Y −7,3 für Dom v3 und die rechte Pultsäule des Unterteils.
+# Seit 15.10.2026 liegt die Platine tiefer (Traeger_Hoehe 3,2): Vorn je eine Kerbe für die zwei Haken unten am Pult
+# (D14_Pult, X 20 und 140, je 10 breit), die hinter den Frontstreifen greifen.
+KERBEN = [(20.0, 5.5), (140.0, 5.5)]          # (Mitte X, halbe Breite) der Kerben vorn
+KERBE_Y = -14.7                              # Kerben reichen bis hier (Haken bis Y -15,06)
+PV2_UMRISS = [(12.5, -16.0)]
+for _xm, _hb in KERBEN:
+    PV2_UMRISS += [(_xm - _hb, -16.0), (_xm - _hb, KERBE_Y), (_xm + _hb, KERBE_Y), (_xm + _hb, -16.0)]
+PV2_UMRISS += [(157.0, -16.0), (157.0, -7.3), (165.5, -7.3), (165.5, 35.5), (158.0, 35.5),
+               (158.0, 57.5), (54.5, 57.5), (54.5, 11.5), (12.5, 11.5)]
+z0, t = w("PV2_Z0"), w("PV2_T")
+DX = w("PV2_DX") if H._zelle("PV2_DX") else 0.0   # Umriss oben im gedruckten Stand, die Platine wandert um PV2_DX
+PV2_UMRISS = [(x + DX, y) for x, y in PV2_UMRISS]
+flaeche = Part.Face(Part.makePolygon([V(x, y, z0) for x, y in PV2_UMRISS + PV2_UMRISS[:1]]))
+platte = flaeche.extrude(V(0, 0, t))
+loecher = []
+n_loecher = (int(round(w("GP_Loecher_N"))) if H._zelle("GP_Loecher_N")      # je Loch ein Dom (D01_Korrektur_3)
+             else sum(1 for k in range(1, 30) if H._zelle("GP_H%d_X" % k)))
+for hn in ["H%d" % k for k in range(1, n_loecher + 1)]:
+    loecher.append(Part.makeCylinder(1.1, t + 2, V(w("GP_%s_X" % hn), w("GP_%s_Y" % hn), z0 - 1)))
+for k in (1, 2):                             # Fuß 3 hinter dem Pico entfällt (15.10.2026)
+    loecher.append(Part.makeCylinder(w("AK_Bein_D") / 2 + 0.5, t + 2, V(w("AK_Bein%d_X" % k), w("AK_Bein%d_Y" % k), z0 - 1)))
+# (Die Aussparung für den Schraubdom v2 unter dem Display entfällt seit 14.10.2026 spät: Dom v2 gestrichen.)
+platte = platte.cut(loecher)
+alt = doc.getObject("K_Platine_v2")
+if alt is not None and alt.TypeId != "Part::Feature":
+    doc.removeObject(alt.Name)
+    alt = None
+pl = alt or doc.addObject("Part::Feature", "K_Platine_v2")
+pl.Shape = platte
+pl.Label = "K_Platine_v2"
+g = H.gruppe("01_Kaufteile")
+if pl not in g.Group:
+    g.addObject(pl)
+
+# --------------------------------------------------------------------------- Pico 2 W auf Buchsenleisten
+px0, py0, pz0 = w("Pico_X0"), w("Pico_Y0"), w("Pico_Z0")
+pl_, pb, ph = w("Pico_L"), w("Pico_B"), w("Pico_H")
+teile = [Part.makeBox(pl_, pb, ph, V(px0, py0, pz0)),
+         Part.makeBox(7, 7, 0.9, V(px0 + 10, py0 + pb / 2 - 3.5, pz0 + ph)),                          # RP2350
+         Part.makeBox(5.7, 7.5, 2.6, V(px0 + pl_ - 5.7 + w("US_USB_Ueber"), py0 + pb / 2 - 3.75, pz0 + ph))]  # Micro-USB
+for yr in (py0 + 1.61, py0 + pb - 1.61):
+    if w("Pico_Buchse_H") > 0.01:
+        teile.append(Part.makeBox(pl_ - 0.4, 2.5, w("Pico_Buchse_H"), V(px0 + 0.2, yr - 1.25, z0 + t)))
+    if w("Pico_Stift_K") > 0.01:
+        teile.append(Part.makeBox(pl_ - 0.4, 2.5, w("Pico_Stift_K"), V(px0 + 0.2, yr - 1.25, z0 + t + w("Pico_Buchse_H"))))
+pico = teile[0].fuse(teile[1:]).removeSplitter()
+alt = doc.getObject("K_Pico")
+if alt is not None and alt.TypeId != "Part::Feature":
+    doc.removeObject(alt.Name)
+    alt = None
+kp = alt or doc.addObject("Part::Feature", "K_Pico")
+kp.Shape = pico
+kp.Label = "K_Pico"
+if kp not in g.Group:
+    g.addObject(kp)
+if App.GuiUp:
+    pl.ViewObject.ShapeColor = (0.12, 0.43, 0.26)
+    kp.ViewObject.ShapeColor = (0.12, 0.48, 0.24)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("Platine v2 (Platzhalter): %.0f mm², Pico Unterseite Z %.1f\n" % (flaeche.Area, pz0))
+pruefe("Micro-USB bis Stirnwand innen (X)", w("Gehaeuse_L") - w("Wand") - (px0 + pl_ + w("US_USB_Ueber")), 0.3)
+# (Pico-USB bis Tropfschale über dem Pico prüft seit 27.11.2026 D18_Akkuwanne; der Akku liegt nicht mehr darüber.)
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+        if hasattr(o, "Shape") and o.Shape.Solids and o not in (pl, kp)]
+treffer = 0
+for o in alle:
+    for teil in (pl, kp):
+        try:
+            if not o.Shape.BoundBox.intersect(teil.Shape.BoundBox):
+                continue
+            v = o.Shape.common(teil.Shape).Volume
+        except Exception:
+            continue
+        if v > 0.5:
+            treffer += 1
+            App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s mit %s, %.1f mm³\n" % (teil.Label, o.Label, v))
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Kopf_Pos %.1f)\n" % w("Kopf_Pos"))
+H.fertig("Platine v2 und Pico als Platzhalter gesetzt.")

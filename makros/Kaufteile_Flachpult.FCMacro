@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+# Kaufteile_Flachpult.FCMacro – Kaufteil-Platzhalter, die im Gehäuse Flachpult weiter gebraucht werden (FreeCAD 1.1)
+#
+# Zweck (14.10.2026): Kaufteile_Elektronik richtete die STEP-Modelle der Elektronik v1 (Adafruit-TMC, HX711, Pico,
+# Display) auf dem Elektronikträger D17 aus. Im Layout Flachpult sitzt alles auf der Trägerplatine v2
+# (Platine_v2_Platzhalter), das Display baut D14_Pult. Von Kaufteile_Elektronik bleiben nur diese zwei Teile:
+#   K_Flanschschalter  Mikroschalter in der Tasche der Flanschgabel D07 (Hebel vorn, gedrückt bis zum Flansch)
+#   K_Kondensator      Elko 470 µF im Antriebskopf D08 (bewegt sich mit Kopf_Pos)
+# Vorhandene STEP-Modelle der Elektronik v1 (Pico_Pi, TMC2209, HX711, Display) und die alten Platzhalter
+# K_Endschalter_Min/Max werden entfernt.
+# Reihenfolge: nach D07_Flanschgabel_4 und D08_Antriebskopf_3.
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+if H._zelle("FG_Schalter_Z1") is None or H._zelle("FK_X_T") is None:
+    raise RuntimeError("Erst D07_Flanschgabel_4 und D08_Antriebskopf_3 ausführen.")
+BLAU = (0.15, 0.55, 0.9)
+
+
+def weg(o):
+    for g in list(o.InList):
+        if g.isDerivedFrom("App::DocumentObjectGroup"):
+            g.removeObject(o)
+    if not o.InList:
+        kinder = list(getattr(o, "Shapes", None) or []) + list(getattr(o, "Group", None) or [])
+        doc.removeObject(o.Name)
+        for k in kinder:
+            if doc.getObject(k.Name) is not None and not k.InList:
+                weg(k)
+
+
+# Elektronik v1 (STEP) und alte Platzhalter entfernen
+for name in ("PCB_Component", "RaspBerryPi_Pico_v37", "Part__Feature658", "Display_1_69_ST7789V2"):
+    o = doc.getObject(name)
+    if o is not None:
+        weg(o)
+for o in list(doc.Objects):
+    if doc.getObject(o.Name) is not None and o.Label.startswith(("K_Endschalter_Min", "K_Endschalter_Max")):
+        weg(o)
+
+# K_Flanschschalter: Oberkante FG_Schalter_Z1, Hebel vorn (Gelenk hinten), gedrückt bis zum Flansch
+fs_koerper = H.quader("k_fs_koerper", "§Schalter_B", "§Schalter_L", "§Schalter_H",
+                      "§FG_Schalter_X - §Schalter_B / 2", "§FG_Schalter_Y - §Schalter_L / 2",
+                      "§FG_Schalter_Z1 - §Schalter_H")
+fs_hebel = H.quader("k_fs_hebel", "§Schalter_Hebel_B", "§Schalter_L + §Schalter_Hebel_Ueber - 1",
+                    "§Achse_Z - §Flansch_H / 2 - §FG_Schalter_Z1 - 0.05",
+                    "§FG_Schalter_X - §Schalter_Hebel_B / 2",
+                    "§FG_Schalter_Y - §Schalter_L / 2 - §Schalter_Hebel_Ueber", "§FG_Schalter_Z1")
+H.kaufteil("K_Flanschschalter", [fs_koerper, fs_hebel], farbe=H.DUNKEL)
+
+# K_Kondensator: Elko 470 µF im Antriebskopf D08
+kond = H.zyl_x("k_kond_zyl", "§Kond_D / 2", "§Kond_L", "§FK_X_T - §Kond_L + §Kopf_Pos", "§FK_Kond_Y", "§FK_Servo_Zm")
+H.kaufteil("K_Kondensator", [kond], farbe=BLAU)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group if hasattr(o, "Shape")]
+treffer = 0
+for teil, erlaubt in ((doc.getObject("K_Flanschschalter"), ("D07_Flanschgabel",)),
+                      (doc.getObject("K_Kondensator"), ("D08_Antriebskopf",))):
+    for o in alle:
+        if o is teil or o.Label.startswith(erlaubt):
+            continue
+        try:
+            if o.Shape.BoundBox.intersect(teil.Shape.BoundBox) and o.Shape.common(teil.Shape).Volume > 0.5:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s mit %s\n" % (teil.Label, o.Label))
+        except Exception:
+            pass
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Kopf_Pos %.1f)\n" % H.wert("Kopf_Pos"))
+H.fertig("Kaufteile Flachpult: K_Flanschschalter und K_Kondensator gesetzt, Elektronik v1 entfernt.")

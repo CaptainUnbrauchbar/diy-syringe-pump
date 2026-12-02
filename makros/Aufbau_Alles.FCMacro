@@ -1,0 +1,113 @@
+# -*- coding: utf-8 -*-
+# Aufbau_Alles.FCMacro – Spritzenpumpe von Grund auf neu aufbauen (FreeCAD 1.1)
+#
+# Legt ein neues Dokument "Spritzenpumpe" an und führt alle Makros in der richtigen Reihenfolge aus.
+# Ergebnis: das Modell aus den Makros, gespeichert als Spritzenpumpe_Neuaufbau.FCStd neben dem
+# Makroordner. Die Arbeitsdatei Spritzenpumpe_Aufbau.FCStd wird nie überschrieben.
+#
+# Vorher: Ein offenes Dokument namens "Spritzenpumpe" schließen (das Basis-Makro würde sonst darin
+# weiterarbeiten). Dauer: einige Minuten, FreeCAD reagiert in der Zeit kaum.
+#
+# Alle Messwerte stehen in Messwerte.FCMacro (läuft direkt nach dem Basis-Makro). Neue Teile oder
+# Korrekturen hier in KETTE an der passenden Stelle eintragen. Bricht ein Makro ab, stoppt der Aufbau
+# und nennt das Makro; die Ausgaben ZU KNAPP / ÜBERSCHNEIDUNG der einzelnen Makros stehen im Ausgabefenster.
+import os
+import time
+import traceback
+import FreeCAD as App
+
+ORDNER = os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename))
+ZIEL = os.path.join(os.path.dirname(ORDNER), "Spritzenpumpe_Neuaufbau.FCStd")
+
+KETTE = [
+    ("Spritzenpumpe_Makro_5", "Basis: Tabelle, Toleranzprobe, Kaufteile, D01-D03"),
+    ("Messwerte", "Messwerte des Nutzers (Spritze, Mutter, Feder ...)"),
+    ("Layout_Flachpult", "Gehäuse Flachpult (Variante 2b): Antrieb 8 mm tiefer, Front, Sockel, Pult, Akku"),
+    ("D04_Zell_Lagerbock", "Zell- und Lagerbock, ändert D01 und K_Loslager"),
+    ("D01_Korrektur_1", "Grundplatte: Befestigungen und Taschen"),
+    ("D01_Korrektur_2", "Grundplatte: Dome rechts für die Trägerplatine v2 versetzt"),
+    ("D05_Mitnehmer", "Mitnehmer"),
+    ("D07_Flanschgabel_4", "Flanschgabel Stand 4 mit Flanschschalter"),
+    ("Hub_Korrektur_2", "Weg in X: Hub = Spritzenweg, Puffer an beiden Enden, Schnittmaße"),
+    ("D05_Korrektur_1", "Mitnehmer: Klemmdeckel, Kabelausgang"),
+    ("D05_Korrektur_2", "Mitnehmer: Unterseite vor dem Wagen hoch (Zone C der Platine v2)"),
+    ("D05_Korrektur_3", "Mitnehmer und Lagerböcke: Freischnitte für den tieferen Antrieb"),
+    ("D05_Korrektur_4", "Stangenklemme: Prismensitz, TPU-Polster, drei Schrauben, Spalt 1 mm, ohne Querstift"),
+    ("D08_Antriebskopf_3", "Antriebskopf Stand 3 (Servomaße aus STEP)"),
+    ("D08_Korrektur_1", "Klappe mit großer Tasche"),
+    ("D22_Druckpolster", "Druckpolster TPU auf dem Antriebskopf, Noppenlöcher in D08"),
+    ("D08_Form_Flachpult", "Antriebskopf in der Form des Gehäuses: Front 12°, Bögen, Hohlkehlen, Fase 1,4 (ersetzt D08_Fasen)"),
+    ("D08_Korrektur_3", "Stangenklemme des Kopfs: Prismensitz, 4 TPU-Polster, Spalt 1 mm, ohne Querstift (wie D05)"),
+    ("D09_Greiferaermchen_4", "Greiferärmchen Stand 4: gebogene Arme um den Kolbenflansch"),
+    ("D09_Arme_5", "Greiferärmchen Stand 5: ein Umriss, bündig mit dem Kopf, Fasen (abschaltbar)"),
+    ("D28_Magnetkupplung", "Magnetkupplung Servo - Arm: Hülse, Mitnehmerscheibe, Magnete 6 x 2, Kegel (abschaltbar)"),
+    ("D10_Niederhalter", "Niederhalter Version 4"),
+    ("D10_Korrektur_1", "Niederhalter gespiegelt (Feder linksgewickelt)"),
+    ("Kaufteile_Flachpult", "Flanschschalter und Kondensator (Elektronik v1 entfernt)"),
+    ("D03_Korrektur_1", "Motorhalter: Rippen niedriger"),
+    ("D19_Schienenstopper", "Schienenstopper"),
+    ("D20_Endschalter_4", "Endschalter Stand 10: kleiner Hebelschalter links und rechts"),
+    ("D02_Korrektur_1", "Festlagerbock: Fußschrauben, Stütze vorn"),
+    ("D02_Korrektur_2", "Festlagerbock: Turm mit Einsatz für die Deckelschraube hinten links"),
+    ("D01_Korrektur_3", "Grundplatte als Sockel, Schrauben zum Unterteil, Dome der Platine v2"),
+    ("Platine_v2_Platzhalter", "Trägerplatine v2 und Pico als Platzhalter"),
+    ("D18_Akkuwanne", "Akkuwanne Stand 6: Akkufach hinter dem Motor (Haltenase, Rastzunge), Tropfschale über dem Pico, K_Akku"),
+    ("D11_D12_Flachpult", "Gehäuse Flachpult: Unterteil und Deckel"),
+    ("D11_D12_Gestaltung", "Gehäuse: USB-Fassung, DC-Blende D26 links, Leitungsclip D24/D25, Symbole"),
+    ("D27_Bodenschale", "Bodenschale unter dem Sockel: Rand bündig mit dem Unterteil, Füße und Schrauben"),
+    ("D11_D12_Teilung", "Gehäuse in vier Teile teilen (GH_Teile = 4): Lippen, Magnete 6 x 3 und vorn 2 Fugenschrauben M2 im Deckel"),
+    ("D31_Tropfkragen", "Tropfkragen (PETG + TPU 95A) unter dem Deckelfenster von D07"),
+    ("D14_Pult", "Pult an der Front: Display, Tasten, LED, Träger, Kappen"),
+    # Haube zuletzt: steht auf dem Deckel und prüft gegen das fertige Gehäuse
+    ("D10_Niederhalter_Haube", "Zweiter Niederhalter „Haube“ mit geteilter Kralle (eigene Gruppen)"),
+    ("Param_Aufraeumen", "Tabelle sortieren, veraltete Werte löschen, Prüfung"),
+    ("Baum_Aufraeumen", "Lose Hilfsobjekte in die ausgeblendete Gruppe 99_Abgelegt"),
+    ("Farben", "Farben und matte Oberflächen (nur mit GUI)"),
+]
+
+
+def meldung(text):
+    App.Console.PrintMessage(text + "\n")
+    if App.GuiUp:
+        import FreeCADGui as Gui
+        Gui.updateGui()
+
+
+def aufbauen():
+    if "Spritzenpumpe" in App.listDocuments():
+        raise RuntimeError("Ein Dokument 'Spritzenpumpe' ist schon offen. Bitte schließen und das Makro neu starten.")
+    fehlend = [m for m, _ in KETTE if not os.path.isfile(os.path.join(ORDNER, m + ".FCMacro"))]
+    if fehlend:
+        raise RuntimeError("Makros fehlen im Ordner %s: %s" % (ORDNER, ", ".join(fehlend)))
+
+    doc = App.newDocument("Spritzenpumpe")
+    App.setActiveDocument(doc.Name)
+    start = time.time()
+    for i, (name, text) in enumerate(KETTE, 1):
+        meldung("\n==================== %d/%d %s – %s" % (i, len(KETTE), name, text))
+        pfad = os.path.join(ORDNER, name + ".FCMacro")
+        t0 = time.time()
+        try:
+            code = compile(open(pfad, encoding="utf-8").read(), pfad, "exec")
+            exec(code, {"__name__": "__main__", "__file__": pfad})
+        except Exception:
+            App.Console.PrintError("\nAufbau abgebrochen in %s:\n%s\n" % (name, traceback.format_exc()))
+            return None
+        if App.ActiveDocument is not doc:
+            App.setActiveDocument(doc.Name)
+        meldung("  (%s: %.0f s)" % (name, time.time() - t0))
+
+    doc.recompute()
+    fehler = [o.Label for o in doc.Objects if "Invalid" in o.State or "Error" in o.State]
+    doc.saveAs(ZIEL)
+    if App.GuiUp:
+        import FreeCADGui as Gui
+        Gui.SendMsgToActiveView("ViewFit")
+    if fehler:
+        App.Console.PrintWarning("\nObjekte mit Fehlerstatus: %s\n" % ", ".join(fehler))
+    meldung("\nAufbau fertig in %.0f s, %d Objekte, gespeichert als %s"
+            % (time.time() - start, len(doc.Objects), ZIEL))
+    return doc
+
+
+aufbauen()

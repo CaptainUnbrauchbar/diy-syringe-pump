@@ -1,0 +1,336 @@
+# -*- coding: utf-8 -*-
+# D18_Akkuwanne.FCMacro – Teil 18 Stand 6: Akkufach hinter dem Motor mit Haltenase und Rastzunge
+# (Gehäuse Flachpult, FreeCAD 1.1)
+#
+# Stand 6 (27.11.2026): neuer Akku 61 x 26,6 x 21,5 (AK_L/B/H in Messwerte). Die Leitungen kommen an einem Ende längs aus
+# der Stirnseite, je eine an jeder Seite. Der Motor ist seit 29.10.2026 nur 23 mm lang (Motor_L), rechts von ihm ist
+# dadurch Platz.
+#   - Akkufach: Akku längs in X direkt hinter dem Motor, über dem TMC2209 (X AK_X0.., Y AK_Y0.., Z AK_Z0..,
+#     Layout_Flachpult). Das Kabelende zeigt zum Motor, weil XT30 (J14) und Balancer (J15) vorn links auf der Platine
+#     liegen.
+#   - Kabelecken: An beiden Ecken des Kabelendes fehlen Stirnwand und Bodenstreifen davor, die Seitenwände sind dort auf
+#     AK_Kabel_L offen. Die Leitungen kommen längs aus dem Akku und gehen um die Ecke zur Seite oder gerade nach links
+#     zum Motor und nach unten zu J14/J15. Zwischen den Ecken steht nur der Steg der Haltenase.
+#   - Der Boden liegt hoch: Darunter sind gut 21 mm über der Platine frei (TMC2209 mit Kühlkörper etwa 20 mm, Stecker der
+#     vorderen und hinteren Reihe mit ihren Litzen). Über dem Akku bleiben 2 mm bis zum Deckel (Lippe von D12_B,
+#     Mulde 3,75 mm).
+#   - Befestigung ohne Werkzeug und Zusatzteile:
+#       links (Kabelende) eine feste Haltenase über der Oberkante (AK_Nase_*) auf einem Steg AK_Nase_Steg_T, mittig
+#       zwischen den Kabelecken,
+#       rechts eine Rastzunge in der Stirnwand (AK_Zunge_*, freigeschlitzt bis auf den Boden) mit Haken über der
+#       Oberkante (AK_Rast_U) und AK_Rast_V Vorspannung: Sie drückt den Akku gegen den Steg, er klappert nicht.
+#     Einsetzen: Kabelende schräg unter die Nase schieben, rechts nach unten drücken, bis die Zunge einrastet.
+#     Herausnehmen: Zunge oben nach rechts drücken, Akku etwas nach rechts schieben, rechts anheben, herausnehmen.
+#     Unter dem Akku 0,5 mm Platz für Schaumstoff oder ein Klettpad (AK_Polster, nicht nötig). Der Deckel liegt 2 mm
+#     über dem Akku: Auch ohne Zunge kann er im geschlossenen Gehäuse nicht herauskommen.
+#   - Zwei Füße Ø AK_Bein_D in den vorhandenen Löchern der Platine v2 (AK_Bein1/2, fest), je 1 x M2 x 12 mit flachem
+#     Kopf von unten durch die Grundplatte (Senkung im Sockel) in ein Kernloch im Fuß. Kegelkragen und Kreuzrippen unter
+#     dem Boden des Akkufachs (26.10.2026).
+#   - Die Tropfschale über dem Pico mit den Auffangwannen unter dem Deckelfenster von D07 (Stand 5, 25.10.2026) entfällt
+#     seit 27.11.2026 auf Wunsch des Nutzers. Die Wanne endet an der Rastzunge; der Pico ist von oben frei.
+#
+# Druck: PETG (Wärme beim Laden), in Einbaulage auf den Füßen, Stützen nur unter dem Boden. Nase und Haken stehen höchstens
+# 2 mm waagerecht über und gehen ohne Stützen. Die Rastzunge biegt sich quer zu den Schichten: Dehnung beim Einrasten
+# unter 1 % (Prüfung), Zunge nicht mit Gewalt weiter als nötig aufbiegen.
+# Montage: Platine festschrauben, Akkuwanne mit 2 x M2 x 12 von unten durch den Sockel, dann Akku einrasten, Stecker
+# vorn links (XT30 J14, Balancer J15). Die hintere Leitung läuft vor dem Motor um das Kabelende herum nach vorn.
+# Reihenfolge: nach Platine_v2_Platzhalter (Lage der Füße), vor D11_D12_Flachpult.
+import sys, importlib
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+wz01 = doc.getObject("d01_werkzeuge")
+if H._zelle("AK_Bein2_Y") is None or wz01 is None:
+    raise RuntimeError("Erst D01_Korrektur_3 und Platine_v2_Platzhalter ausführen.")
+
+TEXTE = {   # Beschreibungen, die sich mit Stand 6 geändert haben (param_ergaenzen lässt vorhandene Texte sonst stehen)
+    "AK_Luft": "Akkuwanne: Luft zwischen Akku und Seitenwand (je Seite)",
+    "AK_Polster": "Akkuwanne: Platz für Schaumstoff oder Klettpad unter dem Akku",
+    "AK_Kabel_L": "Akkufach: beide Seitenwände ab dem Kabelende (links) so weit offen, Ecken ohne Stirnwand",
+    "AK_Nase_B": "Haltenase links: Breite (Y, mittig zum Akku, zwischen den Kabelecken)",
+}
+H.param_ergaenzen("Akkuwanne D18 (Flachpult)", [
+    ("AK_Luft", "0.5", "mm", TEXTE["AK_Luft"], "Annahme"),
+    ("AK_Polster", "0.5", "mm", TEXTE["AK_Polster"], "Annahme"),
+    ("AK_Boden_T", "1.6", "mm", "Akkuwanne: Bodendicke", "Annahme"),
+    ("AK_Wand", "1.6", "mm", "Akkuwanne: Wanddicke", "Annahme"),
+    ("AK_Wand_H", "8", "mm", "Akkuwanne: Wände über der Akku-Unterseite", "Annahme"),
+    ("AK_M2_Kopf_D", "3.5", "mm", "M2 flacher Kopf: Durchmesser (Füße der Akkuwanne von unten)", "gemessen"),
+    ("AK_M2_Kopf_T", "1.8", "mm", "M2 flacher Kopf: Höhe", "gemessen"),
+    # Akkufach Stand 6 (27.11.2026): Kabelöffnungen, Haltenase links, Rastzunge rechts
+    ("AK_Kabel_L", "14", "mm", TEXTE["AK_Kabel_L"], "Annahme"),
+    ("AK_Rast_Luft", "0.2", "mm", "Akkufach: Haltenase und Haken so weit über der Akku-Oberseite", "Annahme"),
+    ("AK_Nase_U", "2", "mm", "Haltenase links: steht so weit über den Akku (Fase 0,6 an der Spitze unten)", "Annahme"),
+    ("AK_Nase_T", "1.2", "mm", "Haltenase links: Dicke", "Annahme"),
+    ("AK_Nase_B", "8", "mm", TEXTE["AK_Nase_B"], "Annahme"),
+    ("AK_Nase_Steg_T", "3", "mm", "Haltenase links: Steg (Rest der Stirnwand), dicker, weil er frei zwischen den "
+     "Kabelecken steht", "Annahme"),
+    ("AK_Zunge_T", "1.8", "mm", "Rastzunge rechts: Dicke (= Stirnwand rechts)", "Annahme"),
+    ("AK_Zunge_B", "12", "mm", "Rastzunge rechts: Breite (Y, mittig zum Akku)", "Annahme"),
+    ("AK_Zunge_Schlitz", "1", "mm", "Rastzunge: Schlitz zur Stirnwand je Seite (bis auf den Boden)", "Annahme"),
+    ("AK_Rast_U", "1.2", "mm", "Rastzunge: Haken steht so weit über den Akku (Rampe 45° darüber)", "Annahme"),
+    ("AK_Rast_V", "0.3", "mm", "Rastzunge: Vorspannung, drückt den Akku gegen den Steg links", "Annahme"),
+    # Verstärkung der Übergänge zwischen den zwei Schraubsäulen und dem Wannenboden (26.10.2026)
+    ("AK_Bein_Kegel_H", "6", "mm", "Akkuwanne: Höhe der Kegel- und Rippenverstärkung unter dem Wannenboden", "Annahme"),
+    ("AK_Bein_Kegel_R", "7.5", "mm", "Akkuwanne: Radius des Kegelkragens oben am Wannenboden (Ø 15 mm)", "Annahme"),
+    ("AK_Rippe_B", "4.5", "mm", "Akkuwanne: Dicke der Kreuzrippen an den Füßen", "Annahme"),
+], ueberschreiben={
+    # 27.11.2026 (Kabel kommen längs aus dem Akku): Nase schmaler, damit die Kabelecken daneben 9,8 mm frei sind
+    "AK_Nase_B": "8",
+})
+for _a, _t in TEXTE.items():
+    if H._zelle(_a):
+        sh.set("A%d" % H._zeile(H._zelle(_a)), "'" + _t)
+doc.recompute()
+w = H.wert
+
+# --------------------------------------------------------------------------- Maße (Ausdrücke)
+# Akkufach: links liegt der Akku am Steg der Haltenase an (keine Luft), rechts drückt die Zunge mit AK_Rast_V
+XLI = "§AK_X0"                                                  # Stirnseite des Akkus links (Kabelende)
+X0 = "(§AK_X0 - §AK_Wand)"                                      # außen links (Stirnwand, nur noch am Steg)
+XRE = "(§AK_X0 + §AK_L - §AK_Rast_V)"                           # Zunge innen
+XR = "(%s + §AK_Zunge_T)" % XRE                                 # außen rechts
+Y0 = "(§AK_Y0 - §AK_Luft - §AK_Wand)"
+Y1 = "(§AK_Y0 + §AK_B + §AK_Luft + §AK_Wand)"
+ZB = "(§AK_Z0 - §AK_Polster - §AK_Boden_T)"                     # Unterseite Boden
+ZBO = "(§AK_Z0 - §AK_Polster)"                                  # Oberseite Boden
+WH = "(§AK_Polster + §AK_Boden_T + §AK_Wand_H)"
+YM = "(§AK_Y0 + §AK_B / 2)"                                     # Mitte des Akkus in Y
+
+
+def _profil_y(name, pts, y0, b):
+    """Profil in der XZ-Ebene (Liste (x, z)), um b in +Y ab y0 gezogen (Part::Feature, rechnet beim Makrolauf)."""
+    f = Part.Face(Part.makePolygon([App.Vector(x, 0, z) for x, z in pts + pts[:1]]))
+    o = doc.getObject(name) or doc.addObject("Part::Feature", name)
+    o.Shape = f.extrude(App.Vector(0, b, 0))
+    o.Placement = App.Placement(App.Vector(0, y0, 0), App.Rotation())
+    return o
+
+
+# Kegelkragen + durchgehende Kreuzrippen (X/Y) am Übergang der zwei Schraubsäulen zum Boden des Akkufachs (26.10.2026)
+def _stuetze(k):
+    name = "d18w_stuetze_%d" % k
+    xc, yc = w("AK_Bein%d_X" % k), w("AK_Bein%d_Y" % k)
+    zb = w("AK_Z0") - w("AK_Polster") - w("AK_Boden_T")
+    z1 = zb + 0.5
+    r_b, r_k, kh, rb = w("AK_Bein_D") / 2, w("AK_Bein_Kegel_R"), w("AK_Bein_Kegel_H"), w("AK_Rippe_B")
+    z0 = zb - kh
+    y0_w = w("AK_Y0") - w("AK_Luft") - w("AK_Wand")
+    y1_w = w("AK_Y0") + w("AK_B") + w("AK_Luft") + w("AK_Wand")
+    x1_w = w("AK_X0") + w("AK_L") - w("AK_Rast_V") + w("AK_Zunge_T")
+    x_l = w("AK_X0") if k == 1 else (xc - 4.3)         # Fuß 1: bis zur Stirnseite des Akkus (Kabelecken frei);
+    x_r = (xc + r_k) if k == 1 else min(xc + r_b + kh, x1_w)   # Fuß 2: Abstand zum HX711-Sockel; rechts vor dem TMC2209
+    kegel = Part.makeCone(r_b, r_k, kh, App.Vector(xc, yc, z0)).fuse(
+        Part.makeCylinder(r_k, z1 - zb, App.Vector(xc, yc, zb)))
+    kegel = kegel.common(Part.makeBox(x_r - x_l, y1_w - y0_w, kh + 2.0, App.Vector(x_l, y0_w, z0 - 0.5)))
+    pts_yz = [(yc - r_b, z0), (yc + r_b, z0), (y1_w, zb), (y1_w, z1), (y0_w, z1), (y0_w, zb)]
+    rippe_y = Part.Face(Part.makePolygon([App.Vector(xc - rb / 2, y, z) for y, z in pts_yz + pts_yz[:1]])).extrude(
+        App.Vector(rb, 0, 0))
+    pts_xz = [(xc - r_b, z0), (xc + r_b, z0), (x_r, zb), (x_r, z1), (x_l, z1), (x_l, zb)]
+    rippe_x = Part.Face(Part.makePolygon([App.Vector(x, yc - rb / 2, z) for x, z in pts_xz + pts_xz[:1]])).extrude(
+        App.Vector(0, rb, 0))
+    o = doc.getObject(name) or doc.addObject("Part::Feature", name)
+    o.Shape = kegel.fuse([rippe_y, rippe_x]).removeSplitter()
+    o.Placement = App.Placement()
+    return o
+
+
+# Haltenase links (auf ihrem Steg) und Rastzunge rechts (Profile in XZ, über die Breite in Y gezogen)
+z_bo = w("AK_Z0") - w("AK_Polster")
+z_b = z_bo - w("AK_Boden_T")
+z_u = w("AK_Z0") + w("AK_H") + w("AK_Rast_Luft")              # Unterseite von Nase und Haken
+x_li = w("AK_X0")
+x_re = w("AK_X0") + w("AK_L") - w("AK_Rast_V")
+y_m = w("AK_Y0") + w("AK_B") / 2
+nu, nt, fase, steg = w("AK_Nase_U"), w("AK_Nase_T"), 0.6, w("AK_Nase_Steg_T")
+nase = _profil_y("d18w_nase", [(x_li - steg, z_b), (x_li, z_b), (x_li, z_u), (x_li + nu - fase, z_u),
+                               (x_li + nu, z_u + fase), (x_li + nu, z_u + nt), (x_li - steg, z_u + nt)],
+                 y_m - w("AK_Nase_B") / 2, w("AK_Nase_B"))
+zt, ru = w("AK_Zunge_T"), w("AK_Rast_U")
+z_haken = z_u + 0.5 + ru                                        # Oberkante: 0,5 senkrecht, dann Rampe 45°
+zunge = _profil_y("d18w_zunge", [(x_re, z_b), (x_re + zt, z_b), (x_re + zt, z_haken), (x_re, z_haken),
+                                 (x_re - ru, z_u + 0.5), (x_re - ru, z_u), (x_re, z_u)],
+                  y_m - w("AK_Zunge_B") / 2, w("AK_Zunge_B"))
+
+plus = [
+    H.quader("d18w_wanne", "%s - %s" % (XR, X0), "%s - %s" % (Y1, Y0), WH, X0, Y0, ZB),
+    nase, zunge,
+]
+FUESSE = (1, 2)
+for k in FUESSE:
+    plus.append(H.zyl_z("d18w_bein_%d" % k, "§AK_Bein_D / 2", "%s - §Grundplatte_OK + 0.01" % ZB,
+                        "§AK_Bein%d_X" % k, "§AK_Bein%d_Y" % k, "§Grundplatte_OK"))
+    plus.append(_stuetze(k))
+minus = [
+    # Akkufach ab AK_Z0, darunter die 0,5-mm-Vertiefung für Schaumstoff/Klettpad; rechts endet beides an der Zunge
+    H.quader("d18w_innen", "%s - %s" % (XRE, XLI), "§AK_B + 2 * §AK_Luft", "§AK_Wand_H + 1",
+             XLI, "§AK_Y0 - §AK_Luft", "§AK_Z0"),
+    H.quader("d18w_polster", "%s - %s" % (XRE, XLI), "§AK_B + 2 * §AK_Luft", "§AK_Polster + 1",
+             XLI, "§AK_Y0 - §AK_Luft", ZBO),
+    # Kabelöffnungen am linken Ende: vordere und hintere Seitenwand AK_Kabel_L offen
+    H.quader("d18w_kabel_v", "§AK_Kabel_L", "§AK_Wand + 1", "§AK_Wand_H + 1", XLI, Y0 + " - 1", ZBO),
+    H.quader("d18w_kabel_h", "§AK_Kabel_L", "§AK_Wand + 1", "§AK_Wand_H + 1", XLI, "§AK_Y0 + §AK_B + §AK_Luft", ZBO),
+    # Kabelecken (27.11.2026): Stirnwand und Bodenstreifen vor dem Akku neben dem Steg der Haltenase offen, die Leitungen
+    # kommen längs aus dem Akku und gehen um die Ecke
+    H.quader("d18w_ecke_v", "§AK_Wand + 1", "%s - §AK_Nase_B / 2 - %s + 1" % (YM, Y0), "%s + 3" % WH,
+             X0 + " - 1", Y0 + " - 1", ZB + " - 1"),
+    H.quader("d18w_ecke_h", "§AK_Wand + 1", "%s + 1 - %s - §AK_Nase_B / 2" % (Y1, YM), "%s + 3" % WH,
+             X0 + " - 1", "%s + §AK_Nase_B / 2" % YM, ZB + " - 1"),
+    # Schlitze neben der Rastzunge bis auf den Boden (die Zunge biegt sich ab der Bodenoberseite)
+    H.quader("d18w_schlitz_v", "§AK_Zunge_T + 1", "§AK_Zunge_Schlitz", "§AK_Wand_H + §AK_Polster + 1",
+             XRE + " - 0.5", "%s - §AK_Zunge_B / 2 - §AK_Zunge_Schlitz" % YM, ZBO),
+    H.quader("d18w_schlitz_h", "§AK_Zunge_T + 1", "§AK_Zunge_Schlitz", "§AK_Wand_H + §AK_Polster + 1",
+             XRE + " - 0.5", "%s + §AK_Zunge_B / 2" % YM, ZBO),
+]
+for k in FUESSE:
+    minus.append(H.zyl_z("d18w_kern_%d" % k, "§GP_M2_Kern / 2", "8", "§AK_Bein%d_X" % k, "§AK_Bein%d_Y" % k,
+                         "§Grundplatte_OK - 0.01"))
+wanne = H.bauteil("D18_Akkuwanne", plus, minus)
+doc.recompute()
+# Hilfsobjekte älterer Stände, die nicht mehr gebraucht werden (Stand 5: Tropfschale, Auffangwannen, USB-Tasche)
+for _n in ("d18w_usb", "d18w_kabel", "d18w_kabel_vorn", "d18w_schale", "d18w_schale_innen",
+           "d18w_schild_v", "d18w_schild_hl", "d18w_schild_hr", "d18w_schild_lippe",
+           "d18w_schild_v_innen", "d18w_schild_hl_innen", "d18w_schild_hr_innen"):
+    _o = doc.getObject(_n)
+    if _o is not None and not _o.InList:
+        doc.removeObject(_n)
+
+# Löcher in der Grundplatte: M2 von unten, flacher Kopf in einer Senkung
+neu01 = []
+for k in FUESSE:
+    neu01.append(H.zyl_z("d18w_gp_loch_%d" % k, "1.2", "§Grundplatte_T + 2", "§AK_Bein%d_X" % k, "§AK_Bein%d_Y" % k,
+                         "§Grundplatte_Z - 1"))
+    neu01.append(H.zyl_z("d18w_gp_kopf_%d" % k, "(§AK_M2_Kopf_D + 0.6) / 2", "§AK_M2_Kopf_T + 0.3 + 1",
+                         "§AK_Bein%d_X" % k, "§AK_Bein%d_Y" % k, "§Grundplatte_Z - 1"))
+n01 = {o.Name for o in neu01}
+ALT3 = ("d18w_bein_3", "d18w_steg_3", "d18w_kern_3", "d18w_gp_loch_3", "d18w_gp_kopf_3")   # dritter Fuß (bis 15.10.2026)
+wz01.Shapes = [o for o in wz01.Shapes if o.Name not in n01 and o.Name not in ALT3] + neu01
+H._verstecken(neu01)
+doc.recompute()
+for _n in ALT3:
+    _o = doc.getObject(_n)
+    if _o is not None and not _o.InList:
+        doc.removeObject(_n)
+
+# Akku als Kaufteil (liegt links am Steg an; die Zunge greift AK_Rast_V in ihn hinein = Vorspannung)
+akku = doc.getObject("K_Akku")
+box = H.quader("k_akku_flachpult", "§AK_L", "§AK_B", "§AK_H", "§AK_X0", "§AK_Y0", "§AK_Z0")
+if akku is not None and akku is not box:
+    doc.removeObject(akku.Name)
+kakku = H.kaufteil("K_Akku", [box], (0.17, 0.36, 0.56))     # Objektname k_akku_flachpult, Label K_Akku
+doc.recompute()
+
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f mm\n" % (text, wert))
+
+
+def pruefe_max(text, wert, maximum, einheit="mm"):
+    if wert > maximum + 1e-6:
+        App.Console.PrintWarning("  ZU HOCH   %-52s %6.2f %s (max. %.1f)\n" % (text, wert, einheit, maximum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f %s\n" % (text, wert, einheit))
+
+
+App.Console.PrintMessage("D18 Akkuwanne Stand 6:\n")
+ak_oben = w("AK_Z0") + w("AK_H")
+mulde_r = w("GH_Mulde_R") if H._zelle("GH_Mulde_R") else w("Mulde_R") + 0.5
+pruefe("Akku oben bis Unterseite der Mulde (Formel)", w("Achse_Z") - mulde_r - w("Wand") - ak_oben, 3.0)
+deckel = [o for o in (doc.getObject(n) for n in ("D12_Deckel_A", "D12_Deckel_B", "D12_Deckel"))
+          if o is not None and hasattr(o, "Shape") and o.Shape.Solids]
+if deckel:
+    pruefe("Akku oben bis Deckel (kürzester Abstand)", min(kakku.Shape.distToShape(o.Shape)[0] for o in deckel), 1.5)
+    pruefe("Nase und Rasthaken bis Deckel", min(wanne.Shape.distToShape(o.Shape)[0] for o in deckel), 1.0)
+else:
+    App.Console.PrintMessage("  Hinweis   Deckel noch nicht gebaut: Abstand Akku - Deckel prüft D18 beim nächsten Lauf\n")
+pv2_oben = w("PV2_Z0") + w("PV2_T")
+pruefe("Boden Akkufach über der Platine (TMC2209 mit Kühlkörper 20)", w("AK_Z0") - w("AK_Polster") - w("AK_Boden_T")
+       - pv2_oben, 20.5)
+motor = doc.getObject("K_Motor")
+if motor is not None:
+    pruefe("Kabelecken: Stirnseite des Akkus bis Motor (X, Biegeraum)", x_li - motor.Shape.BoundBox.XMax, 10.0)
+    pruefe("Wanne (Steg der Haltenase) bis Motor", wanne.Shape.distToShape(motor.Shape)[0], 5.0)
+# XT30 J14 (KiCad-Courtyard, Platine v2): rechte Kante bei X 51,3 + PV2_DX im Modell, vorn (Y 5,1..11,3)
+pruefe("Vordere Kabelecke bis XT30-Stecker J14 (X)", x_li - (51.3 + w("PV2_DX")), 0.5)
+ecke = y_m - w("AK_Nase_B") / 2 - (w("AK_Y0") - w("AK_Luft"))
+pruefe("Kabelecke je Seite: frei neben dem Steg (Y)", ecke, 8.0)
+pruefe("Kabelöffnung je Seite ab dem Kabelende (X)", w("AK_Kabel_L"), 10.0)
+pruefe("Seitenwand rechts der Kabelöffnung (X)", w("AK_L") - w("AK_Kabel_L"), 30.0)
+pruefe("Haltenase: Überdeckung", w("AK_Nase_U") - 0.6, 1.2)
+pruefe("Haltenase: Steg dick genug (frei zwischen den Ecken)", steg, 2.5)
+pruefe("Rasthaken: Überdeckung", w("AK_Rast_U"), 1.0)
+zl = z_u - z_bo
+dehnung = 1.5 * zt * (ru + w("AK_Rast_V")) / zl ** 2 * 100.0
+pruefe_max("Rastzunge: Dehnung beim Einrasten (L %.1f, PETG)" % zl, dehnung, 1.5, "%")
+kp = doc.getObject("K_Pico")
+if kp is not None:
+    pruefe("Pico (mit USB) bis Wanne, kürzester Abstand", kp.Shape.distToShape(wanne.Shape)[0], 0.8)
+pruefe("M2 x 12 im Fuß (Gewinde)", 12 - (w("Grundplatte_T") - w("AK_M2_Kopf_T") - 0.3), 5)
+for k in FUESSE:
+    pruefe("Fuß %d: Mitte bis Rand des Akkufachs (Y)" % k, min(w("AK_Bein%d_Y" % k) - (w("AK_Y0") - w("AK_Luft") - w("AK_Wand")),
+                                                             w("AK_Y0") + w("AK_B") + w("AK_Luft") + w("AK_Wand")
+                                                             - w("AK_Bein%d_Y" % k)) - w("AK_Bein_D") / 2, 1.0)
+# Abstände zu Pult und Mitnehmer (Servokabel zwischen Platine und Mitnehmer)
+vorn = [o for o in (doc.getObject(n) for n in ("D14_Tastentraeger", "K_Tasten", "K_Schrauben_Pult", "K_Display",
+                                              "D14_Tastenrahmen", "D14_Tastenschale")) if o is not None]
+if vorn:
+    pruefe("Akkufach vorn bis Pult (Träger, Tasten, Display, Schrauben)",
+           min(wanne.Shape.distToShape(o.Shape)[0] for o in vorn), 1.5)
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+        if hasattr(o, "Shape") and o.Shape.Solids and o not in (wanne,) and o.Label != "K_Akku"]
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+d05_min = None
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        d05 = doc.getObject("D05_Mitnehmer")
+        if d05 is not None:
+            dd = d05.Shape.distToShape(wanne.Shape)[0]
+            d05_min = dd if d05_min is None else min(d05_min, dd)
+        for teil in (wanne, kakku):
+            for o in alle:
+                try:
+                    if not o.Shape.BoundBox.intersect(teil.Shape.BoundBox):
+                        continue
+                    v = o.Shape.common(teil.Shape).Volume
+                except Exception:
+                    continue
+                if v > 0.5:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: %s mit %s, %.1f mm³\n" % (stellung, teil.Label, o.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if d05_min is not None:
+    pruefe("Wanne bis Mitnehmer D05 (leer und voll, Servokabel)", d05_min, 5.0)
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+bb = wanne.Shape.BoundBox
+H.fertig("D18 Akkuwanne Stand 6 fertig: %.0f x %.0f x %.0f mm auf 2 Füßen, Akkufach %.1f x %.1f für den Akku "
+         "%g x %g x %g, Kabelecken links offen, Haltenase links, Rastzunge rechts." % (bb.XLength, bb.YLength, bb.ZLength,
+         w("AK_L") - w("AK_Rast_V"), w("AK_B") + 2 * w("AK_Luft"), w("AK_L"), w("AK_B"), w("AK_H")))

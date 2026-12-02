@@ -1,0 +1,271 @@
+# -*- coding: utf-8 -*-
+# Param_Export.FCMacro – Tabelle "Param" und Modell für den Abgleich exportieren (FreeCAD 1.1)
+#
+# Ändert NICHTS am Dokument. Schreibt drei Dateien neben die Projektdatei (oder in den
+# Makroordner, wenn das Dokument noch nicht gespeichert ist):
+#
+#   Param_Export.md       Zusammenfassung und gefundene Probleme (zum Lesen und Hochladen)
+#   Param_Tabelle.csv     jede belegte Zeile der Tabelle mit Verwendung (zum Hochladen)
+#   Param_Teile.csv       alle Druck- und Kaufteile mit Lage (Bounding Box) (zum Hochladen)
+#
+# Für jeden Alias wird ermittelt, wo er gebraucht wird:
+#   - in Ausdrücken von Objekten im Dokument (lebende Geometrie)
+#   - in Formeln anderer Zellen der Tabelle
+#   - im Quelltext der Makros im Makroordner (wird beim nächsten Lauf gebraucht)
+# und welche Zeilen beschädigt aussehen (Alias passt nicht zur Spalte E, doppelte Einträge,
+# Zeilen ab 1000, Fehler in Formeln, Verweise auf nicht vorhandene Aliase).
+#
+# Vorher: Dokument "Spritzenpumpe" öffnen und einmal neu berechnen (Strg+R).
+import os, re, csv, time
+import FreeCAD as App
+
+def _projekt():
+    """Aktives Dokument mit Param, sonst das einzige offene Dokument mit Param."""
+    a = App.ActiveDocument
+    if a is not None and a.getObject("Param") is not None:
+        return a
+    kand = [d for d in App.listDocuments().values() if d.getObject("Param") is not None]
+    if len(kand) != 1:
+        raise RuntimeError("Projektdokument nicht eindeutig: Spritzenpumpe_Aufbau.FCStd öffnen und aktivieren.")
+    return kand[0]
+
+
+doc = _projekt()
+DOC_NAME = doc.Name
+sh = doc.getObject("Param")
+if sh is None:
+    raise RuntimeError("Tabelle 'Param' fehlt.")
+
+makro_ordner = App.getUserMacroDir(True)
+ziel = os.path.dirname(doc.FileName) if doc.FileName else makro_ordner
+BUCHST = "ABCDEFGH"
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+PARAM_REF = re.compile(r"(?:<<Param>>|\bParam)\.([A-Za-z_][A-Za-z0-9_]*)")
+FUNKTIONEN = {"sqrt", "pi", "e", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "abs", "min", "max",
+              "floor", "ceil", "round", "trunc", "mod", "pow", "exp", "log", "log10", "hypot", "cath",
+              "sum", "average", "count", "mm", "cm", "m", "deg", "rad", "mm2", "Param"}
+
+
+def inhalt(zelle):
+    """Zelleninhalt; Textzellen ohne das führende ' , das FreeCAD mitliefert."""
+    try:
+        c = sh.getContents(zelle)
+    except Exception:
+        return ""
+    return c[1:] if c.startswith("'") else c
+
+
+def zeile(zelle):
+    return int("".join(c for c in zelle if c.isdigit()))
+
+
+# --------------------------------------------------------------------------- Tabelle lesen
+try:
+    benutzt = [z for z in sh.getUsedCells() if inhalt(z)]
+    max_zeile = max(zeile(z) for z in benutzt) if benutzt else 0
+except Exception:
+    max_zeile, leer, r = 0, 0, 1
+    while leer < 300:
+        if any(inhalt("%s%d" % (b, r)) for b in BUCHST):
+            max_zeile, leer = r, 0
+        else:
+            leer += 1
+        r += 1
+
+zeilen = []                  # dicts
+alias_zeile = {}
+abschnitt = ""
+for r in range(1, max_zeile + 1):
+    werte = {b: inhalt("%s%d" % (b, r)) for b in BUCHST}
+    if not any(werte.values()):
+        continue
+    try:
+        alias = sh.getAlias("B%d" % r) or ""
+    except Exception:
+        alias = ""
+    if not alias and werte["A"] and not werte["B"] and not werte["E"]:
+        abschnitt = werte["A"]
+        zeilen.append({"Zeile": r, "Typ": "Abschnitt", "Abschnitt": abschnitt, "Alias": "", "Inhalt": "",
+                       "Wert": "", "Einheit": "", "Quelle": "", "Beschreibung": werte["A"], "Spalte_E": ""})
+        continue
+    try:
+        wert = sh.get("B%d" % r)
+        wert = "%.6g" % float(wert) if not isinstance(wert, str) else wert
+    except Exception as e:
+        wert = "FEHLER: %s" % str(e).splitlines()[0][:60]
+    zeilen.append({"Zeile": r, "Typ": "Parameter" if alias else "ohne Alias", "Abschnitt": abschnitt,
+                   "Alias": alias, "Inhalt": werte["B"], "Wert": wert, "Einheit": werte["C"],
+                   "Quelle": werte["D"], "Beschreibung": werte["A"], "Spalte_E": werte["E"],
+                   "Extra": " | ".join("%s=%s" % (b, werte[b]) for b in "FGH" if werte[b])})
+    if alias:
+        alias_zeile.setdefault(alias, []).append(r)
+aliase = set(alias_zeile)
+
+# --------------------------------------------------------------------------- Verwendung
+in_ausdruck = {a: set() for a in aliase}
+fehlende_in_ausdruck = {}
+for o in doc.Objects:
+    if o is sh:
+        continue
+    try:
+        ee = o.ExpressionEngine
+    except Exception:
+        continue
+    for pfad, ausdr in ee:
+        for a in PARAM_REF.findall(ausdr):
+            if a in in_ausdruck:
+                in_ausdruck[a].add(o.Name)
+            else:
+                fehlende_in_ausdruck.setdefault(a, set()).add("%s.%s" % (o.Name, pfad))
+
+in_formel = {a: set() for a in aliase}
+fehlende_in_formel = {}
+for z in zeilen:
+    if z["Typ"] == "Abschnitt" or not z["Inhalt"].startswith("="):
+        continue
+    for t in set(IDENT.findall(z["Inhalt"][1:])):
+        if t in in_formel:
+            in_formel[t].add(z["Alias"] or "Zeile %d" % z["Zeile"])
+        elif t not in FUNKTIONEN and not t.isupper() and "_" in t:
+            fehlende_in_formel.setdefault(t, set()).add(z["Alias"] or "Zeile %d" % z["Zeile"])
+
+makros = []
+in_makro = {a: set() for a in aliase}
+ordner_liste = [makro_ordner]
+try:
+    ordner_liste.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+gesehen = set()
+for ordner in ordner_liste:
+    if ordner in gesehen:
+        continue
+    gesehen.add(ordner)
+    if not os.path.isdir(ordner):
+        continue
+    for n in sorted(os.listdir(ordner)):
+        if not n.lower().endswith((".fcmacro", ".py")):
+            continue
+        p = os.path.join(ordner, n)
+        try:
+            text = open(p, encoding="utf-8", errors="replace").read()
+        except Exception:
+            continue
+        tokens = set(IDENT.findall(text))
+        treffer = [a for a in aliase if a in tokens]
+        for a in treffer:
+            in_makro[a].add(n)
+        makros.append((n, time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(p))),
+                       os.path.getsize(p), len(treffer)))
+
+# --------------------------------------------------------------------------- Probleme
+probleme = []
+for a, rs in alias_zeile.items():
+    if len(rs) > 1:
+        probleme.append("Alias %s in mehreren Zeilen: %s" % (a, rs))
+e_zaehler = {}
+for z in zeilen:
+    if z["Typ"] == "Abschnitt":
+        continue
+    if z["Spalte_E"]:
+        e_zaehler.setdefault(z["Spalte_E"], []).append(z["Zeile"])
+    if z["Alias"] and z["Spalte_E"] and z["Spalte_E"] != z["Alias"]:
+        probleme.append("Zeile %d: Alias %s, Spalte E sagt %s (Zeile wurde vermutlich überschrieben)"
+                        % (z["Zeile"], z["Alias"], z["Spalte_E"]))
+    if not z["Alias"] and (z["Inhalt"] or z["Spalte_E"]):
+        probleme.append("Zeile %d: Wert/Name ohne Alias (%s / %s)" % (z["Zeile"], z["Spalte_E"], z["Inhalt"]))
+    if str(z["Wert"]).startswith("FEHLER") or str(z["Wert"]).lower() == "nan":
+        probleme.append("Zeile %d (%s): Formel liefert %s" % (z["Zeile"], z["Alias"], z["Wert"]))
+    if z["Zeile"] >= 1000:
+        probleme.append("Zeile %d (%s): hinter Zeile 999 (Bereich des Überschreib-Fehlers)"
+                        % (z["Zeile"], z["Alias"] or z["Beschreibung"][:40]))
+for name, rs in e_zaehler.items():
+    if len(rs) > 1:
+        probleme.append("Name %s steht in Spalte E mehrfach: Zeilen %s" % (name, rs))
+    if name not in aliase:
+        probleme.append("Name %s (Spalte E, Zeilen %s) hat keinen Alias mehr" % (name, rs))
+for a, wo in sorted(fehlende_in_ausdruck.items()):
+    probleme.append("Ausdruck verweist auf fehlenden Alias %s: %s" % (a, ", ".join(sorted(wo))[:200]))
+for a, wo in sorted(fehlende_in_formel.items()):
+    probleme.append("Formel verweist auf unbekannten Namen %s: %s" % (a, ", ".join(sorted(wo))[:200]))
+ungueltig = []
+for o in doc.Objects:
+    try:
+        st = o.State
+    except Exception:
+        st = []
+    if "Invalid" in st or "Error" in st:
+        ungueltig.append("%s (%s)" % (o.Label, o.Name))
+if ungueltig:
+    probleme.append("Objekte mit Fehlerstatus: %s" % ", ".join(ungueltig)[:1500])
+
+# --------------------------------------------------------------------------- Dateien schreiben
+p_csv = os.path.join(ziel, "Param_Tabelle.csv")
+with open(p_csv, "w", newline="", encoding="utf-8") as f:
+    wtr = csv.writer(f, delimiter=";")
+    wtr.writerow(["Zeile", "Typ", "Abschnitt", "Alias", "Inhalt", "Wert", "Einheit", "Quelle", "Beschreibung",
+                  "Spalte_E", "Extra", "n_Ausdruck", "n_Formel", "Makros", "Klasse"])
+    for z in zeilen:
+        a = z["Alias"]
+        if z["Typ"] == "Abschnitt":
+            wtr.writerow([z["Zeile"], "Abschnitt", z["Abschnitt"], "", "", "", "", "", z["Beschreibung"],
+                          "", "", "", "", "", ""])
+            continue
+        na = len(in_ausdruck.get(a, ())) if a else 0
+        nf = len(in_formel.get(a, ())) if a else 0
+        mk = sorted(in_makro.get(a, ())) if a else []
+        klasse = ("Geometrie" if na else "Formel" if nf else "nur Makro" if mk else "unbenutzt") if a else "kaputt"
+        wtr.writerow([z["Zeile"], z["Typ"], z["Abschnitt"], a, z["Inhalt"], z["Wert"], z["Einheit"], z["Quelle"],
+                      z["Beschreibung"], z["Spalte_E"], z.get("Extra", ""), na, nf, ", ".join(mk), klasse])
+
+p_teile = os.path.join(ziel, "Param_Teile.csv")
+with open(p_teile, "w", newline="", encoding="utf-8") as f:
+    wtr = csv.writer(f, delimiter=";")
+    wtr.writerow(["Gruppe", "Label", "Name", "Typ", "gültig", "Volumen", "XMin", "XMax", "YMin", "YMax", "ZMin", "ZMax"])
+    for g in ("01_Kaufteile", "02_Druckteile"):
+        grp = None
+        for o in doc.Objects:
+            if o.Label == g:
+                grp = o
+        if grp is None:
+            continue
+        for o in grp.Group:
+            try:
+                s = o.Shape
+                bb = s.BoundBox
+                wtr.writerow([g, o.Label, o.Name, o.TypeId, s.isValid(), "%.1f" % s.Volume,
+                              "%.2f" % bb.XMin, "%.2f" % bb.XMax, "%.2f" % bb.YMin, "%.2f" % bb.YMax,
+                              "%.2f" % bb.ZMin, "%.2f" % bb.ZMax])
+            except Exception as e:
+                wtr.writerow([g, o.Label, o.Name, o.TypeId, "FEHLER %s" % e] + [""] * 7)
+
+klassen = {}
+for z in zeilen:
+    if z["Typ"] == "Abschnitt":
+        continue
+    a = z["Alias"]
+    k = ("Geometrie" if in_ausdruck.get(a) else "Formel" if in_formel.get(a) else
+         "nur Makro" if in_makro.get(a) else "unbenutzt") if a else "kaputt"
+    klassen[k] = klassen.get(k, 0) + 1
+p_md = os.path.join(ziel, "Param_Export.md")
+with open(p_md, "w", encoding="utf-8") as f:
+    f.write("# Param-Export Spritzenpumpe\n\n")
+    f.write("- Datum: %s\n- FreeCAD: %s\n- Datei: %s\n" % (time.strftime("%Y-%m-%d %H:%M"),
+                                                          ".".join(App.Version()[:3]), doc.FileName or "(ungespeichert)"))
+    f.write("- Letzte belegte Zeile: %d, Zeilen mit Inhalt: %d, Aliase: %d, Abschnitte: %d\n"
+            % (max_zeile, len(zeilen), len(aliase), sum(1 for z in zeilen if z["Typ"] == "Abschnitt")))
+    f.write("- Verwendung: %s\n" % ", ".join("%s %d" % kv for kv in sorted(klassen.items())))
+    f.write("- Objekte im Dokument: %d\n\n" % len(doc.Objects))
+    f.write("## Probleme (%d)\n\n" % len(probleme))
+    for p in probleme:
+        f.write("- %s\n" % p)
+    f.write("\n## Makros im Makroordner (%s)\n\n| Datei | geändert | Bytes | Aliase |\n|---|---|---|---|\n" % makro_ordner)
+    for n, t, b, k in makros:
+        f.write("| %s | %s | %d | %d |\n" % (n, t, b, k))
+    f.write("\n## Abschnitte der Tabelle\n\n")
+    for z in zeilen:
+        if z["Typ"] == "Abschnitt":
+            f.write("- Zeile %d: %s\n" % (z["Zeile"], z["Beschreibung"]))
+
+App.Console.PrintMessage("Param-Export fertig: %d Zeilen, %d Aliase, %d Probleme.\n  %s\n  %s\n  %s\n"
+                         % (len(zeilen), len(aliase), len(probleme), p_md, p_csv, p_teile))

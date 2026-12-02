@@ -1,0 +1,868 @@
+# -*- coding: utf-8 -*-
+# D11_D12_Gestaltung.FCMacro – Gehäuse Flachpult: USB-Fassung, DC-Blende, Leitungsclip und Symbole (FreeCAD 1.1)
+#
+# Zweck (14.10.2026 abends, Rückmeldung des Nutzers): Was das alte Gehäuse schon hatte, kommt ins Flachpult zurück,
+# die Netzbuchse wandert auf die linke Stirnseite.
+#   1. Micro-USB des Pico (rechte Stirnwand, Unterteil): Fassung nach der Außenkontur des Buchsenkragens (STEP, Achteck
+#      8,0 x 2,93), rundum GG_USB_Spiel größer, außen mit einer Rundung GG_USB_R in eine flache Mulde GG_USB_Mulde_*
+#      mit Fase am Rand (wie D11_Korrektur_2 und Gehaeuse_Gestaltung vom 06.10.2026). Daneben das USB-Symbol.
+#   2. Netzbuchse links (Stand 3, 15.10.2026): Anschlussblende D26 mit Buchse über K_Rad_gross (GG_DC_Y, GG_Bl_Z).
+#      Seit 31.10.2026 neue Buchse (GG_DC_Typ 2, Maße DC2_* in Messwerte): von außen eingeschoben, Flansch Ø12,5 außen
+#      auf der Blende, Gewinde Ø10,8 durch die Blende, Kontermutter SW 14 innen. Die Mutter braucht Platz zwischen der
+#      Rahmenleiste im Deckel (oben) und dem großen Riemenrad (hinten unten): Buchse und Blende 7 mm weiter vorn
+#      (Y 69 statt 76), Buchse 2,6 mm tiefer. GG_DC_Typ 1 = alte Buchse (von innen, Mutter außen, so gedruckt).
+#      01.11.2026: Mutter in einer Sechskant-Tasche innen in der Blende (GG_DC2_Tasche_T, Flächen oben/unten): Sie
+#      dreht nicht mit und liegt axial neben dem Bord des Riemenrads, so passt dieselbe Blende auch ins alte Gehäuse
+#      (Lage Y 76). Symbole größer (Polarität, Netzteil, Akku), Schrift 4,2 statt 5 hoch, Gravur der Blende
+#      GG_Bl_Gravur (0,8, doppelt so tief wie GG_Gravur). Außenmaße der Blende unverändert.
+#      Sie reicht über die Teilung bis GG_Bl_Z0 ins Unterteil, wird von oben in dessen Nut geschoben und von beiden
+#      Gehäusevierteln gehalten: Falz ringsum (Lippen außen vor dem Kragen, gegen Zug), innen ein Rahmen im Deckel und
+#      ein Block im Unterteil (gegen Druck von außen). Der Deckel hebt frei ab, Blende, Buchse und Leitung bleiben.
+#      Kabelkanal D29 auf D03 führt die Leitung über Riemen und Motor nach vorn und vor dem Motor nach unten zur Platine
+#      (K_DC_Leitung). Eingeprägt über die ganze Blende (Stand 4, 21.10.2026): Polaritätszeichen, SPANNUNG ⎓ und STROM groß in zwei Zeilen, unten Netzteil und Akku. Druck mit
+#      der Sichtseite unten (Symbole mehrfarbig möglich).
+#   3. Leitungsclip (linke Stirnwand des Deckels, unter der Mulde): Schwalbenschwanznut LC_Nut_* von oben offen
+#      (Einschub aus der Mulde), innen eine Verstärkung. D24_Leitungsclip (Ring senkrecht, Leitung nach unten) und
+#      D25_Leitungsclip (Ring auf der Spritzenachse, Leitung gerade weg) wie am 06.10.2026; CLIP_ZEIGEN wählt den
+#      sichtbaren. Clip von oben einschieben, er sitzt auf dem Nutende (LC_Z0).
+#      Seit 29.11.2026 hält ein Magnetpaar 6 x 2 (LC_Mag_*) den Clip gegen Herausfallen: im Deckel eine Tasche von innen
+#      hinter dem Nutgrund (0,6 Wand, runder Buckel auf der Verstärkung), im Clip eine geschlossene Tasche vor der
+#      Anlagefläche (0,6 Wand), eingeschoben von unten durch einen Schlitz. Beide liegen auf der Mitte der Zunge
+#      (Y Achse_Y, Z Mitte des Clips): Um 180° um die Wandnormale gedreht (Stauposition, D25 hängt dann nach unten)
+#      sitzt der Clipmagnet wieder genau vor dem Deckelmagneten und dieselbe Polseite zeigt zur Wand. Pole: Deckelmagnet
+#      und Clipmagnete so einkleben, dass sie sich anziehen (alle Clips gleich). D24 dafür 0,4 tiefer (Ring weiter außen).
+#   4. Symbole (GG_Gravur tief): Spritze im Grund der Mulde links (Nadelseite), Pfeil auf dem Deckel hinter dem Fenster
+#      über D07, zeigt auf den Schlitz der Flanschgabel.
+#   (Fase am Fenster über D07 vom 15.10.2026 wieder entfernt: an der Stirnwand zu wenig Rand, sie lief nicht ringsum.
+#   Die Einführhilfe für den Flansch ist der Einlauftrichter von D07.)
+#   (Fingermulden vom 15.10.2026 wieder entfernt, Wunsch des Nutzers; GG_FM_* in Param_Aufraeumen LOESCHEN.)
+#
+# Das Makro geht von den Formen aus, die D11_D12_Flachpult gebaut hat. Beim ersten Lauf merkt es sie sich (gg_roh_*,
+# ausgeblendet); läuft es noch einmal, ohne dass D11_D12_Flachpult dazwischen lief, startet es wieder von dort.
+# Reihenfolge: nach D11_D12_Flachpult, vor D11_D12_Teilung (die Hälften übernehmen alles). Nach jedem Lauf von
+# D11_D12_Flachpult wiederholen, danach D11_D12_Teilung.
+import sys, importlib, math
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+SPANNUNG = "15 V"                     # Netzteil Mean Well GSM36E15-P1J (Trägerplatine v2): 15 V, 2,4 A
+STROM = "2.4 A"                       # Punkt statt Komma (Wunsch des Nutzers, 20.10.2026)
+SCHRIFT = "C:/Windows/Fonts/arialbd.ttf"
+# Blende: kräftigere Schrift (21.10.2026: in Arial Bold 2,5 mm sah die 5 mit der 0,4-Düse wie eine 3 aus)
+SCHRIFT_BLENDE = "C:/Windows/Fonts/ariblk.ttf" if os.path.isfile("C:/Windows/Fonts/ariblk.ttf") else SCHRIFT
+BL_TEXT_H = 4.2                       # Schrifthöhe der Nennwerte auf der Blende (Großbuchstaben, mm; bis 31.10. 5,0)
+CLIP_ZEIGEN = "D24"                   # sichtbarer Leitungsclip: "D24" (nach unten) oder "D25" (gerade weg)
+
+doc, sh = H.start()
+for _a, _m in (("GH_Wand_Z0", "Layout_Flachpult"), ("Pico_Z0", "Platine_v2_Platzhalter"),
+               ("FG_Schlitz_X0", "D07_Flanschgabel_4"), ("DK_FF_Y1", "D11_D12_Flachpult"), ("DC_Gewinde_D", "Spritzenpumpe_Makro_5"),
+               ("DC2_Gewinde_D", "Messwerte")):
+    if H._zelle(_a) is None:
+        raise RuntimeError("Erst %s ausführen (%s fehlt)." % (_m, _a))
+u_o, d_o = doc.getObject("D11_Unterteil"), doc.getObject("D12_Deckel")
+if u_o is None or d_o is None:
+    raise RuntimeError("D11_Unterteil oder D12_Deckel fehlt: erst D11_D12_Flachpult ausführen.")
+
+# DC-Blende vom Rand weg (15.10.2026): Lage einmal umstellen, wenn noch die Werte vom 14.10. stehen
+BL_NEU = {"GG_DC_Y": "76", "GG_DC_Z": "=GG_Bl_Z + 4", "GG_Bl_Z": "50"}
+bl_umstellen = H._zelle("GG_Bl_Z") is not None and H._zelle("GG_Bl_Lage") is None
+# Pico auf hohen Buchsenleisten (15.10.2026, 8,4 mm): Fassung 3,4 mm höher, die Mulde 9 hoch käme zu nah an die Teilung.
+# Einmal auf 8 umstellen, wenn noch der alte Wert steht (Rand um die Fassung oben/unten dann 2,0).
+usb_umstellen = (H._zelle("GG_USB_Mulde_H") is not None and abs(H.wert("GG_USB_Mulde_H") - 9) < 1e-6
+                 and H.wert("Pico_Buchse_H") > 6)
+neu_werte = dict(BL_NEU if bl_umstellen else {}, **({"GG_USB_Mulde_H": "8"} if usb_umstellen else {}))
+# 20.10.2026 (Nutzer): Wand unter der Mulde war mit 0,7 mm zu dünn (wurde beim Druck auf der Stirnseite als Brücke
+# über die Mulde gedruckt). Mulde 1,3 statt 1,8 tief, Restwand 1,2; einmal umstellen, wenn noch der alte Wert steht.
+if H._zelle("GG_USB_Mulde_T") is not None and abs(H.wert("GG_USB_Mulde_T") - 1.8) < 1e-6:
+    neu_werte["GG_USB_Mulde_T"] = "1.3"
+    # Rundung am Einlauf wie bisher wirksam (0,3; war durch die dünne Restwand begrenzt): größer würde die Öffnung im
+    # Muldenboden breiter und der Rand um die Fassung schmaler als 2 mm
+    neu_werte["GG_USB_R"] = "0.3"
+
+H.param_ergaenzen("Gehäuse Flachpult: Gestaltung (D11_D12_Gestaltung)", [
+    ("GG_Gravur", "0.4", "mm", "Tiefe der eingeprägten Symbole und Schrift", "Annahme"),
+    # Micro-USB-Fassung (wie D11_Korrektur_2, 06.10.2026)
+    ("GG_USB_Y", "=Pico_Y0 + Pico_B / 2", "mm", "Micro-USB: Mitte (Y)", "Formel"),
+    ("GG_USB_Z", "=Pico_Z0 + Pico_H", "mm", "Micro-USB: Bezug = Oberseite der Pico-Platine (Z)", "Formel"),
+    ("GG_USB_Spiel", "0.2", "mm", "Micro-USB-Fassung: Luft rundum um den Buchsenkragen", "Annahme"),
+    ("GG_USB_R", "0.3", "mm", "Micro-USB-Fassung: Rundung außen (höchstens Restwand - 0,4)", "Annahme"),
+    ("GG_USB_Mulde_B", "13", "mm", "Mulde außen um die Micro-USB-Fassung: Breite (Y), für dicke Steckerkörper", "Annahme"),
+    ("GG_USB_Mulde_H", "8", "mm", "Mulde um die Micro-USB-Fassung: Höhe (Z)", "Annahme"),
+    ("GG_USB_Mulde_T", "1.3", "mm", "Mulde um die Micro-USB-Fassung: Tiefe (Restwand = Wand - Tiefe, mind. 1,2)", "Annahme"),
+    ("GG_USB_Mulde_Fase", "0.6", "mm", "Micro-USB-Mulde: Fase 45° am äußeren Rand", "Annahme"),
+    # Netzbuchse in der Blende D26 (linke Stirnseite, mittig über K_Rad_gross)
+    ("GG_DC_Y", "76", "mm", "DC-Buchse: Mitte (Y), über K_Rad_gross, gut 9 mm Rand zur Hinterkante", "Annahme"),
+    ("GG_DC_Z", "=GG_Bl_Z + 4", "mm", "DC-Buchse: Mitte (Z), 4 mm über der Mitte der Blende (darunter die Schrift)", "Formel"),
+    ("GG_DC_Loch_D", "=DC_Gewinde_D + 0.4", "mm", "DC-Buchse: Loch in Blende und Wand", "Formel"),
+    ("GG_Bl_B", "26", "mm", "DC-Blende: Breite (Y), mittig auf der Buchse", "Annahme"),
+    ("GG_Bl_H", "20", "mm", "DC-Blende: Höhe (Z)", "Annahme"),
+    ("GG_Bl_Z", "50", "mm", "DC-Blende: Mitte (Z), etwa 10 mm Rand zur Teilung und zur oberen Fase", "Annahme"),
+    ("GG_Bl_Lage", "2", "", "DC-Blende: Stand der Lage (2 = vom Rand weg, 15.10.2026; stellt GG_DC_Y/Z und GG_Bl_Z einmal um)",
+     "fest"),
+    ("GG_Bl_R", "3", "mm", "DC-Blende: Eckradius", "Annahme"),
+    ("GG_Bl_Luft", "0.15", "mm", "Anschlussblende: Fuge je Seite zum Deckel", "Annahme"),
+    ("GG_Bl_Falz", "1.5", "mm", "Anschlussblende: Kragen innen so viel breiter (Falz hinter den Lippen des Deckels)", "Annahme"),
+    ("GG_Bl_Z0", "12", "mm", "Anschlussblende: Unterkante (steckt im Unterteil, von oben eingeschoben)", "Annahme"),
+    ("GG_Bl_Rahmen_Z0", "47", "mm", "Anschlussblende: Rahmen innen im Deckel ab hier (über dem Riemenrad K_Rad_gross)", "Annahme"),
+    ("GG_Bl_Rahmen_T", "2.5", "mm", "Anschlussblende: Rahmen innen im Deckel, dick (X)", "Annahme"),
+    ("GG_Bl_Stuetze_Z1", "17", "mm", "Anschlussblende: Block innen im Unterteil bis hier (unter dem Riemenrad)", "Annahme"),
+    ("GG_Bl_Stuetze_T", "4.5", "mm", "Anschlussblende: Block innen im Unterteil, dick (X, bis vor D19)", "Annahme"),
+    ("GG_KK_B", "4.5", "mm", "Kabelkanal D29: innen breit (Leitung 2-adrig bis etwa Ø 4)", "Annahme"),
+    ("GG_KK_H", "4.5", "mm", "Kabelkanal D29: innen hoch über dem Boden", "Annahme"),
+    ("GG_KK_Wand", "1.2", "mm", "Kabelkanal D29: Wand", "Annahme"),
+    ("GG_KK_Boden", "1.5", "mm", "Kabelkanal D29: Boden (Kopf der M2-Schraube liegt darauf)", "Annahme"),
+    ("GG_KK_Z0", "33", "mm", "Kabelkanal D29: Fallrohr vor dem Motor endet unten (über den Bauteilen der Platine)", "Annahme"),
+    ("GG_Leitung_D", "3.5", "mm", "Leitung von der Netzbuchse zur Platine (2 Adern), Ø im Modell", "Annahme"),
+    # Leitungsclip D24/D25 (wie Gehaeuse_Gestaltung, 06.10.2026), Nut unter der Mulde in der linken Stirnwand
+    ("LC_H", "14", "mm", "Leitungsclip: Höhe", "Annahme"),
+    ("LC_Z0", "=Achse_Z - GH_Mulde_R - LC_H - 4", "mm", "Leitungsclip: Unterkante (Ende der Schwalbenschwanznut)", "Formel"),
+    ("LC_Nut_B", "5", "mm", "Leitungsclip: Nut außen breit (Schwalbenschwanz, innen breiter)", "Annahme"),
+    ("LC_Nut_T", "1.4", "mm", "Leitungsclip: Nut tief", "Annahme"),
+    ("LC_Nut_Hinter", "0.8", "mm", "Leitungsclip: Hinterschnitt je Seite", "Annahme"),
+    ("LC_Luft", "0.1", "mm", "Leitungsclip: Luft je Seite in der Nut", "Annahme"),
+    ("LC_Polster_T", "1.5", "mm", "Leitungsclip: Verstärkung innen hinter der Nut", "Annahme"),
+    ("LC_Leitung_D", "3.4", "mm", "Leitungsclip: Ring für die Leitung, Innendurchmesser", "Annahme"),
+    ("LC_Oeffnung", "2.4", "mm", "Leitungsclip: Einschnapp-Öffnung des Rings", "Annahme"),
+    ("LC_Wand", "1.6", "mm", "Leitungsclip: Wand um den Ring", "Annahme"),
+    ("LC2_Z", "=Achse_Z", "mm", "Leitungsclip D25: Höhe der Ringachse (Spritzenachse: Leitung gerade)", "Formel"),
+    ("LC2_T", "4", "mm", "Leitungsclip D25: Plattendicke (X, Länge des Rings)", "Annahme"),
+    ("LC2_B", "9", "mm", "Leitungsclip D25: Plattenbreite (Y)", "Annahme"),
+    # Magnet hält den Clip (29.11.2026, Wunsch des Nutzers): je ein Magnet 6 x 2 im Deckel hinter der Nut und im Clip,
+    # beide auf der Mitte der Zunge, damit der Clip auch um 180° gedreht (Stauposition) gehalten wird
+    ("LC_Mag_D", "6", "mm", "Leitungsclip: Magnet Durchmesser (Scheibe 6 x 2, Neodym)", "Annahme"),
+    ("LC_Mag_T", "2", "mm", "Leitungsclip: Magnet Dicke", "Annahme"),
+    ("LC_Mag_Spiel", "0.1", "mm", "Leitungsclip: Magnettasche je Seite größer (Magnet eingeklebt)", "Annahme"),
+    ("LC_Mag_Boden", "0.6", "mm", "Leitungsclip: Deckel, Wand zwischen Nutgrund und Magnet (3 Schichten)", "Annahme"),
+    ("LC_Mag_Wand", "0.6", "mm", "Leitungsclip: Clip, Wand zwischen Magnet und Anlage an der Stirnwand", "Annahme"),
+    ("LC_Mag_Buckel", "0.4", "mm", "Leitungsclip: Deckel, Buckel innen steht so weit über den Magneten", "Annahme"),
+    # Fenster über D07: Einlauffase (wie bis 14.10. in Gehaeuse_Gestaltung)
+], ueberschreiben=(neu_werte or None))
+if bl_umstellen:
+    for _a, _t in (("GG_DC_Y", "DC-Buchse: Mitte (Y), über K_Rad_gross, gut 9 mm Rand zur Hinterkante"),
+                   ("GG_DC_Z", "DC-Buchse: Mitte (Z), 4 mm über der Mitte der Blende (darunter die Schrift)"),
+                   ("GG_Bl_Z", "DC-Blende: Mitte (Z), etwa 10 mm Rand zur Teilung und zur oberen Fase")):
+        sh.set("A%d" % H._zeile(H._zelle(_a)), _t)
+        sh.set("D%d" % H._zeile(H._zelle(_a)), "Formel" if _a == "GG_DC_Z" else "Annahme")
+# Neue Netzbuchse (31.10.2026): Lage aus dem Platz für die Kontermutter innen (Rahmenleiste oben, Riemenrad hinten)
+DC_LAGE = {
+    "GG_DC_Y": "=GG_DC_Typ > 1 ? 69 : 76",
+    "GG_DC_Z": "=GG_DC_Typ > 1 ? GG_Bl_Z + GG_Bl_H / 2 - DC2_Mutter_SW / 2 - GG_DC2_Tasche_Luft - 0.65 : GG_Bl_Z + 4",
+    "GG_DC_Loch_D": "=GG_DC_Typ > 1 ? DC2_Gewinde_D + 0.4 : DC_Gewinde_D + 0.4",
+}
+H.param_ergaenzen("Gehäuse Flachpult: Gestaltung (D11_D12_Gestaltung)", [
+    ("GG_DC_Typ", "2", "", "Netzbuchse: 2 = neue (von außen, Flansch außen, Kontermutter innen, 31.10.2026), "
+     "1 = alte (von innen, Mutter außen, so gedruckt)", "Annahme"),
+    ("GG_DC2_Tasche_T", "1.5", "mm", "Neue Netzbuchse: Sechskant-Tasche für die Kontermutter innen in der Blende, tief "
+     "(Mutter axial neben dem Bord des Riemenrads; Rest der Blende davor = Wand - Tiefe)", "Annahme"),
+    ("GG_DC2_Tasche_Luft", "0.15", "mm", "Neue Netzbuchse: Sechskant-Tasche, Luft je Seite um die Mutter", "Annahme"),
+    ("GG_Bl_Gravur", "0.8", "mm", "Anschlussblende D26: Tiefe der Gravur (doppelt GG_Gravur, mit der 0,4-Düse gut "
+     "lesbar; 01.11.2026)", "Annahme"),
+], ueberschreiben=DC_LAGE)
+for _a, _t in (("GG_DC_Y", "DC-Buchse: Mitte (Y); neue Buchse 69 (Mutter innen frei vom Riemenrad), alte 76"),
+               ("GG_DC_Z", "DC-Buchse: Mitte (Z); neue Buchse: Mutter-Tasche (Fläche oben) 0,65 unter der Oberkante "
+                           "der Blende, alte 4 über der Mitte")):
+    sh.set("A%d" % H._zeile(H._zelle(_a)), "'" + _t)
+    sh.set("D%d" % H._zeile(H._zelle(_a)), "'Formel")
+doc.recompute()
+w = H.wert
+V = App.Vector
+X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
+L, T, HH, W, ZT, ZB = w("Gehaeuse_L"), w("Gehaeuse_T"), w("Gehaeuse_H"), w("Wand"), w("Teilung_Z"), w("GH_Wand_Z0")
+TIEFE = w("GG_Gravur")
+
+
+# --------------------------------------------------------------------------- Ausgangsformen
+def ausgang(o, name_roh):
+    """Form von D11_D12_Flachpult. Hat dieses Makro die Form schon bearbeitet (Volumen wie gemerkt), die gemerkte
+    Rohform nehmen, sonst die aktuelle Form als neue Rohform merken."""
+    r = doc.getObject(name_roh)
+    if r is not None and hasattr(o, "GG_Volumen") and abs(o.Shape.Volume - o.GG_Volumen) < 1e-3:
+        return r.Shape.copy()
+    r = r or doc.addObject("Part::Feature", name_roh)
+    r.Shape = o.Shape.copy()
+    H._verstecken([r])
+    return o.Shape.copy()
+
+
+unterteil = ausgang(u_o, "gg_roh_unterteil")
+deckel = ausgang(d_o, "gg_roh_deckel")
+end_links = [f for f in deckel.Faces if isinstance(f.Surface, Part.Plane) and abs(f.BoundBox.XMax) < 1e-4
+             and abs(f.BoundBox.XMin) < 1e-4]
+stirn_links = max(end_links, key=lambda f: f.Area) if end_links else None
+
+
+# --------------------------------------------------------------------------- Hilfen: 2D-Formen und Gravur
+def strich(p, q, b):
+    """Rechteck von p nach q mit Breite b (lokale 2D-Koordinaten)."""
+    p, q = V(p[0], p[1], 0), V(q[0], q[1], 0)
+    d = q - p
+    d.normalize()
+    n = V(-d.y, d.x, 0) * (b / 2)
+    return Part.Face(Part.makePolygon([p + n, q + n, q - n, p - n, p + n]))
+
+
+def scheibe(c, r):
+    return Part.Face(Part.Wire(Part.makeCircle(r, V(c[0], c[1], 0))))
+
+
+def vieleck(punkte):
+    pts = [V(x, y, 0) for x, y in punkte]
+    return Part.Face(Part.makePolygon(pts + [pts[0]]))
+
+
+def rechteck(u0, v0, u1, v1):
+    return vieleck([(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+
+
+def rahmen(u0, v0, u1, v1, b):
+    return rechteck(u0, v0, u1, v1).cut(rechteck(u0 + b, v0 + b, u1 - b, v1 - b))
+
+
+def rundrechteck(u0, v0, u1, v1, r):
+    """Fläche: Rechteck mit Eckradius r (lokal, Ebene z = 0)."""
+    innen = Part.makePolygon([V(u0 + r, v0 + r, 0), V(u1 - r, v0 + r, 0), V(u1 - r, v1 - r, 0), V(u0 + r, v1 - r, 0),
+                              V(u0 + r, v0 + r, 0)])
+    return Part.Face(innen.makeOffset2D(r, 0))
+
+
+def text(t, hoehe, schrift=None):
+    """Schrift als Flächen (lokal, Grundlinie bei v = 0). None, wenn die Schrift fehlt."""
+    schrift = schrift or SCHRIFT
+    if not os.path.isfile(schrift):
+        return None
+    ordner, datei = os.path.split(schrift)
+    zeichen = Part.makeWireString(t, ordner + "/", datei, hoehe, 0)
+    return Part.Compound([Part.makeFace(z_, "Part::FaceMakerBullseye") for z_ in zeichen if z_])
+
+
+def verschoben(form, du, dv):
+    f = form.copy()
+    f.translate(V(du, dv, 0))
+    return f
+
+
+def koerper(flaechen, tiefe, aussen=1.0):
+    """Lokale Flächen (Ebene z = 0) in z von -tiefe bis +aussen extrudieren und vereinen."""
+    teile = []
+    for f in flaechen:
+        for ff in (f.Faces if hasattr(f, "Faces") else [f]):
+            g = ff.copy()
+            g.translate(V(0, 0, -tiefe))
+            teile.append(g.extrude(V(0, 0, tiefe + aussen)))
+    k = teile[0].multiFuse(teile[1:]) if len(teile) > 1 else teile[0]
+    return k.removeSplitter()
+
+
+def in_welt(form, o, u, v, n):
+    """Lokale Form (u, v in der Ebene, z nach außen = n) an den Ursprung o setzen."""
+    m = App.Matrix(u.x, v.x, n.x, o.x, u.y, v.y, n.y, o.y, u.z, v.z, n.z, o.z, 0, 0, 0, 1)
+    f = form.copy()
+    f.transformShape(m)
+    return f
+
+
+def raute(achse, p, c, start, laenge):
+    """Prisma mit quadratischem, um 45° gedrehtem Querschnitt (halbe Diagonale c) entlang achse, Mittellinie durch p."""
+    s = c * math.sqrt(2)
+    if achse == "z":
+        b = Part.makeBox(s, s, laenge)
+        b.rotate(V(0, 0, 0), Z, 45)
+        b.translate(V(p[0], p[1] - c, start))
+    elif achse == "x":
+        b = Part.makeBox(laenge, s, s)
+        b.rotate(V(0, 0, 0), X, 45)
+        b.translate(V(start, p[0], p[1] - c))
+    else:
+        b = Part.makeBox(s, laenge, s)
+        b.rotate(V(0, 0, 0), Y, 45)
+        b.translate(V(p[0] - c, start, p[1]))
+    return b
+
+
+gravuren = {"D11": [], "D12": []}                 # (Name, Form) je Teil, für die Prüfung
+
+# ======================================================================= 1. Micro-USB-Fassung (Unterteil, rechts)
+# Außenkontur des Buchsenkragens (STEP, Bauteil "USB microB"): u quer = Y zur Buchsenmitte, v = Z über der Platine
+KONTUR = [(-3.013, 2.694), (3.013, 2.694), (4.0, 1.707), (4.0, 1.446),
+          (2.31, -0.234), (-2.31, -0.234), (-4.0, 1.446), (-4.0, 1.707)]
+uy, uz = w("GG_USB_Y"), w("GG_USB_Z")
+spiel = w("GG_USB_Spiel")
+rest = W - w("GG_USB_Mulde_T")                    # Wand unter der Mulde, in ihr sitzt die Fassung
+rund = max(0.0, min(w("GG_USB_R"), rest - 0.4))    # Einlauf passt in die Restwand
+
+
+def kontur(versatz, x):
+    draht = Part.makePolygon([V(0, u_, v_) for u_, v_ in KONTUR + [KONTUR[0]]])
+    if versatz > 1e-6:
+        draht = draht.makeOffset2D(versatz, 0)
+    draht.translate(V(x, 0, 0))
+    return draht
+
+
+gerade = Part.Face(kontur(spiel, -rund)).extrude(V(-(rest + 1.0 - rund), 0, 0))
+if rund > 0.05:
+    schnitte = []
+    for i in range(9):
+        t_ = rund * (1 - i / 8.0)                                 # Tiefe unter dem Boden der Mulde
+        schnitte.append(kontur(spiel + rund - (rund ** 2 - (rund - t_) ** 2) ** 0.5, -t_))
+    schnitte.append(kontur(spiel + rund + 0.5, 0.5))
+    fassung = gerade.fuse(Part.makeLoft(schnitte, True, True)).removeSplitter()
+else:
+    fassung = gerade.fuse(Part.Face(kontur(spiel, 0)).extrude(V(1.0, 0, 0))).removeSplitter()
+fassung.translate(V(L - w("GG_USB_Mulde_T"), uy, uz))
+z_mitte = (min(v_ for _u, v_ in KONTUR) + max(v_ for _u, v_ in KONTUR)) / 2
+mb, mh, mt, cu = w("GG_USB_Mulde_B"), w("GG_USB_Mulde_H"), w("GG_USB_Mulde_T"), w("GG_USB_Mulde_Fase")
+mz0, mz1 = uz + z_mitte - mh / 2, uz + z_mitte + mh / 2
+mulde = Part.makeBox(mt + 1, mb, mh, V(L - mt, uy - mb / 2, mz0))
+
+
+def rechteck_x(x_, d_):
+    return Part.makePolygon([V(x_, uy - mb / 2 - d_, mz0 - d_), V(x_, uy + mb / 2 + d_, mz0 - d_),
+                             V(x_, uy + mb / 2 + d_, mz1 + d_), V(x_, uy - mb / 2 - d_, mz1 + d_),
+                             V(x_, uy - mb / 2 - d_, mz0 - d_)])
+
+
+mulde_fase = Part.makeLoft([rechteck_x(L - cu, 0.0), rechteck_x(L + 0.5, cu + 0.5)], True)
+unterteil = unterteil.cut([fassung, mulde, mulde_fase])
+
+# USB-Symbol rechts neben der Mulde (Blick von rechts: u = +Y, v = +Z, außen = +X)
+usb = [strich((0, 0), (9.0, 0), 0.8), scheibe((-0.6, 0), 1.1),
+       vieleck([(8.8, -1.3), (11.2, 0), (8.8, 1.3)]),
+       strich((2.6, 0), (4.6, 1.9), 0.7), scheibe((4.6, 1.9), 0.35), strich((4.6, 1.9), (6.6, 1.9), 0.7),
+       scheibe((7.2, 1.9), 0.8),
+       strich((4.2, 0), (6.0, -1.9), 0.7), scheibe((6.0, -1.9), 0.35), strich((6.0, -1.9), (7.6, -1.9), 0.7),
+       rechteck(7.5, -2.6, 8.9, -1.2)]
+o_usb = V(L, uy + mb / 2 + cu + 2.5 + 1.7, uz + z_mitte)
+g_usb = in_welt(koerper(usb, TIEFE), o_usb, Y, Z, X)
+gravuren["D11"].append(("USB-Symbol", g_usb))
+unterteil = unterteil.cut(g_usb)
+
+# ======================================================================= 2. Anschlussblende mit Netzbuchse (links)
+# Stand 3 (15.10.2026): Die Blende D26 reicht über die Teilung bis GG_Bl_Z0 ins Unterteil und wird dort von oben in eine
+# Nut geschoben; beide Gehäuseviertel halten sie nach außen und nach innen, ohne Halter am Motorhalter.
+#   - Ringsum Falz: außen ist die Blende so groß wie die Öffnung, innen hat sie einen Kragen GG_Bl_Falz breiter. Die
+#     Lippen von Deckel und Unterteil liegen außen vor dem Kragen (hält gegen Zug, z. B. Stecker ziehen). Fuge
+#     GG_Bl_Luft, bündig, keine Schattenfuge. Der Deckel hebt nach oben ab, die Blende bleibt im Unterteil stehen.
+#   - Gegen Druck von außen (Stecker einstecken) liegt die Blende innen an: oben an einem Rahmen im Deckel (Leisten
+#     neben und über der Buchse, ab GG_Bl_Rahmen_Z0 über dem Riemenrad), unten an einem Block im Unterteil (bis
+#     GG_Bl_Stuetze_Z1 unter dem Riemenrad). Dazwischen läuft innen der Riemen, dort trägt nur der Falz.
+#   - Kabelkanal D29 auf der Oberkante von D03 (2 x M2 x 6): führt die Leitung über Riemen und Motor nach vorn, vor dem
+#     Motor ein Fallrohr nach unten zur Platine (Eingang J3 links hinten). K_DC_Leitung zeigt den Weg.
+dcy, dcz = w("GG_DC_Y"), w("GG_DC_Z")
+DC2 = w("GG_DC_Typ") > 1.5                        # neue Buchse: Flansch außen, Kontermutter innen
+nut_r = w("DC2_Flansch_D") / 2 if DC2 else w("DC_Mutter_D") / 2   # außen auf der Blende
+r_innen = w("DC2_Mutter_SW") / 3 ** 0.5 if DC2 else w("DC_Koerper_D") / 2   # innen an der Blende (Mutter über Eck, Y)
+h_innen = w("DC2_Mutter_SW") / 2 if DC2 else w("DC_Koerper_D") / 2           # Mutter halb hoch (Flächen oben/unten, Z)
+TIEFE_BL = w("GG_Bl_Gravur")
+
+
+def sechskant_x(sw, x0, x1, y, z):
+    """Sechskant (Schlüsselweite sw, Flächen oben und unten) entlang X von x0 bis x1, Mitte (y, z)."""
+    r_ = sw / 3 ** 0.5
+    pts = [V(x0, y + r_ * math.cos(math.radians(a_)), z + r_ * math.sin(math.radians(a_))) for a_ in range(0, 360, 60)]
+    return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(x1 - x0, 0, 0))
+bb_, bh_, br_, bl_, fz = w("GG_Bl_B"), w("GG_Bl_H"), w("GG_Bl_R"), w("GG_Bl_Luft"), w("GG_Bl_Falz")
+blz = w("GG_Bl_Z")
+U_L, N_L = V(0, -1, 0), V(-1, 0, 0)               # Blick von links auf die Stirnseite: u nach rechts = -Y
+o_bl = V(0, dcy, blz)                             # Mitte des Schriftfelds (lokal u = 0, v = 0)
+W2 = W / 2
+b_oben = blz + bh_ / 2                            # Oberkante der Blende außen
+b_unten = w("GG_Bl_Z0")                           # Unterkante der Blende (im Unterteil)
+by0, by1 = dcy - bb_ / 2, dcy + bb_ / 2
+
+
+def rund_yz(y0, y1, z0, z1, r, x0, x1):
+    """Prisma von X = x0 bis x1 über Y y0..y1, Z z0..z1 mit Eckradius r."""
+    innen = Part.makePolygon([V(x0, y0 + r, z0 + r), V(x0, y1 - r, z0 + r), V(x0, y1 - r, z1 - r),
+                              V(x0, y0 + r, z1 - r), V(x0, y0 + r, z0 + r)])
+    return Part.Face(innen.makeOffset2D(r, 0)).extrude(V(x1 - x0, 0, 0))
+
+
+# Öffnung in Deckel und Unterteil: außen so groß wie die Blende, innen so groß wie der Kragen (je + Fuge); der Deckel
+# endet an der Teilung (unten offen), das Unterteil (oben offen). Innen bis W + 0,1: Luft zu Rahmen und Block.
+aus_bl = rund_yz(by0 - bl_, by1 + bl_, b_unten - bl_, b_oben + bl_, br_ + bl_, -1, W2 + 0.01).fuse(
+    rund_yz(by0 - fz - bl_, by1 + fz + bl_, b_unten - fz - bl_, b_oben + fz + bl_, br_ + fz + bl_, W2, W + 0.1))
+# Rahmen im Deckel: Leisten vorn, hinten und oben innen an der Wand, über dem Riemenrad
+rz0, rt_ = w("GG_Bl_Rahmen_Z0"), w("GG_Bl_Rahmen_T")
+r_aussen = 1.5                                    # Leiste reicht so weit über den Ausschnitt hinaus (hält an der Wand)
+ry0, ry1 = by0 - fz - bl_ - r_aussen, by1 + fz + bl_ + r_aussen
+rz1 = b_oben + fz + bl_ + r_aussen
+rahmen_d = Part.makeBox(rt_ + 0.01, (by0 + 2.5) - ry0, rz1 - rz0, V(W - 0.01, ry0, rz0)).fuse([
+    Part.makeBox(rt_ + 0.01, ry1 - (by1 - 2.5), rz1 - rz0, V(W - 0.01, by1 - 2.5, rz0)),
+    Part.makeBox(rt_ + 0.01, ry1 - ry0, rz1 - b_oben, V(W - 0.01, ry0, b_oben))])
+deckel = deckel.fuse(rahmen_d).cut(aus_bl)
+# Block im Unterteil hinter dem unteren Teil der Blende (unter dem Riemenrad, zwischen den Schrauben l2 und h1)
+sz1, st_ = w("GG_Bl_Stuetze_Z1"), w("GG_Bl_Stuetze_T")
+stuetze = Part.makeBox(st_ + 0.01, (by1 - 0.5) - (by0 + 0.5), sz1 - ZB, V(W - 0.01, by0 + 0.5, ZB))
+unterteil = unterteil.fuse(stuetze).cut(aus_bl)
+loch = Part.makeCylinder(w("GG_DC_Loch_D") / 2, W + 2, V(-1, dcy, dcz), X)
+blende = rund_yz(by0, by1, b_unten, b_oben, br_, 0, W).fuse(
+    rund_yz(by0 - fz, by1 + fz, b_unten - fz, b_oben + fz, br_ + fz, W2 + 0.1, W)).cut(loch).removeSplitter()
+if DC2:   # Sechskant-Tasche für die Kontermutter innen (01.11.2026)
+    tasche_t = w("GG_DC2_Tasche_T")
+    blende = blende.cut(sechskant_x(w("DC2_Mutter_SW") + 2 * w("GG_DC2_Tasche_Luft"), W - tasche_t, W + 1, dcy,
+                                    dcz)).removeSplitter()
+blende_roh = blende.copy()
+
+# Kabelkanal D29 auf der Oberkante von D03, vorn Fallrohr vor dem Motor nach unten
+mh_x0, mh_x1 = w("Motor_X") - w("Motorhalter_T"), w("Motor_X")
+mh_y0, mh_y1 = w("Motor_Y") - w("Motor_Kante") / 2, w("Motor_Y") + w("Motor_Kante") / 2
+mh_z = w("Motor_Z") + w("Motor_Kante") / 2       # Oberkante D03
+mh_xm = (mh_x0 + mh_x1) / 2
+kk_b, kk_h, kk_w, kk_f = w("GG_KK_B"), w("GG_KK_H"), w("GG_KK_Wand"), w("GG_KK_Boden")
+kk_x0, kk_x1 = mh_xm - kk_b / 2 - kk_w, mh_xm + kk_b / 2 + kk_w
+kk_y1 = mh_y1 + 0.5                               # hinten bis über das Ende von D03 (dort kommt die Leitung von der Buchse)
+kk_ya = mh_y0 - 0.3 - kk_f                        # Rückwand des Fallrohrs vor dem Motor
+kk_z0 = w("GG_KK_Z0")
+kk_top = mh_z + kk_f + kk_h
+y_fr = kk_ya - kk_b                               # Fallrohr vorn offen
+kanal = Part.makeBox(kk_x1 - kk_x0, kk_y1 - kk_ya, kk_f, V(kk_x0, kk_ya, mh_z))                 # Boden
+kanal = kanal.fuse(Part.makeBox(kk_x1 - kk_x0, kk_f, mh_z + kk_f - kk_z0, V(kk_x0, kk_ya, kk_z0)))  # Rückwand Fallrohr
+for x_ in (kk_x0, kk_x1 - kk_w):
+    kanal = kanal.fuse(Part.makeBox(kk_w, kk_y1 - y_fr, kk_top - mh_z, V(x_, y_fr, mh_z)))
+    kanal = kanal.fuse(Part.makeBox(kk_w, kk_ya + kk_f - y_fr, mh_z - kk_z0, V(x_, y_fr, kk_z0)))
+for x_, s_ in ((kk_x0 + kk_w, 1), (kk_x1 - kk_w - 0.5, -1)):          # Lippen oben (Leitung schnappt ein)
+    kanal = kanal.fuse(Part.makeBox(0.5, kk_y1 - kk_ya - kk_f, 0.7, V(x_, kk_ya + kk_f, kk_top - 0.7)))
+kk_s = (mh_y0 + 12.7, mh_y0 + 27.7)               # Schrauben M2 x 6 (neben den Motorlöchern Y Motor_Y ± 15,5)
+kanal = kanal.cut([Part.makeCylinder(1.2, kk_f + 2, V(mh_xm, y_, mh_z - 1), Z) for y_ in kk_s]).removeSplitter()
+# Kernlöcher M2 in der Oberkante von D03 (Werkzeuge, 6 tief)
+d03_loecher = [Part.makeCylinder(w("M2_Kern") / 2, 6.5, V(mh_xm, y_, mh_z - 6), Z) for y_ in kk_s]
+
+# Leitung von der Buchse über das Riemenrad in den Kanal, nach vorn und im Fallrohr nach unten (Modell)
+rl = w("GG_Leitung_D") / 2
+z_kk = mh_z + kk_f + rl                           # im Kanal
+y_fall = kk_ya - kk_b / 2
+dc_ende = (w("DC2_Gewinde_L") + w("DC2_Koerper_L") + w("DC2_Bein_L")) if DC2 else (W + w("DC_L") - w("DC_Gewinde_L"))
+leitung_pkt = [V(dc_ende - 0.5, dcy, dcz), V(mh_xm, kk_y1 + 5, z_kk + 1.0),
+               V(mh_xm, kk_y1 - 0.5, z_kk), V(mh_xm, y_fall, z_kk), V(mh_xm, y_fall, kk_z0 - 3)]
+teile_l = [Part.makeSphere(rl, p_) for p_ in leitung_pkt]
+for p_, q_ in zip(leitung_pkt, leitung_pkt[1:]):
+    teile_l.append(Part.makeCylinder(rl, (q_ - p_).Length, p_, q_ - p_))
+leitung = teile_l[0].multiFuse(teile_l[1:]).removeSplitter()
+
+# Symbole auf der Blende (lokal: u nach rechts, v nach oben, Ursprung Mitte des Schriftfelds)
+bt_ = W
+v_dc = dcz - blz
+netzteil = [rechteck(-2.2, -0.6, 2.2, 3.0), rechteck(-1.55, 3.0, -0.65, 4.4), rechteck(0.65, 3.0, 1.55, 4.4),
+            rechteck(-0.45, -2.7, 0.45, -0.6), rechteck(-1.0, -3.9, 1.0, -2.6)]          # Steckernetzteil
+akku = [rahmen(-2.5, -3.6, 2.5, 3.2, 0.8), rechteck(-1.0, 3.2, 1.0, 4.0),
+        vieleck([(0.35, 1.9), (-1.0, -0.3), (-0.1, -0.3), (-0.45, -2.3), (1.0, 0.25), (0.1, 0.25)])]   # Akku mit Blitz
+# Stand 4 (21.10.2026, Wunsch des Nutzers): Beschriftung und Symbole über die ganze Blende verteilt, wie am
+# Netzanschluss eines Geräts (vorher alles klein neben der Buchse, die untere Hälfte leer; die 5 der 2,5-mm-Schrift sah
+# mit der 0,4-Düse wie eine 3 aus). Von oben: Buchse, Polaritätszeichen (Mitte +), Nennwerte in zwei Zeilen
+# (SCHRIFT_BLENDE, Ziffern BL_TEXT_H hoch), unten Netzteil und Akku mit Blitz. Striche mindestens 0,8 (2 Düsenlinien).
+u_rand = bb_ / 2 - bl_ - 1.5                      # nutzbare halbe Breite (lokal u)
+# unter dem Flansch (außen) und, bei der neuen Buchse, mit 0,5 Abstand unter der Muttertasche (innen)
+v_oben = v_dc - max(nut_r + 1.2, (h_innen + w("GG_DC2_Tasche_Luft") + 0.5) if DC2 else 0.0)
+v_unten = (b_unten - blz) + 1.5                   # über der Unterkante der Blende
+sym = []
+# Polaritätszeichen: ⊖ — C(•) — ⊕ (Hohlstecker innen +); 01.11.2026 größer (vorher Ring 2,4, Strich 0,8: das +
+# lief mit der 0,4-Düse zu)
+r_p, s_p = 3.0, 0.9                               # Ring außen, Strichbreite
+a_p = r_p - s_p - 0.8                             # halbe Länge der Striche von + und − (0,8 Luft zum Ring)
+v_pol = v_oben - r_p
+u_pm = u_rand - r_p
+ring = lambda u_, ra: scheibe((u_, v_pol), ra).cut(scheibe((u_, v_pol), ra - s_p))
+pol = [ring(-u_pm, r_p), strich((-u_pm - a_p, v_pol), (-u_pm + a_p, v_pol), s_p),                       # ⊖
+       ring(u_pm, r_p), strich((u_pm - a_p, v_pol), (u_pm + a_p, v_pol), s_p),
+       strich((u_pm, v_pol - a_p), (u_pm, v_pol + a_p), s_p),                                             # ⊕
+       ring(0, r_p).cut(vieleck([(0, v_pol), (r_p + 1, v_pol - r_p - 1), (r_p + 1, v_pol + r_p + 1)])),  # C, rechts offen
+       scheibe((0, v_pol), 0.95),                                                                         # Mittelstift
+       strich((-u_pm + r_p - 0.2, v_pol), (-r_p + 0.2, v_pol), s_p),                                      # − an die Hülse
+       strich((0, v_pol), (u_pm - r_p + 0.2, v_pol), s_p)]                                                # + an den Stift
+sym += pol
+faktor = 0.0
+t1, t2 = text(SPANNUNG, 10, SCHRIFT_BLENDE), text(STROM, 10, SCHRIFT_BLENDE)
+L_ABST1, L_ABST2, L_ABST3 = 2.0, 1.8, 2.0         # Polarität - Zeile 1 - Zeile 2 - Symbole
+v_zeile2 = v_pol - r_p - L_ABST1 - 2 * BL_TEXT_H - L_ABST2
+if t1 is None:
+    App.Console.PrintWarning("  Schrift %s fehlt: Blende ohne Text.\n" % SCHRIFT_BLENDE)
+else:
+    faktor = BL_TEXT_H / t1.BoundBox.YLength       # Ziffern genau BL_TEXT_H hoch
+    for t_ in (t1, t2):
+        t_.scale(faktor, V(0, 0, 0))
+    # Zeile 1: Spannung und Gleichstromzeichen ⎓, Zeile 2: Strom; beide mittig
+    b1 = t1.BoundBox
+    dc_b, lu = 4.4, 1.6
+    zeile1 = [verschoben(t1, -b1.XMin, -b1.YMin)]
+    ud = b1.XLength + lu
+    zeile1.append(strich((ud, BL_TEXT_H * 0.62), (ud + dc_b, BL_TEXT_H * 0.62), s_p))
+    for k_ in range(3):
+        zeile1.append(strich((ud + k_ * 1.8, BL_TEXT_H * 0.22), (ud + k_ * 1.8 + 0.9, BL_TEXT_H * 0.22), s_p))
+    zeile1 = Part.Compound([f for z_ in zeile1 for f in z_.Faces])
+    b2 = t2.BoundBox
+    zeile2 = verschoben(t2, -b2.XMin, -b2.YMin)
+    breite = max(zeile1.BoundBox.XLength, zeile2.BoundBox.XLength)
+    if breite > 2 * u_rand:                           # zu breit: beide Zeilen gleich verkleinern
+        for z_ in (zeile1, zeile2):
+            z_.scale(2 * u_rand / breite, V(0, 0, 0))
+        faktor *= 2 * u_rand / breite
+    v1 = v_pol - r_p - L_ABST1 - BL_TEXT_H
+    sym.append(verschoben(zeile1, -zeile1.BoundBox.Center.x, v1 - zeile1.BoundBox.YMin))
+    sym.append(verschoben(zeile2, -zeile2.BoundBox.Center.x, v_zeile2 - zeile2.BoundBox.YMin))
+# Netzteil und Akku unten, so groß wie der Platz erlaubt (Netzteil 8,3 hoch bei Maßstab 1)
+k_sym = max(0.8, min(1.5, (v_zeile2 - L_ABST3 - v_unten) / 8.3))
+v_sym = (v_zeile2 - L_ABST3 + v_unten) / 2
+for gruppe_, u_ in ((netzteil, -u_rand / 2 - 0.5), (akku, u_rand / 2 + 0.5)):
+    for f in gruppe_:
+        g_ = f.copy()
+        g_.scale(k_sym, V(0, 0, 0))
+        sym.append(verschoben(g_, u_, v_sym))
+g_bl = in_welt(koerper(sym, TIEFE_BL), o_bl, U_L, Z, N_L)
+blende = blende.cut(g_bl).removeSplitter()
+
+if DC2:
+    # Neue Buchse: Flansch außen auf der Blende, Gewinde durch die Blende, Kontermutter innen (über Eck als Zylinder),
+    # dahinter Körper und zwei Lötbeinchen (als Platte so breit wie der Körper)
+    gl2, kl2 = w("DC2_Gewinde_L"), w("DC2_Koerper_L")
+    dc = Part.makeCylinder(w("DC2_Flansch_D") / 2, w("DC2_Flansch_T"), V(-w("DC2_Flansch_T"), dcy, dcz), X)
+    dc = dc.fuse(Part.makeCylinder(w("DC2_Gewinde_D") / 2, gl2, V(0, dcy, dcz), X))
+    x_m = W - w("GG_DC2_Tasche_T")                 # Mutter liegt in der Tasche am Grund an
+    dc = dc.fuse(sechskant_x(w("DC2_Mutter_SW"), x_m, x_m + w("DC2_Mutter_T"), dcy, dcz))
+    dc = dc.fuse(Part.makeCylinder(w("DC2_Koerper_D") / 2, kl2, V(gl2, dcy, dcz), X))
+    dc = dc.fuse(Part.makeBox(w("DC2_Bein_L"), w("DC2_Koerper_D") - 2, 1.0,
+                              V(gl2 + kl2, dcy - w("DC2_Koerper_D") / 2 + 1, dcz - 0.5)))
+else:
+    # Alte Buchse: Körper innen an der Wand, Gewinde durch Wand und Blende, Mutter außen auf der Blende
+    kl = w("DC_Koerper_L") - w("DC_Gewinde_L")
+    dc = Part.makeCylinder(w("DC_Koerper_D") / 2, kl, V(W, dcy, dcz), X)
+    dc = dc.fuse(Part.makeCylinder(w("DC_Gewinde_D") / 2, w("DC_Gewinde_L"), V(W - w("DC_Gewinde_L"), dcy, dcz), X))
+    dc = dc.fuse(Part.makeCylinder(nut_r + 0.6, w("DC_Mutter_T"), V(-w("DC_Mutter_T"), dcy, dcz), X))
+    dc = dc.fuse(Part.makeBox(w("DC_L") - w("DC_Gewinde_L") - kl, w("DC_Kontakt_D"), 1.0,
+                              V(W + kl, dcy - w("DC_Kontakt_D") / 2, dcz - 0.5)))
+
+# ======================================================================= 3. Leitungsclip: Nut, Verstärkung, D24, D25
+yc, lz0, lh = w("Achse_Y"), w("LC_Z0"), w("LC_H")
+nb, ntf, nh, ll = w("LC_Nut_B"), w("LC_Nut_T"), w("LC_Nut_Hinter"), w("LC_Luft")
+mr = w("GH_Mulde_R")
+
+
+def schwalbe(x_aussen, b_aussen, tiefe_, hinter, z0, z1):
+    """Schwalbenschwanz in der Ebene XY (außen schmal bei X = 0, innen breit bei X = tiefe_), entlang Z."""
+    pts = [(x_aussen, yc - b_aussen / 2), (0, yc - b_aussen / 2), (tiefe_, yc - b_aussen / 2 - hinter),
+           (tiefe_, yc + b_aussen / 2 + hinter), (0, yc + b_aussen / 2), (x_aussen, yc + b_aussen / 2)]
+    f = Part.Face(Part.makePolygon([V(x, y, z0) for x, y in pts + [pts[0]]]))
+    return f.extrude(V(0, 0, z1 - z0))
+
+
+pb = nb / 2 + nh + 2.5
+z_polster1 = w("Achse_Z") - mr - W + 0.3           # greift 0,3 in die Schale der Mulde
+polster = Part.makeBox(w("LC_Polster_T") + 0.01, 2 * pb, z_polster1 - (lz0 - 2), V(W - 0.01, yc - pb, lz0 - 2))
+nut = schwalbe(-0.5, nb, ntf, nh, lz0, w("Achse_Z"))
+# Magnet im Deckel (29.11.2026): Tasche von innen hinter dem Nutgrund, Achse X, auf der Mitte der Zunge (Y Achse_Y,
+# Z Mitte des Clips); innen ein runder Buckel auf der Verstärkung, damit der Magnet ganz in Material sitzt
+zc0, zc1 = lz0 + 0.1, lz0 + 0.1 + lh
+zmc = (zc0 + zc1) / 2                              # Mitte der Zunge: Drehachse der Stauposition (180° um X)
+LMR = w("LC_Mag_D") / 2 + w("LC_Mag_Spiel")        # Radius der Magnettaschen
+LMT = w("LC_Mag_T") + w("LC_Mag_Spiel")            # Tiefe der Magnettaschen
+xm_d0 = ntf + w("LC_Mag_Boden")                    # Tasche im Deckel: Boden (Seite zur Nut)
+xm_d1 = xm_d0 + LMT                                # offen nach innen
+xbuckel = max(W + w("LC_Polster_T"), xm_d1 + w("LC_Mag_Buckel"))
+buckel = Part.makeCylinder(LMR + 1.2, xbuckel - (W - 0.01), V(W - 0.01, yc, zmc), X)
+deckel = deckel.fuse([polster, buckel]).cut(nut).cut(Part.makeCylinder(LMR, xbuckel - xm_d0 + 1, V(xm_d0, yc, zmc), X))
+# Magnet im Clip: geschlossen im Körper vor der Anlagefläche (X -0,1), eingeschoben von unten durch einen Schlitz
+xm_c1 = -0.1 - w("LC_Mag_Wand")                    # Tasche im Clip: Seite zur Stirnwand
+xm_c0 = xm_c1 - LMT
+mag_tasche_c = Part.makeCylinder(LMR, LMT, V(xm_c0, yc, zmc), X).fuse(
+    Part.makeBox(LMT, 2 * LMR, zmc - zc0 + 1, V(xm_c0, yc - LMR, zc0 - 1)))
+magnete_lc = [Part.makeCylinder(w("LC_Mag_D") / 2, w("LC_Mag_T"), V(xm_d0, yc, zmc), X),
+              Part.makeCylinder(w("LC_Mag_D") / 2, w("LC_Mag_T"), V(xm_c1 - w("LC_Mag_T"), yc, zmc), X)]
+# D24: Zapfen in der Nut (je Seite LC_Luft), Körper vor der Stirnseite mit Ring (Achse Z) für die Leitung
+rd, wl, oe = w("LC_Leitung_D"), w("LC_Wand"), w("LC_Oeffnung")
+# Körper so tief, dass zwischen Ring und Magnettasche 0,8 bleiben (seit 29.11.2026, vorher rd + 2 wl + 1,5 = 8,1)
+bx = max(rd + 2 * wl + 1.5, wl + rd - 0.1 - xm_c0 + 0.8)
+clip = schwalbe(-0.3, nb - 2 * ll, ntf - ll, nh, zc0, zc1).fuse(Part.makeBox(bx, 9, lh, V(-0.1 - bx, yc - 4.5, zc0)))
+xr = -0.1 - bx + wl + rd / 2
+clip = clip.cut(Part.makeCylinder(rd / 2, lh + 2, V(xr, yc, zc0 - 1), Z))
+clip = clip.cut(Part.makeBox(xr - (-0.1 - bx) + 1, oe, lh + 2, V(-0.1 - bx - 1, yc - oe / 2, zc0 - 1)))
+for sy_ in (-1, 1):                                # Einführschrägen an der Öffnung
+    clip = clip.cut(raute("z", (-0.1 - bx, yc + sy_ * oe / 2), 0.8, zc0 - 1, lh + 2))
+for zk in (zc0, zc1):                              # Fasen außen oben und unten
+    clip = clip.cut(raute("y", (-0.1 - bx, zk), 0.5, yc - 6, 12))
+clip = clip.cut(mag_tasche_c).removeSplitter()
+# D25: gleicher Zapfen, darüber eine Platte vor der Stirnseite mit Ring (Achse X) auf der Höhe LC2_Z
+t2_, b2_, z2 = w("LC2_T"), w("LC2_B"), w("LC2_Z")
+ra2 = rd / 2 + wl
+z2_1, x2_0 = z2 + ra2, -0.1 - t2_
+clip2 = schwalbe(-0.3, nb - 2 * ll, ntf - ll, nh, zc0, zc1)
+clip2 = clip2.fuse(Part.makeBox(t2_, b2_, z2_1 - zc0, V(x2_0, yc - b2_ / 2, zc0)))
+clip2 = clip2.cut(Part.makeCylinder(rd / 2, t2_ + 2, V(x2_0 - 1, yc, z2), X))
+clip2 = clip2.cut(Part.makeBox(t2_ + 2, oe, ra2 + 1, V(x2_0 - 1, yc - oe / 2, z2)))
+for sy_ in (-1, 1):
+    clip2 = clip2.cut(raute("x", (yc + sy_ * oe / 2, z2_1), 0.8, x2_0 - 1, t2_ + 2))
+    clip2 = clip2.cut(raute("z", (x2_0, yc + sy_ * b2_ / 2), 0.5, zc0 - 1, z2_1 - zc0 + 2))
+    clip2 = clip2.cut(raute("x", (yc + sy_ * b2_ / 2, z2_1), 0.5, x2_0 - 1, t2_ + 2))
+clip2 = clip2.cut(raute("y", (x2_0, z2_1), 0.5, yc - b2_, 2 * b2_))
+clip2 = clip2.cut(raute("y", (x2_0, zc0), 0.5, yc - b2_, 2 * b2_)).cut(mag_tasche_c).removeSplitter()
+
+# ======================================================================= 4. Symbole im Deckel
+# Spritze im Grund der Mulde links (Nadelseite), folgt der Rundung (Blick von oben: u = +X, v = +Y)
+spritze = [strich((0, 0), (4.0, 0), 0.6), rechteck(4.0, -1.0, 5.5, 1.0), rahmen(5.5, -2.6, 16.5, 2.6, 0.7),
+           rechteck(16.5, -3.8, 17.3, 3.8), strich((17.3, 0), (22.5, 0), 0.8), rechteck(22.5, -2.4, 23.3, 2.4)]
+for uu in (8.0, 10.5, 13.0):
+    spritze.append(rechteck(uu - 0.3, 2.6 - 1.5, uu + 0.3, 2.6))
+roh = in_welt(koerper(spritze, mr + 3), V(7.0, yc, w("Achse_Z")), X, Y, Z)
+ring = Part.makeCylinder(mr + TIEFE, L, V(0, yc, w("Achse_Z")), X).cut(Part.makeCylinder(mr - 0.5, L, V(0, yc, w("Achse_Z")), X))
+g_spr = roh.common(ring)
+# Pfeil auf dem Deckel hinter dem Fenster über D07, Spitze zeigt auf den Schlitz der Flanschgabel
+o_pf = V((w("FG_Schlitz_X0") + w("FG_Schlitz_X1")) / 2, w("DK_FF_Y1") + 1.5, HH)
+g_pf = in_welt(koerper([vieleck([(0, 0), (-2.5, 4.0), (2.5, 4.0)])], TIEFE), o_pf, X, Y, Z)
+gravuren["D12"] += [("Spritze in der Mulde", g_spr), ("Pfeil zur Flanschgabel", g_pf)]
+deckel = deckel.cut([g_spr, g_pf])
+
+# --------------------------------------------------------------------------- Objekte
+unterteil, deckel = unterteil.removeSplitter(), deckel.removeSplitter()
+for o, form in ((u_o, unterteil), (d_o, deckel)):
+    o.Shape = form
+    if not hasattr(o, "GG_Volumen"):
+        o.addProperty("App::PropertyFloat", "GG_Volumen", "Gestaltung", "Volumen nach D11_D12_Gestaltung (Erkennung)")
+    o.GG_Volumen = form.Volume
+
+
+def ablegen(name, form, gruppe, farbe):
+    o = doc.getObject(name)
+    if o is not None and o.TypeId != "Part::Feature":
+        for g in list(o.InList):
+            if g.isDerivedFrom("App::DocumentObjectGroup"):
+                g.removeObject(o)
+        doc.removeObject(name)
+        o = None
+    o = o or doc.addObject("Part::Feature", name)
+    o.Shape = form
+    o.Label = name
+    g = H.gruppe(gruppe)
+    if o not in g.Group:
+        g.addObject(o)
+    H._faerben(o, farbe)
+    return o
+
+
+GRUEN, DUNKELGRAU = (0.12, 0.85, 0.22), (0.29, 0.31, 0.34)
+lc = ablegen("D24_Leitungsclip", clip, "02_Druckteile", GRUEN)
+lc2 = ablegen("D25_Leitungsclip", clip2, "02_Druckteile", GRUEN)
+bl_o = ablegen("D26_DC_Blende", blende, "02_Druckteile", DUNKELGRAU)
+kk_o = ablegen("D29_Kabelkanal", kanal, "02_Druckteile", DUNKELGRAU)
+k_dc = ablegen("K_DC_Buchse", dc.removeSplitter(), "01_Kaufteile", (0.23, 0.25, 0.27))
+k_lt = ablegen("K_DC_Leitung", leitung, "01_Kaufteile", (0.1, 0.1, 0.11))
+k_mlc = ablegen("K_Magnete_Clip", Part.makeCompound(magnete_lc), "01_Kaufteile", (0.62, 0.64, 0.68))
+# Kernlöcher M2 im Motorhalter D03 (Werkzeuge in d03_werkzeuge, beim erneuten Lauf ersetzt)
+d03_wz = doc.getObject("d03_werkzeuge")
+if d03_wz is not None:
+    rest_wz = [o for o in d03_wz.Shapes if not o.Name.startswith("gg_d03_loch")]
+    neu_wz = []
+    for i_, f_ in enumerate(d03_loecher):
+        o_ = doc.getObject("gg_d03_loch_%d" % (i_ + 1)) or doc.addObject("Part::Feature", "gg_d03_loch_%d" % (i_ + 1))
+        o_.Shape = f_
+        H._verstecken([o_])
+        neu_wz.append(o_)
+    d03_wz.Shapes = rest_wz + neu_wz
+    for o_ in list(doc.Objects):                  # Löcher früherer Stände (Halter am Motorhalter) löschen
+        if o_.Name.startswith("gg_d03_loch") and o_ not in neu_wz and not o_.InList:
+            doc.removeObject(o_.Name)
+else:
+    App.Console.PrintWarning("  ZU KNAPP  d03_werkzeuge fehlt: Kernlöcher M2 für Halter und Kabelkanal nicht in D03\n")
+H._verstecken([lc2] if CLIP_ZEIGEN != "D25" else [lc])
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+
+
+def pruefe(text_, wert, minimum, einheit="mm"):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-58s %6.2f %s (min. %.2f)\n" % (text_, wert, einheit, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-58s %6.2f %s\n" % (text_, wert, einheit))
+
+
+App.Console.PrintMessage("\nGehäuse-Gestaltung (USB-Fassung, DC-Blende, Leitungsclip, Symbole):\n")
+roh_u, roh_d = doc.getObject("gg_roh_unterteil").Shape, doc.getObject("gg_roh_deckel").Shape
+for teil, roh_ in (("D11", roh_u), ("D12", roh_d)):
+    for name, g in gravuren[teil]:
+        v = g.common(roh_).Volume
+        if v < 0.3:
+            App.Console.PrintWarning("  ZU KNAPP  Gravur %s trifft %s nicht (%.2f mm³)\n" % (name, teil, v))
+        else:
+            App.Console.PrintMessage("  ok        Gravur %-36s in %s (%.1f mm³)\n" % (name, teil, v))
+v = g_bl.common(blende_roh).Volume
+App.Console.PrintMessage("  ok        Gravur Blende (Netzteil, Akku, %s ⎓ %s) %.1f mm³, Text %.0f %%\n"
+                         % (SPANNUNG, STROM, v, 100 * (faktor if t1 is not None else 0)))
+# USB
+pruefe("Micro-USB: Restwand unter der Mulde (Fassung)", rest, 1.2)
+f_b = 2 * (4.0 + spiel + rund)
+f_h = 2.928 + 2 * (spiel + rund)
+pruefe("Micro-USB: Mulde, Rand um die Fassung (Y, je Seite)", (mb - f_b) / 2, 2)
+pruefe("Micro-USB: Mulde, Rand um die Fassung (Z, je Seite)", (mh - f_h) / 2, 2)
+pruefe("Micro-USB: Mulde oben bis Teilung", ZT - mz1, 2)
+pruefe("Micro-USB: Mulde unten über dem Sockel", mz0 - ZB, 3)
+pruefe("Micro-USB: Fase der Mulde bis USB-Symbol (Y)", o_usb.y - 1.7 - (uy + mb / 2 + cu), 1.0)
+App.Console.PrintMessage("  Info      Micro-USB: Buchsenmündung %.2f mm hinter dem Boden der Mulde\n"
+                         % (L - mt - (w("Pico_X0") + w("Pico_L") + w("US_USB_Ueber"))))
+# Anschlussblende, Rahmen, Block, Kabelkanal, Leitung
+F_ = w("GH_Fase")
+pruefe("Anschlussblende: Rand bis Fase der Hinterkante (außen, Y)", (T - F_) - (by1 + bl_), 5.0)
+pruefe("Anschlussblende: Rand bis Fase oben (außen, Z)", (HH - F_) - (b_oben + bl_), 5.0)
+pruefe("Anschlussblende: Rand bis Unterkante des Unterteils (außen, Z)", (b_unten - bl_) - ZB, 4.0)
+pruefe("Anschlussblende: Kragen bis Rückwand innen (Y)", (T - W) - (by1 + fz + bl_), 2.0)
+pruefe("Anschlussblende: Kragen bis Decke innen (Z)", (HH - W) - (b_oben + fz + bl_), 2.0)
+pruefe("Anschlussblende: Lippen von Deckel und Unterteil vor dem Kragen (Falz)", fz - bl_, 1.0)
+pruefe("Anschlussblende: Lippen, dick (X)", W2, 1.2)
+pruefe("Anschlussblende: Wand an der Buchse (Gewinde trägt)", W, 2.0)
+if DC2:
+    pruefe("Anschlussblende: Gewinde reicht durch Blende und Kontermutter",
+           w("DC2_Gewinde_L") - (W - w("GG_DC2_Tasche_T") + w("DC2_Mutter_T")), 0.5)
+    pruefe("Anschlussblende: Blende vor der Muttertasche (Flansch klemmt hier)", W - w("GG_DC2_Tasche_T"), 1.0)
+    pruefe("Anschlussblende: Muttertasche bis Oberkante der Blende (Z)",
+           b_oben - (dcz + h_innen + w("GG_DC2_Tasche_Luft")), 0.6)
+    pruefe("Anschlussblende: Muttertasche bis Gravur darunter (Z)", (dcz - h_innen - w("GG_DC2_Tasche_Luft"))
+           - (blz + v_pol + r_p), 0.5)
+    pruefe("Anschlussblende: Flansch liegt auf (Rand um das Loch, radial)", (w("DC2_Flansch_D") - w("GG_DC_Loch_D")) / 2, 0.5)
+    pruefe("Anschlussblende: Flansch bis Oberkante der Blende (Z)", b_oben - (dcz + nut_r), 0.8)
+    pruefe("Anschlussblende: Kontermutter über dem Block im Unterteil (Z)", (dcz - h_innen) - sz1, 1.0)
+else:
+    pruefe("Anschlussblende: Gewinde reicht durch Blende und Mutter", w("DC_Gewinde_L") - (W + w("DC_Mutter_T")), 0.5)
+    pruefe("Anschlussblende: Mutter bis Oberkante der Blende (Z)", b_oben - (dcz + nut_r), 0.8)
+pruefe("Anschlussblende: Blende hinter der Gravur", W - TIEFE_BL, 1.2)
+pruefe("Anschlussblende: Gravur bis Rand der Blende (Y, je Seite)", bb_ / 2 - bl_ - max(u_pm + r_p, u_rand), 1.2)
+App.Console.PrintMessage("  Info      Blende: Polarität Ø%.1f (Strich %.1f), Schrift %.1f hoch, Netzteil/Akku Maßstab %.2f, "
+                         "Gravur %.1f tief%s" % (2 * r_p, s_p, BL_TEXT_H, k_sym, TIEFE_BL, chr(10)))
+pruefe("Anschlussblende: steckt im Unterteil (unter der Teilung, Z)", ZT - b_unten, 12.0)
+pruefe("Rahmen im Deckel: Leiste oben über der Buchse (Z)", b_oben - (dcz + h_innen), 0.3)
+pruefe("Rahmen im Deckel: Leisten neben der Buchse (Y)", min((dcy - r_innen) - (by0 + 2.5),
+                                                           (by1 - 2.5) - (dcy + r_innen)), 0.5)
+pruefe("Rahmen und Block: Anlage hinter der Blende (Z, oben + unten)", (b_oben - rz0) + (sz1 - b_unten), 15.0)
+pruefe("DC-Buchse: Körper bis Decke innen (Z)", (HH - W) - (dcz + h_innen), 0.8)
+rg = [o for o in doc.Objects if o.Label == "K_Rad_gross"]
+if rg:
+    pruefe("DC-Buchse bis K_Rad_gross", k_dc.Shape.distToShape(rg[0].Shape)[0], 2.0)
+    pruefe("Rahmen im Deckel über K_Rad_gross (Z)", rz0 - rg[0].Shape.BoundBox.ZMax, 1.0)
+    pruefe("Block im Unterteil unter K_Rad_gross (Z)", rg[0].Shape.BoundBox.ZMin - sz1, 1.0)
+pruefe("Kabelkanal: Fallrohr bis Motor (Y)", mh_y0 - (kk_ya + kk_f), 0.2)
+pruefe("Kabelkanal: Leitung frei unter den Lippen (Z)", (kk_top - 0.7) - (z_kk + rl), 0.2)
+d03_ml = [o for o in doc.Objects if o.Name.startswith("d03_motorloch_") or o.Name == "d03_bund"]
+if d03_ml:
+    pruefe("D03: Kernlöcher M2 bis Motorschrauben und Zentrierbund", min(l_.distToShape(o.Shape)[0] for l_ in d03_loecher
+                                                                         for o in d03_ml), 0.8)
+# Blende von oben ins Unterteil schiebbar; Deckel hebt frei ab (Blende, Buchse, Kanal, Leitung bleiben)
+v_ein = max(blende.translated(V(0, 0, dz_)).common(unterteil).Volume for dz_ in (0.0, 0.5, 2, 5, 10, 20, 30, 45))
+pruefe("Anschlussblende von oben ins Unterteil schiebbar (mm³, 0 = ok)", -v_ein, -0.01, "mm³")
+bleibt = blende.fuse([kanal, k_dc.Shape, leitung])
+stoss = max(deckel.translated(V(0, 0, dz_)).common(bleibt).Volume for dz_ in (0.0, 0.5, 1, 2, 4, 8, 15, 25, 40))
+pruefe("Deckel hebt frei ab (Blende, Buchse, Kanal, Leitung bleiben; mm³)", -stoss, -0.01, "mm³")
+pruefe("Kabelkanal bis Deckel (Spritzenmulde darüber)", kanal.distToShape(deckel)[0], 1.5)
+App.Console.PrintMessage("  Info      Anschlussblende %.0f x %.0f (Z %.0f bis %.0f, %.0f im Unterteil), Kanal %.0f mm auf D03 "
+                         "+ Fallrohr bis Z %.0f; 2 x M2 x 6 (Kanal)\n"
+                         % (bb_, b_oben - b_unten, b_unten, b_oben, ZT - b_unten, kk_y1 - kk_ya, kk_z0))
+# Leitungsclip
+pruefe("Leitungsclip: Wand hinter der Nut (mit Verstärkung)", W + w("LC_Polster_T") - ntf, 2.0)
+pruefe("Leitungsclip: Clip oben bis Grund der Mulde", (w("Achse_Z") - mr) - zc1, 2.0)
+pruefe("Leitungsclip D25: Wand um den Ring", wl, 1.5)
+pruefe("Leitungsclip D25: Platte unter dem Ring bis Nutende (Steg)", z2 - rd / 2 - zc1, 3)
+pruefe("Pfeil hinter dem Fenster über D07 (Y)", o_pf.y - w("DK_FF_Y1"), 1.0)
+for t_ in (lc, lc2):
+    v_lc = max(t_.Shape.translated(V(0, 0, s_)).common(deckel).Volume for s_ in (0, 2, 5, 10, 15, 25, 35, 45))
+    pruefe("%s von oben in die Nut schiebbar (mm³, 0 = ok)" % t_.Label, -v_lc, -0.05, "mm³")
+# Magnete der Clips (29.11.2026)
+App.Console.PrintMessage("  Info      Clipmagnete 6 x 2: Deckel X %.1f-%.1f, Clip X %.1f-%.1f, Mitte Y %.1f / Z %.2f, "
+                         "Luftspalt %.1f mm\n" % (xm_d0, xm_d0 + w("LC_Mag_T"), xm_c1 - w("LC_Mag_T"), xm_c1, yc, zmc,
+                                                  xm_d0 - xm_c1))
+pruefe("Clipmagnet Deckel: Wand zwischen Nutgrund und Tasche", xm_d0 - ntf, 0.6)
+pruefe("Clipmagnet Deckel: Buckel innen bis zum nächsten Teil", min(
+    [Part.makeCylinder(LMR + 1.2, xbuckel - W, V(W, yc, zmc), X).distToShape(o.Shape)[0]
+     for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+     if hasattr(o, "Shape") and o.Shape.Solids and o not in (u_o, d_o, lc, lc2, k_mlc)
+     and not o.Label.startswith(("D11", "D12"))] or [99]), 1.0)
+pruefe("Clipmagnet Clip: Wand zur Anlagefläche", -0.1 - xm_c1, 0.6)
+pruefe("Clipmagnet D24: Wand zwischen Ring und Tasche", xm_c0 - (-0.1 - bx + wl + rd), 0.8)
+pruefe("Clipmagnet D24: Seitenwand neben der Tasche", 4.5 - LMR, 1.2)
+pruefe("Clipmagnet D25: Wand außen (Platte)", xm_c0 - x2_0, 1.2)
+pruefe("Clipmagnet D25: Seitenwand neben der Tasche", b2_ / 2 - LMR, 1.2)
+# Stauposition: Clip um 180° um die Achse X durch die Mitte der Zunge gedreht (Magnet bleibt an derselben Stelle)
+stau_gegen = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+              if hasattr(o, "Shape") and o.Shape.Solids and o not in (lc, lc2, k_mlc)]
+stau_gegen += [o for o in (u_o,) if o not in stau_gegen]
+for t_ in (lc, lc2):
+    s_stau = t_.Shape.copy()
+    s_stau.rotate(V(0, yc, zmc), X, 180)
+    v_d = max(s_stau.translated(V(0, 0, s_)).common(deckel).Volume for s_ in (0, 2, 5, 10, 15, 25, 35, 45))
+    pruefe("%s gedreht (Stauposition) von oben einschiebbar (mm³)" % t_.Label, -v_d, -0.05, "mm³")
+    stoss_stau = [(o.Label, s_stau.common(o.Shape).Volume) for o in stau_gegen
+                  if o is not d_o and s_stau.BoundBox.intersect(o.Shape.BoundBox)]
+    stoss_stau = [(n_, v_) for n_, v_ in stoss_stau if v_ > 0.05 and not n_.startswith(("D12_Deckel_", "D11_Unterteil_"))]
+    if stoss_stau:
+        App.Console.PrintWarning("  ZU KNAPP  %s gedreht stößt an: %s\n"
+                                 % (t_.Label, ", ".join("%s %.1f mm³" % x for x in stoss_stau)))
+    else:
+        bz = s_stau.BoundBox
+        App.Console.PrintMessage("  ok        %s gedreht (Stauposition) frei, reicht bis Z %.1f\n" % (t_.Label, bz.ZMin))
+# Formen
+fehler = 0
+for o in (u_o, d_o, lc, lc2, bl_o, kk_o):
+    s = o.Shape
+    if s.isNull() or not s.isValid() or len(s.Solids) != 1:
+        fehler += 1
+        App.Console.PrintWarning("  Form von %s ungültig oder mehrteilig (%d Körper)\n" % (o.Label, len(s.Solids)))
+if not fehler:
+    App.Console.PrintMessage("  ok        D11_Unterteil, D12_Deckel, D24, D25, D26 und D29 gültig, je ein Körper\n")
+
+# Überschneidungen (Kopf an den Anschlägen, leer, voll)
+eigene = [u_o, d_o, lc, lc2, bl_o, kk_o, k_dc, k_lt, k_mlc]
+# Hälften und Kaufteile der Teilung prüft D11_D12_Teilung (sie sind hier noch auf dem alten Stand)
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+        if hasattr(o, "Shape") and o.Shape.Solids and o not in eigene
+        and o.Label not in ("D11_Unterteil_A", "D11_Unterteil_B", "D12_Deckel_A", "D12_Deckel_B", "K_Magnete_Teilung",
+                            "K_Schrauben_Teilung")]
+ERLAUBT = {("D24_Leitungsclip", "D25_Leitungsclip"), ("K_Buchse", "D11_Unterteil"), ("K_Buchse", "D12_Deckel"),
+           ("K_DC_Buchse", "K_DC_Leitung")}
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer, gesehen = 0, set()
+try:
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub"), ("rechter Anschlag", "=Hub + X_Puffer")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in eigene:
+            for b in alle + [x for x in eigene if x is not a]:
+                key = tuple(sorted((a.Label, b.Label)))
+                if key + (stellung,) in gesehen or key in ERLAUBT:
+                    continue
+                gesehen.add(key + (stellung,))
+                if b.Label.startswith(("D10_", "K_NH_")) or (a.Label.startswith(("D11", "D12")) and b.Label.startswith(("D11", "D12"))):
+                    continue
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 0.2:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.2f mm³\n" % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Anschläge, leer, voll)\n")
+haelften = [n for n in ("D11_Unterteil_A", "D12_Deckel_A") if doc.getObject(n) is not None]
+if haelften:
+    App.Console.PrintWarning("  Hinweis: Hälften vorhanden (GH_Teile 4): jetzt D11_D12_Teilung ausführen, damit sie die "
+                             "Gestaltung übernehmen.\n")
+H.fertig("Gehäuse-Gestaltung fertig: Micro-USB-Fassung mit Symbol, Anschlussblende D26 links (im Unterteil), Kabelkanal D29, "
+         "Leitungsclip "
+         "D24/D25 (sichtbar %s), Spritze und Pfeil. Danach D11_D12_Teilung." % CLIP_ZEIGEN)

@@ -1,0 +1,264 @@
+# -*- coding: utf-8 -*-
+# STL_Export_2.FCMacro – alle Druckteile der Spritzenpumpe als STL exportieren (FreeCAD 1.1)
+#
+# - Nimmt alle Teile aus den Gruppen "02_Druckteile" und "02_Druckteile_Halbe" und schreibt je
+#   Teil eine STL-Datei. Gibt es die Hälften D11_A/B bzw. D12_A/B, werden D11_Unterschale bzw.
+#   D12_Deckel nicht mehr ganz exportiert (GANZE_MIT_HALBEN).
+# - Berechnet das Dokument vor dem Export neu und warnt bei Teilen, deren Neuberechnung
+#   fehlgeschlagen ist (dann wäre die exportierte Form die letzte gültige, also veraltet).
+# - STL-Dateien im Ordner, die in diesem Lauf nicht geschrieben wurden, sind veraltet. Sie
+#   werden nach STL/alt verschoben (ALTE_VERSCHIEBEN), damit der Slicer keine alten Stände lädt.
+# - Vernetzt direkt aus der B-Rep-Form (MeshPart, Standard-Vernetzer) mit einstellbarer
+#   Genauigkeit. Mesh-Objekte im Dokument sind dafür nicht nötig.
+# - Setzt Kopf_Pos und Niederhalter_Winkel für den Export auf 0 und danach zurück.
+# - Dreht jedes Teil in seine Drucklage (Doku, Abschnitt 8) und stellt es auf Z = 0, Mitte in
+#   X/Y auf den Ursprung. DRUCKLAGE = False exportiert in Einbaulage.
+# - Prüft jedes Netz (geschlossen, ohne nicht-mannigfaltige Kanten, Volumen gegen die Form).
+#
+# Genauigkeit:
+#   Die Punkte des Netzes liegen auf der echten Fläche, dazwischen sind die Dreiecke eben.
+#   Bohrungen werden dadurch etwas enger, Zapfen etwas dünner, höchstens um die lineare
+#   Abweichung. Deshalb für Passungen fein genug vernetzen:
+#     Fein      0,01 mm / 3°   für Passungen und kleine Bohrungen (Ø4-Stifte, Servowelle)
+#     Standard  0,02 mm / 5°   empfohlen, deutlich unter Tol_Fest (0,05 mm)
+#     Vorschau  0,1 mm / 15°   nur zum Anschauen, nicht drucken
+#   Feiner als 0,01 mm bringt nichts: Drucker und Slicer lösen das nicht auf, nur die Dateien
+#   werden größer.
+import os, math, re
+import FreeCAD as App
+import Part
+import MeshPart
+
+# --------------------------------------------------------------------------- Einstellungen
+VORGABEN = {                       # Name: (lineare Abweichung in mm, Winkelabweichung in Grad)
+    "Fein": (0.01, 3.0),
+    "Standard": (0.02, 5.0),
+    "Vorschau": (0.1, 15.0),
+}
+VORGABE = "Fein"               # ohne Oberfläche (oder wenn der Dialog abgebrochen wird)
+EINZELN = {}                       # Abweichungen je Teil, z. B. {"D12_Deckel": (0.05, 8.0)}
+ORDNER = ""                        # leer = Unterordner "STL" neben der .FCStd-Datei
+DRUCKLAGE = True                   # True = in Drucklage drehen, False = Einbaulage
+BINAER = True                      # binäre STL (kleiner); False = ASCII
+GRUPPEN = ["02_Druckteile", "02_Druckteile_Halbe", "02_Druckteile_Haube"]   # Haube: zweiter Niederhalter D10H
+GANZE_MIT_HALBEN = False           # False = D11/D12 ganz weglassen, wenn die Hälften da sind
+ALTE_VERSCHIEBEN = True            # veraltete STL-Dateien nach STL/alt verschieben
+BEHALTEN_ENDUNG = "_Full.stl"       # von Hand exportierte Teile (z. B. D12_Deckel_Full.stl, Deckel aus einem Stück) nie verschieben
+
+# Drucklage: Label-Anfang, Drehachse, Winkel in Grad (rechte Hand). Nicht aufgeführte Teile
+# werden mit ihrer Unterseite nach unten gedruckt (D01, D05, D07, D08_Klemmdeckel,
+# D10_Lagerbock, D11, D12 auf der Trennfuge, D17).
+LAGE = [
+    # Gehäuse Flachpult (D11_D12_Flachpult, 14.10.2026): Hälften auf ihrer äußeren Stirnseite, Deckel aus einem Stück
+    # stehend auf der linken Stirnseite (169 mm hoch); das Unterteil aus einem Stück auf der Unterseite (Vorgabe)
+    ("D11_Unterteil_A", "Y", -90), ("D11_Unterteil_B", "Y", 90),
+    ("D12_Deckel_A", "Y", -90), ("D12_Deckel_B", "Y", 90), ("D12_Deckel", "Y", -90),
+    ("D11_A", "Y", -90),               # Hälften auf der Stirnwand: A auf X = 0,
+    ("D11_B", "Y", 90),                #   B auf X = Gehaeuse_L (D11_D12_Halbe)
+    ("D12_A", "Y", -90),
+    ("D12_B", "Y", 90),
+    ("D02_", "Y", -90),                # auf der linken Fläche (Lagersitze senkrecht)
+    ("D03_", "Y", 90),                 # auf der rechten Fläche (Motorseite)
+    ("D04_", "Y", 90),                 # auf der rechten Fläche (Seite zur Stirnwand)
+    ("D08_Antriebskopf", "Y", -90),    # auf der Druckfläche
+    ("D08_Klappe", "Y", 90),           # auf der Außenseite
+    ("D09_", "Y", -90),                # auf der Außenseite (Seite der Hornschraube)
+    ("D28_Mitnehmer", "Y", -90),       # Magnetkupplung: Außenseite unten, Rastrippe oben
+    ("D28_Huelse", "Y", 90),           # Magnetkupplung: stehend auf der Seite zum Servo, Sechskant oben
+    ("D25_", "Y", -90),                # Leitungsclip gerade: auf der Außenseite der Platte
+    ("D26_", "Y", -90),                # DC-Blende: Sichtseite mit den Symbolen unten (Mehrfarbdruck möglich)
+    ("D29_", "Y", -90),                # Kabelkanal: auf der Seitenwand liegend (U und Fallrohr ohne Stützen)
+    ("D22_", "Y", -90),                # Druckpolster: Vorderseite unten, Noppen oben (TPU)
+    # TPU-Polster der Stangenklemme (D05_Korrektur_4): liegen 60° schräg im Prismensitz, flach drucken
+    ("D05_Polster_vo", "X", -60), ("D05_Polster_ho", "X", 60),
+    ("D05_Polster_vu", "X", -120), ("D05_Polster_hu", "X", 120),
+    # TPU-Polster der Stangenklemme des Kopfs (D08_Korrektur_3): genauso
+    ("D08_Polster_vo", "X", -60), ("D08_Polster_ho", "X", 60),
+    ("D08_Polster_vu", "X", -120), ("D08_Polster_hu", "X", 120),
+    ("D10_Buegel", "Y", -90),          # auf der linken Stirnfläche
+    ("D10H_Buegel", "X", 180),         # Haube: kopfüber auf der ebenen Oberseite (D10H_Turm, D10H_Fuss: Unterseite)
+    # Bedienfeld (Stand 4) liegt um BV_Winkel gekippt: Winkel als Formel mit Werten aus Param
+    ("D14_Tastenschale", "X", "BV_Winkel - 90"),   # Tastenmodul (D14_Pult Stand 9): Rückseite mit Fase und Schrift
+                                                   #   unten, Stützfüße oben (der Rahmen: Lippe unten, wie D14_)
+    ("D14_", "X", "90 + BV_Winkel"),   # Bedienfeld: Sichtseite unten, Tastenträger: Taschen unten,
+                                       #   Displayhalter: Seite zur Platine unten
+    ("D15_", "X", -90),                # Außenseite unten
+    ("D20_", "X", 90),                 # Klemmplatte des linken Endschalters: flach
+    ("D16_", "X", "BV_Winkel - 90"),   # Kappen: Bund unten, Knopf oben (Symbole oben)
+]
+ACHSE = {"X": App.Vector(1, 0, 0), "Y": App.Vector(0, 1, 0), "Z": App.Vector(0, 0, 1)}
+
+# --------------------------------------------------------------------------- Dokument
+def _projekt():
+    """Aktives Dokument mit Param, sonst das einzige offene Dokument mit Param."""
+    a = App.ActiveDocument
+    if a is not None and a.getObject("Param") is not None:
+        return a
+    kand = [d for d in App.listDocuments().values() if d.getObject("Param") is not None]
+    if len(kand) != 1:
+        raise RuntimeError("Projektdokument nicht eindeutig: Spritzenpumpe_Aufbau.FCStd öffnen und aktivieren.")
+    return kand[0]
+
+
+doc = _projekt()
+
+# Gruppen über das Label finden (auch doppelte wie "02_Druckteile001")
+gruppen = []
+for g_label in GRUPPEN:
+    for o in doc.Objects:
+        if o.isDerivedFrom("App::DocumentObjectGroup") and re.fullmatch(re.escape(g_label) + r"(\d{3})?", o.Label):
+            gruppen.append(o)
+if not gruppen:
+    raise RuntimeError("Keine der Gruppen %s gefunden." % ", ".join(GRUPPEN))
+
+abbruch = False
+if App.GuiUp:
+    try:
+        from PySide import QtGui
+        namen = ["%s  (%.2f mm / %g°)" % (n, v[0], v[1]) for n, v in VORGABEN.items()]
+        wahl, ok = QtGui.QInputDialog.getItem(None, "STL-Export", "Genauigkeit der Netze:", namen,
+                                              list(VORGABEN).index(VORGABE), False)
+        if ok:
+            VORGABE = wahl.split()[0]
+        else:
+            abbruch = True
+    except Exception:
+        pass
+lin, winkel = VORGABEN[VORGABE]
+
+def exportieren():
+    global ORDNER
+    if not ORDNER:
+        basis = os.path.dirname(doc.FileName) if doc.FileName else App.getUserAppDataDir()
+        ORDNER = os.path.join(basis, "STL")
+    os.makedirs(ORDNER, exist_ok=True)
+
+    # Alles neu berechnen, auch wenn es keine Tabelle gibt
+    doc.recompute()
+    sh = doc.getObject("Param")
+    merken = {}
+    if sh is not None:
+        for alias in ("Kopf_Pos", "Niederhalter_Winkel"):
+            try:
+                zelle = sh.getCellFromAlias(alias)
+            except Exception:
+                zelle = None
+            if zelle:
+                merken[zelle] = sh.getContents(zelle)
+                sh.set(zelle, "0")
+        doc.recompute()
+
+
+    def drucklage(label):
+        for anfang, achse, grad in LAGE:
+            if label.startswith(anfang):
+                if isinstance(grad, str):          # Formel mit Aliasen aus Param, z. B. "90 + BV_Winkel"
+                    werte = {}
+                    for alias in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", grad):
+                        try:
+                            werte[alias] = float(sh.get(alias))
+                        except Exception:
+                            werte[alias] = 0.0
+                    grad = eval(grad, {"__builtins__": {}}, werte)
+                return achse, grad
+        return None, 0
+
+
+    def dateiname(label):
+        return re.sub(r"[^A-Za-z0-9_.-]", "_", label) + ".stl"
+
+
+    # --------------------------------------------------------------------------- Export
+    zeilen = []
+    warnungen = 0
+    try:
+        teile = []
+        for g in gruppen:
+            for o in g.Group:
+                if hasattr(o, "Shape") and o not in teile:
+                    teile.append(o)
+        labels = [o.Label for o in teile]
+        if not GANZE_MIT_HALBEN:
+            weg = []
+            if "D11_A" in labels and "D11_B" in labels:
+                weg.append("D11_Unterschale")
+            if "D12_A" in labels and "D12_B" in labels:
+                weg.append("D12_Deckel")
+            teile = [o for o in teile if o.Label not in weg]
+            for w_ in weg:
+                App.Console.PrintMessage("  %s: nicht exportiert, Hälften A/B vorhanden\n" % w_)
+        teile.sort(key=lambda o: o.Label)
+        geschrieben = set()
+        for o in teile:
+            zustand = [z for z in o.State if z in ("Invalid", "Touched", "Error", "Recompute")]
+            if zustand or not o.isValid():
+                App.Console.PrintWarning("  %s: Neuberechnung fehlgeschlagen (%s), exportiert wird "
+                                         "die LETZTE GÜLTIGE (alte) Form\n" % (o.Label, ", ".join(zustand) or "ungültig"))
+                warnungen += 1
+            form = Part.getShape(o).copy()
+            if form.isNull() or not form.Solids:
+                App.Console.PrintWarning("  %s: keine Körperform, übersprungen\n" % o.Label)
+                warnungen += 1
+                continue
+            if len(form.Solids) > 1:
+                App.Console.PrintWarning("  %s besteht aus %d Körpern\n" % (o.Label, len(form.Solids)))
+                warnungen += 1
+            achse, grad = drucklage(o.Label) if DRUCKLAGE else (None, 0)
+            if DRUCKLAGE:
+                if achse:
+                    form.rotate(form.BoundBox.Center, ACHSE[achse], grad)
+                bb = form.BoundBox
+                form.translate(App.Vector(-bb.Center.x, -bb.Center.y, -bb.ZMin))
+            l, a = EINZELN.get(o.Label, (lin, winkel))
+            netz = MeshPart.meshFromShape(Shape=form, LinearDeflection=l, AngularDeflection=math.radians(a),
+                                          Relative=False)
+            pfad = os.path.join(ORDNER, dateiname(o.Label))
+            netz.write(Filename=pfad, Format="STL" if BINAER else "AST")
+            geschrieben.add(os.path.basename(pfad))
+            abw = (netz.Volume - form.Volume) / form.Volume * 100 if form.Volume else 0.0
+            probleme = []
+            if not netz.isSolid():
+                probleme.append("nicht geschlossen")
+            if netz.hasNonManifolds():
+                probleme.append("nicht-mannigfaltige Kanten")
+            if abs(abw) > 0.5:
+                probleme.append("Volumen %.2f %%" % abw)
+            if probleme:
+                warnungen += 1
+            bbn = netz.BoundBox
+            zeilen.append((o.Label, netz.CountFacets, os.path.getsize(pfad) / 1024.0, abw,
+                           "%.1f x %.1f x %.1f" % (bbn.XLength, bbn.YLength, bbn.ZLength),
+                           ", ".join(probleme) or "ok"))
+    finally:
+        if sh is not None and merken:
+            for zelle, inhalt in merken.items():
+                sh.set(zelle, inhalt)
+            doc.recompute()
+
+    App.Console.PrintMessage("\nSTL-Export (%s: %.2f mm / %g°, %s) nach %s\n"
+                             % (VORGABE, lin, winkel, "Drucklage" if DRUCKLAGE else "Einbaulage", ORDNER))
+    App.Console.PrintMessage("  %-28s %8s %9s %8s  %-22s %s\n" % ("Teil", "Dreiecke", "Größe", "Volumen", "Maße (Druck)", "Netz"))
+    for label, n, kb, abw, masse, zustand in zeilen:
+        text = "  %-28s %8d %7.0f kB %+7.3f%%  %-22s %s\n" % (label, n, kb, abw, masse, zustand)
+        (App.Console.PrintWarning if zustand != "ok" else App.Console.PrintMessage)(text)
+    # Veraltete Dateien aus früheren Läufen
+    alte = sorted(f for f in os.listdir(ORDNER)
+                  if f.lower().endswith(".stl") and os.path.isfile(os.path.join(ORDNER, f)) and f not in geschrieben
+                  and not f.endswith(BEHALTEN_ENDUNG))
+    if alte:
+        if ALTE_VERSCHIEBEN:
+            alt_ordner = os.path.join(ORDNER, "alt")
+            os.makedirs(alt_ordner, exist_ok=True)
+            for f in alte:
+                os.replace(os.path.join(ORDNER, f), os.path.join(alt_ordner, f))
+            App.Console.PrintMessage("  %d veraltete Datei(en) nach %s verschoben: %s\n"
+                                     % (len(alte), alt_ordner, ", ".join(alte)))
+        else:
+            App.Console.PrintWarning("  Veraltete Dateien im Ordner (nicht überschrieben): %s\n" % ", ".join(alte))
+    App.Console.PrintMessage("%d Teile exportiert%s.\n" % (len(zeilen), ", %d Warnungen" % warnungen if warnungen else ""))
+
+
+if abbruch:
+    App.Console.PrintMessage("STL-Export abgebrochen.\n")
+else:
+    exportieren()

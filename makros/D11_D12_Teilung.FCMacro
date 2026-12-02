@@ -1,0 +1,385 @@
+# -*- coding: utf-8 -*-
+# D11_D12_Teilung.FCMacro – Gehäuse Flachpult in vier Teile teilen: Unterteil und Deckel je bei GH_Teil_X (FreeCAD 1.1)
+#
+# Zweck (14.10.2026): Bessere Druckbarkeit. Jede Hälfte wird auf ihrer äußeren Stirnseite gedruckt (höchstens
+#   GH_Teil_X + GH_Ueberlapp hoch): Das Profil wächst in Schichten, keine großen Überhänge, die Federzungen liegen in der
+#   Schichtebene. Mit GH_Teile = 2 nimmt das Makro eine frühere Teilung zurück.
+#
+# Zusammenhalt an der Teilung (nichts darf klaffen, keine Schattenfuge, die Teile stoßen bündig):
+#   - Lippen: Die B-Hälften (rechts) greifen GH_Ueberlapp tief innen in die A-Hälften. Unterteil: an der Rückwand über
+#     die ganze Höhe (Lippe und Kranz des Falzes). Deckel: ein Ring entlang der Innenseite (Rückwand, Decke, Mulde,
+#     Rundungen), oberhalb der Lippe des Unterteils und der Lippe des Pults. Die Lippen halten die Außenflächen bündig.
+#   - Magnetdome (seit 14.10.2026 nachts statt Klemmschrauben, an die man schlecht herankam): Je ein Dom-Paar Ø GH_KD_D
+#     quer zur Fuge, mit Steg an die Wand bzw. Decke angeformt, in beiden Stirnflächen an der Teilung eine Tasche für
+#     einen Magneten 6 x 3 (GH_Mag_*, eingeklebt, Pole beachten). Unterteil: hinten an der Wand (unter dem Mitnehmer).
+#     Deckel: hinten an der Wand, an der Decke hinten und vorn. Vorn im Unterteil ist unter der Platine kein Platz für
+#     Ø6: Dort halten die Sockelschrauben und das durchgehende Pult die Hälften zusammen.
+#   - Beide Unterteil-Hälften sind außerdem mit dem Sockel verschraubt, der Deckel wird mit seinen Federzungen als ein
+#     Teil aufgerastet.
+#   - Fugenschrauben vorn (Stand 3, 28.11.2026): Der gedruckte Deckel bog sich in der Mitte über dem Pult nach oben.
+#     Zwei M2 quer über die Deckelfuge im vorderen Band (oben in der Rundung, unten am Pultanschlag, GH_FS_*) machen die
+#     Fuge biegesteif. Dom in A mit Durchgangsloch (Kopf auf seiner linken Stirn), Dom in B mit Kernloch (GP_M2_Kern).
+# Montage: Magnete einkleben (Paare vorher zusammenhalten, Außenseiten markieren), Hälften zusammenschieben (die Lippe
+#   von B gleitet in A, die Magnete ziehen sie zusammen). Deckel: dann umgedreht 2 x M2 x GH_FS_L Flachkopf (1,8 x Ø3,5)
+#   von links durch die Dome von A in die Kernlöcher von B drehen (kurzer Bit oder Winkelschlüssel), fest, aber nicht
+#   überdrehen. Danach wie die ganzen Teile (Unterteil auf den Sockel, Deckel als ein Teil aufsetzen: er rastet und wird
+#   von den Magneten aus D11_D12_Flachpult gehalten).
+# Druck: A auf der linken, B auf der rechten Stirnseite (STL_Export_2 dreht sie so). Die Dome sind senkrechte Säulen
+#   an der Wand, ihre Taschen offen nach oben.
+#
+# Hilfskörper gh_huelle, gh_hohl, gh_lippe legt D11_D12_Flachpult an. Die ganzen Teile wandern bei vier Teilen in die
+# ausgeblendete Gruppe 02_Druckteile_Ganz (nicht drucken).
+# Reihenfolge: direkt nach D11_D12_Flachpult (nach jedem Lauf davon wiederholen), vor D14_Pult.
+import sys, importlib, math
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+u_ganz, d_ganz = doc.getObject("D11_Unterteil"), doc.getObject("D12_Deckel")
+hilf = {n: doc.getObject(n) for n in ("gh_huelle", "gh_hohl", "gh_lippe")}
+if u_ganz is None or d_ganz is None or None in hilf.values():
+    raise RuntimeError("Erst D11_D12_Flachpult ausführen (Unterteil, Deckel und Hilfskörper fehlen).")
+if H._zelle("GP_M2_Kern") is None:
+    raise RuntimeError("Erst D01_Korrektur_3 ausführen (GP_M2_Kern fehlt).")
+
+alt_v = H.wert("GH_Teil_Version") if H._zelle("GH_Teil_Version") else 1.0
+ueber = {"GH_Teil_Version": "3"}
+if alt_v < 2:
+    # 14.10.2026 nachts: Magnete 6 x 2 statt Klemmschrauben (Dom Ø9 für Tasche Ø6,2 mit 1,4 Wand, kürzer)
+    ueber.update({"GH_KD_D": "9", "GH_KD_L": "5"})
+H.param_ergaenzen("Gehäuse Flachpult: Teilung in vier Teile", [
+    ("GH_Teil_Version", "3", "", "Stand des Makros D11_D12_Teilung", "fest"),
+    ("GH_KD_D", "9", "mm", "Magnetdom an der Teilung: Durchmesser", "Annahme"),
+    ("GH_KD_L", "5", "mm", "Magnetdom: Länge je Seite der Teilung (X)", "Annahme"),
+    ("GH_KD_U_Z", "14", "mm", "Magnetdom im Unterteil hinten: Mitte (Z), unter dem Mitnehmer", "Annahme"),
+    # Fugenschrauben vorn (28.11.2026, Stand 3): zwei M2 Flachkopf quer über die Deckelfuge im vorderen Band
+    ("GH_FS_D", "7", "mm", "Fugenschraube Deckel vorn: Dom Durchmesser", "Annahme"),
+    ("GH_FS_LA", "5", "mm", "Fugenschraube: Dom in Deckel A (X, links der Teilung), Kopf liegt auf seiner Stirn", "Annahme"),
+    ("GH_FS_LB", "7", "mm", "Fugenschraube: Dom in Deckel B (X, rechts der Teilung) mit Kernloch", "Annahme"),
+    ("GH_FS_L", "10", "mm", "Fugenschraube: M2 x Länge, Flachkopf 1,8 x Ø3,5 (Vorrat des Nutzers)", "Annahme"),
+    ("GH_FS_Loch", "2.4", "mm", "Fugenschraube: Durchgangsloch in Deckel A", "Annahme"),
+    ("GH_FS_Kern_Zug", "0.5", "mm", "Fugenschraube: Kernloch in B so viel tiefer als die Schraube", "Annahme"),
+    ("GH_FS_O_Y", "3", "mm", "Fugenschraube oben (in der vorderen Rundung unter der Decke): Achse Y", "Annahme"),
+    ("GH_FS_O_Z", "64", "mm", "Fugenschraube oben: Achse Z", "Annahme"),
+    ("GH_FS_U_Y", "-0.3", "mm", "Fugenschraube unten (am Pultanschlag hinter der oberen Pultlippe): Achse Y", "Annahme"),
+    ("GH_FS_U_Z", "55.5", "mm", "Fugenschraube unten: Achse Z", "Annahme"),
+], ueberschreiben=ueber)
+doc.recompute()
+w = H.wert
+V = App.Vector
+
+L, T, HH, W = w("Gehaeuse_L"), w("Gehaeuse_T"), w("Gehaeuse_H"), w("Wand")
+ZS, ZT, ZB = w("GH_Sockel_H"), w("Teilung_Z"), w("GH_Wand_Z0")
+FY0, FY1, FZ1 = w("GH_Front_Y0"), w("GH_Front_Y1"), w("GH_Front_Z1")
+A_ = math.atan2(FY1 - FY0, FZ1 - ZS)
+UY, UZ, NY, NZ = math.sin(A_), math.cos(A_), -math.cos(A_), math.sin(A_)
+XT, UEB = w("GH_Teil_X"), w("GH_Ueberlapp")
+LUFT, FT, KH = w("GH_Falz_Luft"), w("GH_Falz_T"), w("GH_Kranz_H")
+Z_LIPPE = ZT + w("GH_Falz_H")
+TEILE = int(round(w("GH_Teile")))
+HALBE = ("D11_Unterteil_A", "D11_Unterteil_B", "D12_Deckel_A", "D12_Deckel_B")
+g_druck = H.gruppe("02_Druckteile")
+g_ganz = H.gruppe("02_Druckteile_Ganz")
+
+
+def kasten(x0, x1, y0, y1, z0, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
+
+
+def zyl_x(r, x0, x1, y, z):
+    return Part.makeCylinder(r, x1 - x0, V(x0, y, z), V(1, 0, 0))
+
+
+def fp(s, h):
+    return (FY0 + s * UY + h * NY, ZS + s * UZ + h * NZ)
+
+
+def prisma_yz(punkte, x0, x1):
+    pts = [V(x0, y, z) for y, z in punkte]
+    return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(x1 - x0, 0, 0))
+
+
+def verschieben(o, gruppe):
+    for g in list(o.InList):
+        if g.isDerivedFrom("App::DocumentObjectGroup"):
+            g.removeObject(o)
+    gruppe.addObject(o)
+
+
+def entfernen_halbe():
+    for n in HALBE:
+        if doc.getObject(n) is not None:
+            doc.removeObject(n)
+
+
+if TEILE != 4:
+    entfernen_halbe()
+    for n in ("K_Magnete_Teilung", "K_Schrauben_Teilung"):
+        if doc.getObject(n) is not None:
+            doc.removeObject(n)
+    for o in (u_ganz, d_ganz):
+        if o not in g_druck.Group:
+            verschieben(o, g_druck)
+        H._sichtbar(o, True)
+    doc.recompute()
+    H.fertig("Teilung: GH_Teile = %d, Unterteil und Deckel bleiben aus einem Stück." % TEILE)
+else:
+    links_k = kasten(-1, XT, FY0 - 5, T + 5, -1, HH + 20)
+    rechts_k = kasten(XT, L + 1, FY0 - 5, T + 5, -1, HH + 20)
+    huelle, hohl, lippe = (hilf[n].Shape for n in ("gh_huelle", "gh_hohl", "gh_lippe"))
+    D, KL = w("GH_KD_D"), w("GH_KD_L")
+    RP = w("GH_Mag_D") / 2 + w("GH_Mag_Spiel")           # Radius der Magnettasche
+    MT = w("GH_Mag_T") + w("GH_Mag_Versenkt")             # Tiefe der Magnettasche
+
+    # Lage der Magnetdome (Achse entlang X): mit Steg an die Wand bzw. Decke angeformt
+    yw = T - W - D / 2 + 0.2                         # hinten an der Wand
+    zd = HH - W - D / 2 + 0.2                        # an der Decke
+    DOME_U = [("hinten", yw, w("GH_KD_U_Z"), "wand")]
+    DOME_D = [("hinten", yw, 50.0, "wand"), ("Decke hinten", 80.0, zd, "decke"), ("Decke vorn", 9.0, zd, "decke")]
+
+    def steg(y, z, r, an, x0, x1):
+        """Steg vom Dom bis in die Wand (hinten) oder die Decke, so breit wie der Dom."""
+        if an == "wand":
+            return kasten(x0, x1, y, T - W + 0.01, z - r, z + r)
+        return kasten(x0, x1, y - r, y + r, z, HH - W + 0.01).common(huelle)
+
+    def dome(liste):
+        a_plus, b_plus, a_minus, b_minus, frei, mag = [], [], [], [], [], []
+        r = D / 2
+        for _n, y, z, an in liste:
+            a_plus += [zyl_x(r, XT - KL, XT, y, z), steg(y, z, r, an, XT - KL, XT)]      # Paar stößt an der Teilung
+            b_plus += [zyl_x(r, XT, XT + KL, y, z), steg(y, z, r, an, XT, XT + KL)]
+            a_minus.append(zyl_x(RP, XT - MT, XT + 0.02, y, z))                         # Magnettaschen
+            b_minus.append(zyl_x(RP, XT - 0.02, XT + MT, y, z))
+            # Lippen von B dort über die ganze Überlappung aussparen (bis 21.10.2026 nur über die Domlänge: Vor jedem Dom
+            # blieb ein 0,7 mm dünnes Stück Ring stehen, das beim Zusammenstecken der Hälften störte)
+            frei += [zyl_x(r + 0.3, XT - UEB - 0.5, XT + 0.01, y, z),
+                     steg(y, z, r + 0.3, an, XT - UEB - 0.5, XT + 0.01)]
+            mag += [zyl_x(w("GH_Mag_D") / 2, XT - MT, XT - w("GH_Mag_Versenkt"), y, z),
+                    zyl_x(w("GH_Mag_D") / 2, XT + w("GH_Mag_Versenkt"), XT + MT, y, z)]
+        return a_plus, b_plus, a_minus, b_minus, frei, mag
+
+    # Fugenschrauben vorn (28.11.2026, Wunsch des Nutzers): Nach dem ersten Druck bog sich der Deckel in der Mitte über
+    # dem Pult nach oben (Spalt zum Pult). Vorn halten ihn nur die Schrauben in den Pultsäulen außen; an der Teilung
+    # verband die Hälften nur der Ring (hält die Außenflächen bündig, nimmt aber keine Biegung auf) und der Magnet
+    # „Decke vorn“. Zwei M2 quer über die Fuge, eine oben in der Rundung und eine unten am Pultanschlag (Abstand in Z),
+    # machen die Fuge biegesteif: Das vordere Band wirkt wie ein durchgehender Balken. Der Deckel wird weiter als ein
+    # Teil abgenommen; die Schrauben bleiben drin.
+    FS = [("oben", w("GH_FS_O_Y"), w("GH_FS_O_Z")), ("unten", w("GH_FS_U_Y"), w("GH_FS_U_Z"))]
+    FS_R, FS_LA, FS_LB, FS_L = w("GH_FS_D") / 2, w("GH_FS_LA"), w("GH_FS_LB"), w("GH_FS_L")
+    FS_KERN = w("GP_M2_Kern")
+    FS_TIEF = FS_L - FS_LA + w("GH_FS_Kern_Zug")          # Kernloch in B ab der Teilung
+    FS_KOPF_D, FS_KOPF_H = 3.5, 1.8                       # Flachkopf M2 (Vorrat des Nutzers)
+
+    def fugenschrauben():
+        a_plus, b_plus, a_minus, b_minus, frei, schr = [], [], [], [], [], []
+        for n_, y, z in FS:
+            # Steg zur Wand, füllt die Kerbe zwischen Dom und Wand: oben bis unter die Decke (zum Magnetdom „Decke
+            # vorn“ hin), unten schräg nach oben vorn in den Übergang vom Pultanschlag zur Rundung
+            def st(x0, x1, p=0.0):
+                if n_ == "oben":
+                    return kasten(x0, x1, y - p, y + 6 + p, z, HH - W + 0.5)
+                return kasten(x0, x1, y - 3.2 - p, y + 0.8 + p, z, z + 4 + p)
+            a_plus.append(zyl_x(FS_R, XT - FS_LA, XT, y, z).fuse(st(XT - FS_LA, XT)).common(huelle))
+            b_plus.append(zyl_x(FS_R, XT, XT + FS_LB, y, z).fuse(st(XT, XT + FS_LB)).common(huelle))
+            a_minus.append(zyl_x(w("GH_FS_Loch") / 2, XT - FS_LA - 0.5, XT + 0.02, y, z))
+            b_minus.append(zyl_x(FS_KERN / 2, XT - 0.02, XT + FS_TIEF, y, z))
+            frei += [zyl_x(FS_R + 0.3, XT - UEB - 0.5, XT + 0.01, y, z),          # Ring von B dort aussparen
+                     st(XT - UEB - 0.5, XT + 0.01, 0.3)]
+            schr += [zyl_x(FS_KOPF_D / 2, XT - FS_LA - FS_KOPF_H, XT - FS_LA, y, z),
+                     zyl_x(FS_KERN / 2, XT - FS_LA, XT - FS_LA + FS_L, y, z)]
+        return a_plus, b_plus, a_minus, b_minus, frei, schr
+
+    # ----------------------------------------------------------------------- Unterteil
+    u = u_ganz.Shape
+    u_a, u_b = u.common(links_k), u.common(rechts_k)
+    ap, bp, am, bm, frei, mag_u = dome(DOME_U)
+    lippe_ab = lippe.common(kasten(XT - UEB, XT, FY0 - 5, T + 5, -1, HH))      # Lippe über der Fuge gehört zu B
+    z_lip0 = DOME_U[0][2] + D / 2 + 0.5                                         # Rückwand: über dem Magnetdom
+    lip_u = kasten(XT - UEB, XT + 0.01, T - W - LUFT - FT, T - W - LUFT, z_lip0, ZT - KH + 0.01)
+    u_a = u_a.cut(lippe_ab).cut(kasten(XT - UEB - 0.3, XT + 0.01, T - W - LUFT - FT - 0.3, T - W + 0.01, z_lip0 - 0.3, ZT - KH))
+    lip_b = lip_u.fuse(lippe_ab).cut(frei)
+    u_a = u_a.fuse(ap).cut(am)
+    u_b = u_b.fuse([lip_b] + bp).cut(bm)
+
+    # ----------------------------------------------------------------------- Deckel
+    d = d_ganz.Shape
+    d_a, d_b = d.common(links_k), d.common(rechts_k)
+    ap, bp, am, bm, frei, mag_d = dome(DOME_D)
+    fs_ap, fs_bp, fs_am, fs_bm, fs_frei, fs_schr = fugenschrauben()
+    ap, bp, am, bm, frei = ap + fs_ap, bp + fs_bp, am + fs_am, bm + fs_bm, frei + fs_frei
+    schnitt = hohl.slice(V(1, 0, 0), XT)
+    innen_f = Part.Face(max(schnitt, key=lambda wr: Part.Face(wr).Area))
+    innen_f.translate(V(XT - UEB - XT, 0, 0))
+    f_aussen = innen_f.makeOffset2D(-LUFT, 0)
+    f_innen = innen_f.makeOffset2D(-(LUFT + FT), 0)
+    f_wand = innen_f.makeOffset2D(0.01, 0)
+    s_p1 = w("GH_Pult_S1") + 6
+    grenze = prisma_yz([fp(s_p1, 6), fp(s_p1, -20), (T + 5, Z_LIPPE + 1), (T + 5, HH + 10), (FY0 - 20, HH + 10)],
+                       XT - UEB - 1, XT + UEB + 1)
+    ring = f_aussen.extrude(V(UEB, 0, 0)).cut(f_innen.extrude(V(UEB, 0, 0)))                 # in A (von B)
+    f_wand_b, f_innen_b = f_wand.copy(), f_innen.copy()
+    f_wand_b.translate(V(UEB, 0, 0))
+    f_innen_b.translate(V(UEB, 0, 0))
+    ring_b = f_wand_b.extrude(V(UEB, 0, 0)).cut(f_innen_b.extrude(V(UEB, 0, 0)))            # in B, an die Wand angeformt
+    ring = ring.common(grenze).cut(frei)
+    ring_b = ring_b.common(grenze).common(huelle)
+    d_a = d_a.fuse(ap).cut(am)
+    d_b = d_b.fuse([ring, ring_b] + bp).cut(bm)
+
+    # ----------------------------------------------------------------------- Objekte
+    GRAU, WEISS = (0.85, 0.87, 0.88), (0.95, 0.95, 0.94)
+    neu = []
+    for name, form in (("D11_Unterteil_A", u_a), ("D11_Unterteil_B", u_b), ("D12_Deckel_A", d_a), ("D12_Deckel_B", d_b)):
+        form = form.removeSplitter()
+        if not form.isValid() or len(form.Solids) != 1:
+            App.Console.PrintWarning("  %s: Form ungültig oder %d Körper, bitte melden\n" % (name, len(form.Solids)))
+        o = doc.getObject(name)
+        if o is not None and o.TypeId != "Part::Feature":
+            doc.removeObject(name)
+            o = None
+        o = o or doc.addObject("Part::Feature", name)
+        o.Shape = form
+        o.Label = name
+        if o not in g_druck.Group:
+            verschieben(o, g_druck)
+        if App.GuiUp:
+            o.ViewObject.ShapeColor = GRAU if name.startswith("D11") else WEISS
+        neu.append(o)
+    k_mag = doc.getObject("K_Magnete_Teilung") or doc.addObject("Part::Feature", "K_Magnete_Teilung")
+    k_mag.Shape = Part.makeCompound(mag_u + mag_d)
+    k_mag.Label = "K_Magnete_Teilung"
+    if k_mag not in H.gruppe("01_Kaufteile").Group:
+        H.gruppe("01_Kaufteile").addObject(k_mag)
+    if App.GuiUp:
+        k_mag.ViewObject.ShapeColor = (0.62, 0.64, 0.68)
+    k_fs = doc.getObject("K_Schrauben_Teilung") or doc.addObject("Part::Feature", "K_Schrauben_Teilung")
+    k_fs.Shape = Part.makeCompound([s for s in fs_schr])
+    k_fs.Label = "K_Schrauben_Teilung"
+    if k_fs not in H.gruppe("01_Kaufteile").Group:
+        H.gruppe("01_Kaufteile").addObject(k_fs)
+    if App.GuiUp:
+        k_fs.ViewObject.ShapeColor = H.STAHL
+    for o in (u_ganz, d_ganz):
+        if o not in g_ganz.Group:
+            verschieben(o, g_ganz)
+        H._sichtbar(o, False)
+    H._sichtbar(g_ganz, False)
+    doc.recompute()
+
+    # ----------------------------------------------------------------------- Prüfung
+    def pruefe(text, wert, minimum):
+        if wert < minimum - 1e-6:
+            App.Console.PrintWarning("  ZU KNAPP  %-56s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+        else:
+            App.Console.PrintMessage("  ok        %-56s %6.2f mm\n" % (text, wert))
+
+    App.Console.PrintMessage("\nTeilung in vier Teile bei X %.1f:\n" % XT)
+    pruefe("Magnetdom: Wand um die Tasche", D / 2 - RP, 1.2)
+    pruefe("Magnetdom: Boden hinter der Tasche", KL - MT, 1.5)
+    App.Console.PrintMessage("  Info      %d Magnetpaare 6 x 3 an der Teilung (Unterteil %d, Deckel %d), Spalt zwischen den "
+                             "Magneten %.1f mm\n" % (len(DOME_U) + len(DOME_D), len(DOME_U), len(DOME_D),
+                                                      2 * w("GH_Mag_Versenkt")))
+    for o in neu:
+        bb = o.Shape.optimalBoundingBox()           # genaue Box (die einfache ist an Rundungen zu groß)
+        App.Console.PrintMessage("  %-18s %5.1f x %5.1f x %5.1f mm, %.0f cm³, Druckhöhe (Stirnseite unten) %.1f mm\n"
+                                 % (o.Label, bb.XLength, bb.YLength, bb.ZLength, o.Shape.Volume / 1000, bb.XLength))
+    # Fugenschrauben vorn (Stand 3)
+    App.Console.PrintMessage("  Fugenschrauben vorn: 2 x M2 x %.0f Flachkopf von links (Deckel A) in Kernlöcher Ø%.1f in "
+                             "Deckel B\n" % (FS_L, FS_KERN))
+    pruefe("Fugenschraube: Wand Dom A um das Durchgangsloch (Formel)", FS_R - w("GH_FS_Loch") / 2, 1.2)
+    pruefe("Fugenschraube: Gewinde in Deckel B", FS_L - FS_LA, 3.0)
+    pruefe("Fugenschraube: Boden hinter dem Kernloch (Dom B)", FS_LB - FS_TIEF, 0.8)
+    d_a_f, d_b_f = doc.getObject("D12_Deckel_A").Shape, doc.getObject("D12_Deckel_B").Shape
+    for n_, y_, z_ in FS:
+        # Wand ringsum: ein Mantel 1,2 dick um Loch bzw. Kernloch muss ganz im Deckel liegen (auch zur Magnettasche)
+        mantel_a = zyl_x(w("GH_FS_Loch") / 2 + 1.2, XT - FS_LA, XT, y_, z_).cut(
+            zyl_x(w("GH_FS_Loch") / 2, XT - FS_LA - 1, XT + 1, y_, z_))
+        mantel_b = zyl_x(FS_KERN / 2 + 1.2, XT, XT + FS_TIEF, y_, z_).cut(
+            zyl_x(FS_KERN / 2, XT - 1, XT + FS_TIEF + 1, y_, z_))
+        fehlt = mantel_a.cut(d_a_f).Volume + mantel_b.cut(d_b_f).Volume
+        if fehlt > 0.05:
+            App.Console.PrintWarning("  ZU KNAPP  Fugenschraube %-6s: Wand 1,2 ringsum nicht überall, %.2f mm³ fehlen\n"
+                                     % (n_, fehlt))
+        else:
+            App.Console.PrintMessage("  ok        Fugenschraube %-6s: Wand ringsum mind. 1,2 (Y %.1f / Z %.1f)\n"
+                                     % (n_, y_, z_))
+        # Zugang: 15 mm vor dem Kopf so breit wie der Kopf frei für den kurzen Schenkel eines Winkelschlüssels (Deckel
+        # liegt umgedreht, von unten offen; die Achsen liegen knapp 2 mm vor der Innenwand, ein 1/4"-Bit passt nicht)
+        x_k = XT - FS_LA - FS_KOPF_H
+        zug = zyl_x(FS_KOPF_D / 2, x_k - 15, x_k - 0.01, y_, z_)
+        v_zug = zug.common(d_a_f).Volume + zug.common(d_b_f).Volume
+        if v_zug > 0.5:
+            App.Console.PrintWarning("  ZU KNAPP  Fugenschraube %-6s: vor dem Kopf nicht frei (Ø%.1f x 15), %.1f mm³\n"
+                                     % (n_, FS_KOPF_D, v_zug))
+        else:
+            App.Console.PrintMessage("  ok        Fugenschraube %-6s: vor dem Kopf Ø%.1f x 15 frei (Winkelschlüssel)\n"
+                                     % (n_, FS_KOPF_D))
+    alle = [o for o in H.gruppe("01_Kaufteile").Group + g_druck.Group
+            if hasattr(o, "Shape") and o.Shape.Solids and o not in neu and o is not k_mag and o is not k_fs]
+    fs_dome = Part.makeCompound(fs_ap + fs_bp)
+    naechst = (1e9, "-")
+    for o in alle:
+        if o.Label.startswith(("D11_Unterteil", "D12_Deckel")):
+            continue
+        bo = o.Shape.BoundBox
+        bo.enlarge(5)
+        if not bo.intersect(fs_dome.BoundBox):
+            continue
+        dd = fs_dome.distToShape(o.Shape)[0]
+        if dd < naechst[0]:
+            naechst = (dd, o.Label)
+    pruefe("Fugenschrauben: Dome bis zum nächsten Teil (%s)" % naechst[1], naechst[0] if naechst[0] < 1e8 else 99, 0.5)
+    alle_mag = [k_mag, k_fs]                             # Magnete und Schrauben gegen alle Teile (sitzen in Taschen)
+    ERLAUBT = {("K_DC_Buchse", "D12_Deckel_A"), ("K_Buchse", "D11_Unterteil_B"), ("K_Buchse", "D12_Deckel_B")}
+    zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+    alt_pos = sh.getContents(zelle_pos)
+    treffer = 0
+    gesehen = set()
+    try:
+        for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub"),
+                              ("rechter Anschlag", "=Hub + X_Puffer")):
+            sh.set(zelle_pos, pos)
+            doc.recompute()
+            for a in neu + alle_mag:
+                for b in alle + [x for x in neu if x is not a]:
+                    key = tuple(sorted((a.Label, b.Label)))
+                    if key + (stellung,) in gesehen or key in ERLAUBT or (key[1], key[0]) in ERLAUBT:
+                        continue
+                    gesehen.add(key + (stellung,))
+                    if b.Label.startswith(("D10_", "K_NH_")):
+                        continue
+                    try:
+                        if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                            continue
+                        v = a.Shape.common(b.Shape).Volume
+                    except Exception:
+                        continue
+                    if v > 0.5:
+                        treffer += 1
+                        App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.1f mm³\n" % (stellung, a.Label, b.Label, v))
+    finally:
+        sh.set(zelle_pos, alt_pos)
+        doc.recompute()
+    if not treffer:
+        App.Console.PrintMessage("  keine Überschneidungen (Anschläge, leer, voll, Hälften untereinander)\n")
+    H.fertig("Teilung fertig: D11_Unterteil_A/B, D12_Deckel_A/B mit Lippen, %d Magnetpaaren 6 x 3 und 2 Fugenschrauben "
+             "M2 x %.0f vorn im Deckel; die ganzen Teile liegen ausgeblendet in 02_Druckteile_Ganz."
+             % (len(DOME_U) + len(DOME_D), FS_L))

@@ -1,0 +1,208 @@
+# -*- coding: utf-8 -*-
+# D27_Bodenschale.FCMacro – Gehäuse Flachpult: dünne Bodenschale unter dem Sockel D01 (FreeCAD 1.1)
+#
+# Zweck (14.10.2026 spät, Wunsch des Nutzers): Zwischen dem eingezogenen Sockel D01 und dem Unterteil D11 blieb
+# außen eine Lücke (der Sockel sitzt GH_Sockel_Einzug hinter der Gehäuseaußenseite). Die Bodenschale schließt sie:
+#   - Boden BS_T dick unter dem ganzen Sockel, Rand ringsum bis zur Oberseite des Sockels (GH_Wand_Z0). Der Rand füllt
+#     den Einzug und liegt außen bündig mit den Wänden des Unterteils (Front 12° geneigt, wie das Profil weiter
+#     unten), oben trägt er die Unterkante der Wände: keine Fuge, keine Lücke.
+#   - Fase GH_Fase an den Kanten der Stirnseiten wie am Gehäuse: Die Eckfasen des Unterteils laufen im Rand weiter, die
+#     Unterkante der Stirnseiten ist gefast (D11_D12_Flachpult fast seine untere Kante deshalb nicht mehr).
+#   - 4 Schrauben M3 x 6 Senkkopf (ISO 10642) von unten durch den Boden in Kernlöcher der Grundplatte (BS_M3_Kern,
+#     direkt ins Plastik). Sie sitzen genau unter den Gummifüßen: Die Füße verdecken die Köpfe, außen ist keine
+#     Schraube zu sehen. Leichte Ringe im Boden (BS_Ring_*) zeigen, wo die Füße hinkommen (K_Fuesse, selbstklebend).
+#   - Die Schale deckt auch alle Schrauben und Muttern ab, die von unten in den Sockel gehen (Unterteil, Schienen,
+#     Lagerböcke, Akkuwanne). Zum Öffnen des Unterteils erst die Füße abziehen und die Schale abschrauben.
+# Druck: aus einem Stück, Boden unten (169 x 122 x 8 mm), ohne Stützen. Dunkel wie der Sockel oder in der
+#   Gehäusefarbe (dann geht der Rand nahtlos in das Unterteil über).
+# Formen werden im Makro berechnet (Part::Feature); die Kernlöcher sind Werkzeuge der Grundplatte (bs_kern_*).
+# Reihenfolge: nach D01_Korrektur_3 und D11_D12_Flachpult (Profil, Prüfung gegen das Unterteil), vor D11_D12_Teilung.
+import sys, importlib, math
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+for _a, _m in (("GH_S_Rand", "D01_Korrektur_3"), ("GH_Wand_Z0", "Layout_Flachpult"), ("GH_Fuss_D", "D01_Korrektur_3")):
+    if H._zelle(_a) is None:
+        raise RuntimeError("Erst %s ausführen (%s fehlt)." % (_m, _a))
+werkzeuge = doc.getObject("d01_werkzeuge")
+gp = doc.getObject("D01_Grundplatte")
+if werkzeuge is None or gp is None:
+    raise RuntimeError("Grundplatte D01 fehlt: erst Spritzenpumpe_Makro_5 und D01_Korrektur_3 ausführen.")
+
+H.param_ergaenzen("Bodenschale D27 (Gehäuse Flachpult)", [
+    ("BS_T", "2", "mm", "Bodenschale: Boden unter dem Sockel, Dicke", "Annahme"),
+    ("BS_Luft", "0.2", "mm", "Bodenschale: Rand innen bis zur Sockelkante, je Seite", "Annahme"),
+    ("BS_Fuss_dX", "12", "mm", "Füße und Schrauben der Bodenschale: Mitte ab der Sockelkante links/rechts (X)", "Annahme"),
+    ("BS_Fuss_dY", "11", "mm", "Füße und Schrauben der Bodenschale: Mitte ab der Sockelkante vorn/hinten (Y)", "Annahme"),
+    ("BS_M3_Kern", "2.5", "mm", "Kernloch M3 in der Grundplatte (Schraube direkt ins Plastik)", "Annahme"),
+    ("BS_Kern_T", "5", "mm", "Kernloch M3 in der Grundplatte: Tiefe ab Unterseite", "Annahme"),
+    ("BS_Schraube_L", "6", "mm", "Schrauben der Bodenschale: M3 Senkkopf, Länge", "Annahme"),
+    ("BS_Ring_Abst", "0.6", "mm", "Markierung der Füße: Ring so weit außerhalb des Fußes", "Annahme"),
+    ("BS_Ring_B", "0.8", "mm", "Markierung der Füße: Ringbreite (2 Düsenlinien)", "Annahme"),
+    ("BS_Ring_T", "0.3", "mm", "Markierung der Füße: Ringtiefe", "Annahme"),
+])
+doc.recompute()
+w = H.wert
+V = App.Vector
+L, T, W = w("Gehaeuse_L"), w("Gehaeuse_T"), w("Wand")
+ZG, ZB = w("Grundplatte_Z"), w("GH_Wand_Z0")          # Unterseite des Sockels, Oberkante des Rands
+ZS, FY0, FY1, FZ1 = w("GH_Sockel_H"), w("GH_Front_Y0"), w("GH_Front_Y1"), w("GH_Front_Z1")
+BT, LU, F = w("BS_T"), w("BS_Luft"), w("GH_Fase")
+Z0 = ZG - BT                                            # Unterseite der Bodenschale
+
+
+def fy(z):
+    """Y der Front (außen) in der Höhe z, auch unter dem Unterteil weitergeführt."""
+    return FY0 + (FY1 - FY0) * (z - ZS) / (FZ1 - ZS)
+
+
+# --------------------------------------------------------------------------- Form
+prof = [(fy(Z0), Z0), (T, Z0), (T, ZB), (fy(ZB), ZB)]
+schale = Part.Face(Part.makePolygon([V(0, y, z) for y, z in prof + prof[:1]])).extrude(V(L, 0, 0))
+
+
+def in_stirn(e):
+    return (abs(e.BoundBox.XMin) < 1e-4 and abs(e.BoundBox.XMax) < 1e-4) or \
+           (abs(e.BoundBox.XMin - L) < 1e-4 and abs(e.BoundBox.XMax - L) < 1e-4)
+
+
+kanten = [e for e in schale.Edges if in_stirn(e) and not (abs(e.BoundBox.ZMin - ZB) < 1e-4 and abs(e.BoundBox.ZMax - ZB) < 1e-4)]
+schale = schale.makeChamfer(F, kanten)
+gx0, gx1, gy0, gy1 = w("GP_X0"), w("GP_X1"), w("GP_Y0"), w("GP_Y1")
+schale = schale.cut(Part.makeBox(gx1 - gx0 + 2 * LU, gy1 - gy0 + 2 * LU, ZB - ZG + 1, V(gx0 - LU, gy0 - LU, ZG)))
+# Füße und Schrauben: unter den Füßen, je BS_Fuss_dX/dY innerhalb der Sockelkanten
+FX = [("§GP_X0 + §BS_Fuss_dX", gx0 + w("BS_Fuss_dX")), ("§GP_X1 - §BS_Fuss_dX", gx1 - w("BS_Fuss_dX"))]
+FYY = [("§GP_Y0 + §BS_Fuss_dY", gy0 + w("BS_Fuss_dY")), ("§GP_Y1 - §BS_Fuss_dY", gy1 - w("BS_Fuss_dY"))]
+FUESSE = [(ex, ey, x, y) for ey, y in FYY for ex, x in FX]
+m3, senk = w("M3_D"), w("GH_S_Senk_D")
+rf = w("GH_Fuss_D") / 2
+ri = rf + w("BS_Ring_Abst")
+ra, rt = ri + w("BS_Ring_B"), w("BS_Ring_T")
+weg = []
+for _ex, _ey, x, y in FUESSE:
+    weg.append(Part.makeCylinder(m3 / 2, BT + 1, V(x, y, Z0 - 0.5)))
+    weg.append(Part.makeCone(senk / 2, m3 / 2, (senk - m3) / 2, V(x, y, Z0 - 0.01)))
+    weg.append(Part.makeCylinder(ra, rt + 0.01, V(x, y, Z0 - 0.01)).cut(Part.makeCylinder(ri, rt + 1, V(x, y, Z0 - 0.5))))
+schale = schale.cut(weg).removeSplitter()
+
+# Kernlöcher in der Grundplatte (Werkzeuge von D01)
+neu_wz = []
+for i, (ex, ey, _x, _y) in enumerate(FUESSE):
+    k = H.zyl_z("bs_kern_%d" % i, "§BS_M3_Kern / 2", "§BS_Kern_T + 0.01", ex, ey, "§Grundplatte_Z - 0.01")
+    neu_wz.append(k)
+H._verstecken(neu_wz)
+werkzeuge.Shapes = [o for o in werkzeuge.Shapes if not o.Name.startswith("bs_kern_")] + neu_wz
+doc.recompute()
+
+# --------------------------------------------------------------------------- Objekte
+
+
+def ablegen(name, form, gruppe, farbe):
+    o = doc.getObject(name)
+    if o is not None and o.TypeId != "Part::Feature":
+        kinder = list(getattr(o, "Shapes", []))
+        for g in list(o.InList):
+            if g.isDerivedFrom("App::DocumentObjectGroup"):
+                g.removeObject(o)
+        doc.removeObject(name)
+        for k_ in kinder:                         # Zylinder des alten MultiFuse (K_Fuesse aus D01_Korrektur_3)
+            if doc.getObject(k_.Name) is not None and not k_.InList:
+                doc.removeObject(k_.Name)
+        o = None
+    o = o or doc.addObject("Part::Feature", name)
+    o.Shape = form
+    o.Label = name
+    g = H.gruppe(gruppe)
+    if o not in g.Group:
+        g.addObject(o)
+    H._faerben(o, farbe)
+    return o
+
+
+fuesse = [Part.makeCylinder(rf, w("GH_Fuss_H"), V(x, y, Z0 - w("GH_Fuss_H"))) for _ex, _ey, x, y in FUESSE]
+bs = ablegen("D27_Bodenschale", schale, "02_Druckteile", (0.20, 0.21, 0.23))
+kf = ablegen("K_Fuesse", Part.makeCompound(fuesse), "01_Kaufteile", (0.10, 0.10, 0.11))
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-58s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-58s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("\nBodenschale D27:\n")
+bb = schale.optimalBoundingBox()
+App.Console.PrintMessage("  Größe %.1f x %.1f x %.1f mm, %.0f cm³, Unterseite Z %.1f\n"
+                         % (bb.XLength, bb.YLength, bb.ZLength, schale.Volume / 1000, Z0))
+pruefe("Rand: Breite oben (trägt die Wand des Unterteils, Wand %.1f)" % W, min(gx0, L - gx1, gy0 - fy(ZB), T - gy1) - LU, W)
+pruefe("Boden unter der Senkung (Rest)", BT - (senk - m3) / 2, 0.4)
+pruefe("Boden unter dem Fußring (Rest)", BT - rt, 1.5)
+pruefe("Grundplatte über dem Kernloch (Rest)", w("Grundplatte_T") - w("BS_Kern_T"), 0.8)
+gew = w("BS_Schraube_L") - BT
+pruefe("Schraube M3 x %g: Gewinde in der Grundplatte" % w("BS_Schraube_L"), gew, 3.0)
+pruefe("Schraube: Spitze vor dem Ende des Kernlochs", w("BS_Kern_T") - gew, 0.5)
+pruefe("Fußring bis Außenkante (kleinster Abstand)",
+       min(min(x, L - x) for _a, _b, x, _y in FUESSE) - ra, 3.0)
+# Kernlöcher gegen die anderen Löcher der Grundplatte (Schrauben des Unterteils, Schienen, Lagerböcke, Akkuwanne)
+fremde = [t for t in werkzeuge.Shapes if not t.Name.startswith("bs_kern_")]
+for k in neu_wz:
+    d = min((k.Shape.distToShape(t.Shape)[0] for t in fremde if t.Shape.BoundBox.ZMin < w("BS_Kern_T")), default=99)
+    pruefe("Kernloch %s bis anderes Loch der Grundplatte" % k.Name[-1], d, 1.0)
+# Außenkontur des Rands oben = Außenkontur des Unterteils unten (bündig)
+u = [o for o in doc.Objects if o.Label == "D11_Unterteil"]
+if u:
+    def aussen_bb(form, z):
+        drähte = form.slice(V(0, 0, 1), z)
+        return max((d_.BoundBox for d_ in drähte), key=lambda b_: b_.XLength * b_.YLength) if drähte else None
+    b_u, b_s = aussen_bb(u[0].Shape, ZB + 0.05), aussen_bb(schale, ZB - 0.05)
+    if b_u is not None and b_s is not None:
+        abw = max(abs(b_u.XMin - b_s.XMin), abs(b_u.XMax - b_s.XMax), abs(b_u.YMin - b_s.YMin), abs(b_u.YMax - b_s.YMax))
+        if abw > 0.1:
+            App.Console.PrintWarning("  ZU KNAPP  Rand der Bodenschale nicht bündig mit dem Unterteil (%.2f mm)\n" % abw)
+        else:
+            App.Console.PrintMessage("  ok        Rand bündig mit dem Unterteil (Abweichung %.2f mm)\n" % abw)
+if not schale.isValid() or len(schale.Solids) != 1:
+    App.Console.PrintWarning("  Form der Bodenschale ungültig oder mehrteilig (%d Körper)\n" % len(schale.Solids))
+if not gp.Shape.isValid() or len(gp.Shape.Solids) != 1:
+    App.Console.PrintWarning("  Form der Grundplatte ungültig oder mehrteilig\n")
+# Überschneidungen
+treffer = 0
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o in (bs, kf) or not hasattr(o, "Shape") or not o.Shape.Solids:
+        continue
+    for a in (bs, kf):
+        try:
+            if not a.Shape.BoundBox.intersect(o.Shape.BoundBox):
+                continue
+            v = a.Shape.common(o.Shape).Volume
+        except Exception:
+            continue
+        if v > 0.2:
+            treffer += 1
+            App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s mit %s, %.2f mm³\n" % (a.Label, o.Label, v))
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+H.fertig("Bodenschale D27 fertig: Boden %.1f mm, Rand bündig mit dem Unterteil, 4 x M3 x %g Senkkopf unter den Füßen."
+         % (BT, w("BS_Schraube_L")))

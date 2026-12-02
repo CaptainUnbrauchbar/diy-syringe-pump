@@ -1,0 +1,74 @@
+# -*- coding: utf-8 -*-
+# Baum_Aufraeumen.FCMacro – lose Hilfsobjekte in der Baumansicht einsammeln (FreeCAD 1.1)
+#
+# Hilfsobjekte, die ein späteres Makro aus einer Werkzeug- oder Körperliste genommen hat, hängen an keinem Teil
+# mehr und stehen deshalb lose oben im Baum (z. B. d09_*_nabe/steg/bogen nach D09_Arme_5, d14_fenster nach
+# Gehaeuse_Gestaltung, alte Werkzeuge der Unterschale nach D11_Korrektur_1/2). Gelöscht werden sie nicht: Die
+# Rückbau-Schalter (ZURUECK) und erneute Läufe der Korrekturen brauchen sie. Das Makro legt sie in die
+# ausgeblendete Gruppe GRUPPE. Wird ein Objekt wieder benutzt (z. B. nach einem Rückbau), nimmt es das Makro beim
+# nächsten Lauf wieder aus der Gruppe.
+# Ändert keine Form und keine Tabelle. Reihenfolge: am Ende der Kette (nach Param_Aufraeumen), jederzeit wiederholbar.
+import os
+import sys
+import importlib
+import FreeCAD as App
+
+GRUPPE = "99_Abgelegt"
+# Objekte der abschaltbaren Makros nie einsammeln (deren Rückbau löscht lose Objekte mit diesem Präfix)
+AUSNAHMEN = ("gs_", "d09s5_")
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+g = H.gruppe(GRUPPE)
+
+# Wieder benutzte Objekte aus der Gruppe nehmen
+zurueck = [o for o in g.Group if any(p is not g for p in o.InList)]
+for o in zurueck:
+    g.removeObject(o)
+
+# Lose Objekte einsammeln: kein Elternobjekt, keine Gruppe, kein Teil einer Gruppe
+# Nur Part-Körper (Hilfskörper der Makros); Zeichnungen, Skizzen usw. des Nutzers bleiben, wo sie sind
+lose = [o for o in doc.Objects
+        if not o.InList and o is not g and o.TypeId.startswith("Part::")
+        and not o.Name.startswith(AUSNAHMEN)]
+for o in lose:
+    g.addObject(o)
+H._verstecken([g] + lose)
+doc.recompute()
+
+App.Console.PrintMessage("Baum aufräumen:\n")
+if lose:
+    App.Console.PrintMessage("  ok        %d lose Objekte nach %s: %s\n" % (len(lose), GRUPPE, ", ".join(o.Name for o in lose)))
+else:
+    App.Console.PrintMessage("  ok        keine losen Objekte\n")
+if zurueck:
+    App.Console.PrintMessage("  ok        %d wieder benutzte Objekte aus %s genommen: %s\n"
+                             % (len(zurueck), GRUPPE, ", ".join(o.Name for o in zurueck)))
+rest = [o.Name for o in doc.Objects if not o.InList and o.TypeId.startswith("Part::")]
+# Ausnahmen bleiben absichtlich lose (z. B. die alten Armnaben, solange D28_Magnetkupplung sie aus dem Arm nimmt)
+behalten = [n for n in rest if n.startswith(AUSNAHMEN)]
+rest = [n for n in rest if not n.startswith(AUSNAHMEN)]
+if behalten:
+    App.Console.PrintMessage("  Info      lose für den Rückbau abschaltbarer Makros: %s\n" % ", ".join(behalten))
+if rest:
+    App.Console.PrintWarning("  ZU KNAPP  noch lose (Ausnahmen %s): %s\n" % (", ".join(AUSNAHMEN), ", ".join(rest)))
+fehler = [o.Name for o in doc.Objects if "Invalid" in o.State or "Error" in o.State]
+if fehler:
+    App.Console.PrintWarning("  ZU KNAPP  Objekte mit Fehlerstatus: %s\n" % ", ".join(fehler[:10]))
+H.fertig("Baum aufgeräumt (Gruppe %s, ausgeblendet). Formen und Tabelle unverändert." % GRUPPE)

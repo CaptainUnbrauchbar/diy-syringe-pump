@@ -1,0 +1,1410 @@
+# -*- coding: utf-8 -*-
+# D14_Pult.FCMacro – Pult an der Front des Gehäuses „Flachpult“: Display, Tasten, LED (FreeCAD 1.1)
+#
+# Ersetzt D14_D16_Bedienfeld_5 (geneigtes Bedienfeld zwischen den Wangen des alten Deckels; Archiv
+# makros/alt/Stand_2026-10-14_vor_Flachpult). Lage aus Layout_Flachpult (GH_Pult_*, GH_Disp_*, GH_Taste_*):
+#   - Pultplatte GH_Pult_T dick, GH_Pult_Ueber vor der Front, Eckradius GH_Pult_R, Kante vorn gefast.
+#   - Display 1,69" quer links, Stiftleiste links (Stand 3, 28.10.2026, wie die alte Frontblende Stand 3): Maße aus dem
+#     STEP makros/kaufteile/ST7789V2.stp (Platine 47,7 x 31 x 1,0, Displaykörper 37,9 x 30, Glas 1,8 über der Platine,
+#     Löcher Ø2,1). Fenster über der aktiven Fläche (Mitte = Mitte des Deckglases + Disp_AA_Versatz), Glastasche für den ganzen
+#     Displaykörper von hinten, Freistich für die Stiftenden vorn (2 mm über der Platine), 4 Zapfen Ø1,8 durch die
+#     Befestigungslöcher zum Zentrieren (enden 0,2 mm vor der Platinenrückseite). Die Platine liegt an der Rückseite
+#     des Pults an, das Glas hat 0,3 mm Luft zur Haut.
+#   - Displayhalter D14_Displayhalter (Stand 4, 28.10.2026, Wunsch des Nutzers: verschraubt statt verstemmt): U-Rahmen
+#     3 mm hinter der Displayplatine, nach links offen (Stiftleiste, Stecker). Liegt nur auf den freien Randstreifen
+#     der Platine auf (oben und unten je 4 mm, rechts ein Quersteg hinter dem Flexkabel; Bauteile laut STEP frei),
+#     zuerst auf den Lötaugen der Ecken. 4 x M2 x 6 mit flachem Kopf in kurze Dome neben den Platinenecken (Kernloch
+#     bis 0,8 mm vor die Sichtfläche, 0,1 mm Luft Ohr - Dom: die Schraube zieht den Rahmen an die Platine).
+#     Bis Stand 2 kamen die Maße aus dem Datenblatt (Glas 1 mm vom rechten Platinenrand, Platine 1,6 dick): Der rechte
+#     Dom des Displayhalters stand im Weg, die Stiftenden stießen ans Pult, das Display fand keinen Sitz. Die Kernlöcher
+#     des Displayhalters waren nur 0,4 mm tief (Tiefe ab der Rückseite statt ab der Vorderseite gerechnet).
+#     Stand 3 (28.10.2026, kurz): ohne Halter, Zapfen verstemmt.
+#     Stand 5 (28.10.2026, Rückmeldung des Nutzers zum Druck von Stand 4): links im Fenster ein schwarzer Rand, das Display
+#     saß 0,7 mm zu nah an den Tasten. Die Pixel liegen beim echten Modul weiter zum Flexkabel als die Mitte des
+#     Deckglases im STEP (Disp_AA_Versatz 0,7, gemessen). Display, Glastasche, Freistich, Zapfen, Dome und Halter
+#     liegen deshalb 0,7 mm weiter links; das Fenster bleibt, wo es war. Der Halter selbst ist unverändert.
+#   - Varianten (Stand 6, 28.10.2026, Wunsch des Nutzers): GH_Pult_Variante 1 = 1,69″ wie oben (Stand 5, unverändert),
+#     2 = 2,4″ ST7789 (Amazon, 240 x 320, Modul 42,72 x 70,3 x 3,85 mm) mit engeren Tasten. Wechsel: Wert in Param ändern
+#     und dieses Makro ausführen; es baut Pult, Tastenträger, Displayhalter, Kappen und K_Display der Variante und passt
+#     die Frontleiste D30 an (Rohform in d14_roh_d30 gemerkt).
+#     Variante 2: Glas in einer Tasche im Pult (Haut GH_Disp_Haut davor), Modulplatine dahinter; Fenster über der
+#     aktiven Fläche. Displayhalter als U-Rahmen wie Stand 4 (links offen: Stiftleiste), 4 x M2 x 6; seine Stege bleiben
+#     innerhalb der Modulkanten (unten liegt die Platine v2 dicht dahinter). Über dem Modul sind Lippe und Steg oben am
+#     Pult und die Stützlippe von D30 ausgespart. Tasten angeordnet wie Variante 1 (fünf Spalten, drei Reihen: ◀ | ▲ ▼ |
+#     ▶ | Spritze, OK | Ein/Aus, Start/Stopp; LED über ◀), aber enger: Spalten 13,75 statt 17,5 (Stand 7, Wunsch des
+#     Nutzers; Stand 6 hatte ein Steuerkreuz). Kappen Ø10, 1,8 mm über dem Pult, Kante gefast, Oberseite leicht
+#     vertieft; 0,4 mm Luft am Bund (Taster in Ruhe nicht vorgespannt), 0,35 mm Luft im Loch (Führung nur über den
+#     Stößel). Taster um 90° gedreht (Beinchen oben und unten: im engen Raster stießen die Schlitze sonst an die
+#     Taschen der Nachbarn). Tastenträger 3 mm hinter den Tastern, 5 Dome auf den freien Plätzen des Rasters,
+#     5 x M2 x 10; über den Köpfen der rechten Displayhalter-Schrauben je eine Aussparung (0,6 mm Luft, der Schlüssel
+#     geht durch; in Variante 1 liegt der Träger auf diesen Köpfen). Die Schrauben stehen als K_Schrauben_Pult im
+#     Modell und laufen in der Überschneidungsprüfung mit.
+#     Stand 8 (29.10.2026, Modul vom Nutzer gemessen, keine Normmaße): Platine 70,35 x 43 x 1,2, Glas 60,2 x 43, gesamt
+#     4,2 dick, Bild 48,8 x 36,7 ab 6,85 vom linken Platinenrand, quer mittig; 4 Löcher M2 in 65 x 37. Der U-Rahmen
+#     entfällt: 4 x M2 x 4 (flacher Kopf) von hinten durch die Löcher der Modulplatine in Dome des Pults (wo das Glas
+#     nah am Loch liegt, sind die Dome dort abgeschnitten). Freistich für die Stiftenden vorn. Ein/Aus und Start/Stopp
+#     GH24_Taste_Ein_dX weiter rechts (Wunsch des Nutzers: die Mulde stand zu nah an Spritze/OK). Modul etwas
+#     tiefer im Pult (GH24_Disp_S0 4,5: das Glas ist so breit wie die Platine, unten 0,3 bis zur Platine v2). Lage des Glases auf der Platine und der
+#     Stiftleiste sind noch Annahmen (Disp24_Glas_Links, Disp24_Stift_*).
+#   - Stand 9 (18.11.2026, Wunsch des Nutzers): Variante 1 (1,69″) ist wieder Vorgabe (das 2,4″-Modul hatte kein IPS).
+#     K1: Der Tastenträger der Variante 1 hat über den Köpfen der rechten Displayhalter-Schrauben je eine Aussparung
+#     (GH_TT_Kopf_Luft, wie Variante 2); bis Stand 8 ragten die Köpfe 0,7 mm in den Träger.
+#     Neu GH_TT_Variante 2 = Tastenmodul (nur Pult-Variante 1, Pult bleibt gleich): zweiteilig, damit die Taster am Tisch
+#     verdrahtet werden (ohne Dioden, Löten nicht mehr am Kunststoff) und alle Lötstellen und Litzen verdeckt sind.
+#     D14_Tastenrahmen: Taschen durchgehend, vorn eine Lippe (hält die Taster), Senkungen um die Dome des Pults, Kerben
+#     für den Knick der Beinchen, zwei Stege zur Zugentlastung. D14_Tastenschale: geschlossener Kasten dahinter,
+#     Stützfüße unter den Ecken jedes Tasters, 4 x M2 x 12 versenkt durch Schale und Rahmen in die Dome des Pults,
+#     Rahmen und Schale mit 3 x M2 x 6 von vorn verbunden (Modul hält allein), Ausgang zu J8 hinten direkt über dem
+#     Stecker, Ausgang zu J_PWR1 in der rechten Wand, Kerbe hinter D31 (oben rechts, von D31 verdeckt), Fase hinten
+#     rundum, Beschriftung J8 / PWR.
+#   - 8 Tasten in fünf gleich breiten Spalten (GH_Taste_X1 + k * GH_Taste_dX), drei Reihen (GH_Taste_S1 + j * dS):
+#     ◀ | ▲ ▼ | ▶ | Spritze, OK | Ein/Aus, Start/Stopp. Ein/Aus sitzt in einer Mulde (nicht aus Versehen drücken).
+#     Taster 12 x 12 im Tastenträger D14_Tastentraeger, 4 x M2 x 8 (flacher Kopf) von hinten in Dome des Pults.
+#     Beinchen (seit 20.10.2026): je ein Schlitz 1,85 x 1,8 durch die ganze Trägerdicke, auch durch die Taschenwand.
+#     Die Beinchen treten am Fuß seitlich aus dem Gehäuse (Knick); vorher stießen sie an die Taschenwand, bevor sie
+#     die engen Löcher 1,2 x 1,2 erreichten. Taschenkante vorn mit Einführfase (Druckseite, Elefantenfuß).
+#     Kappen D16_Kappe_1..8 mit erhabenen Symbolen (wie Bedienfeld Stand 5, Striche >= 1 mm).
+#   - Duo-LED Ø3 oben links (über ◀) in einer Hülse.
+#
+# Befestigung (das Pult gehört zum Unterteil, der Deckel kommt danach):
+#   - Seitenlippen hinter den Frontstreifen des Gehäuses (zwischen Streifen und Pultsäulen), oben je eine Lasche auf
+#     der Pultsäule: 1 x M2 x 8 mit flachem Kopf von oben in das Kernloch der Säule.
+#   - Unten zwei Haken hinter der Frontleiste D30 (seit 20.10.2026 eigenes Teil, D11_D12_Flachpult spart sie dort aus).
+#   - Oben eine Lippe hinter der Haut des Deckels: Wasser läuft über die Fuge nach außen ab.
+#   Einbau: Pult von oben in die Front schieben (Lippen gleiten hinter die Streifen, Haken hinter die Unterkante),
+#   Laschen festschrauben, Kabel stecken, Deckel aufsetzen.
+# Display einbauen (vor dem Einbau des Pults, Pult mit der Sichtseite auf ein Tuch legen): Schutzfolie ab, Glas in
+#   die Tasche, Platine mit den Löchern auf die 4 Zapfen drücken (liegt an der Rückseite des Pults an, Stiftleiste
+#   links), Displayhalter auflegen (offene Seite links), 4 x M2 x 6 mit flachem Kopf über Kreuz anziehen, nur bis der
+#   Halter an den Domen anliegt.
+#
+# Druck: Pult mit der Sichtseite nach unten (Zapfen zeigen nach oben, ohne Stützen); Displayhalter flach, die Seite
+#        zur Platine unten; Tastenträger mit den Taschen nach unten;
+#        Kappen mit dem Bund nach unten (Symbole oben, Multicolor möglich).
+# Formen werden im Makro berechnet (Part::Feature), im Pultsystem (x, s entlang der Front, h nach außen) gebaut und
+# in die Front gelegt. Nach Wertänderungen dieses Makro erneut ausführen.
+# Reihenfolge: nach D11_D12_Flachpult (Pultsäulen, Öffnung).
+import sys, importlib, math
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+if H._zelle("GH_Saeule_Z1") is None or H._zelle("GH_Taste_X1") is None:
+    raise RuntimeError("Erst Layout_Flachpult und D11_D12_Flachpult ausführen.")
+V = App.Vector
+
+
+# --------------------------------------------------------------------------- Display aus dem STEP vermessen
+def display_vermessen(pfad):
+    """Displaymodul aus dem STEP (Modellsystem: X quer, Y längs, Z nach vorn zum Glas).
+
+    Platine = größter flacher Körper, Stiftleiste = Körper, die weit hinter die Platine reichen, Displaykörper = größter
+    übriger Körper, Deckglas = größte ebene Fläche ganz vorn am Displaykörper. Liegt die Stiftleiste bei großem Y, wird
+    das Modell um Z gedreht. Gibt (Werte, Form, Bezug) zurück; Bezug = (x0, y0, z1): Ecke der Platine an der
+    Stiftleiste und Platinenvorderseite im Modellsystem."""
+    s = Part.Shape()
+    s.read(pfad)
+    for _versuch in range(2):
+        loes = list(s.Solids)
+        platten = [k_ for k_ in loes if k_.BoundBox.ZLength < 2.0 and k_.BoundBox.XLength * k_.BoundBox.YLength > 500]
+        pcb = max(platten, key=lambda k_: k_.BoundBox.XLength * k_.BoundBox.YLength)
+        pb = pcb.BoundBox
+        stifte = [k_ for k_ in loes if k_.BoundBox.ZMin < pb.ZMin - 3.0]
+        if not stifte or sum(k_.BoundBox.Center.y for k_ in stifte) / len(stifte) < pb.Center.y:
+            break
+        s = s.copy()
+        s.rotate(pb.Center, V(0, 0, 1), 180)
+    ebenen = sorted({round(f.BoundBox.ZMin, 3) for f in pcb.Faces if f.BoundBox.ZLength < 1e-6 and f.Area > 500})
+    z0, z1 = ebenen[0], ebenen[-1]
+    x0, y0 = pb.XMin, pb.YMin
+    loecher = []
+    for f in pcb.Faces:
+        su = f.Surface
+        if isinstance(su, Part.Cylinder) and abs(su.Axis.z) > 0.99 and 0.8 <= su.Radius <= 1.5 \
+                and f.BoundBox.ZLength >= 0.8 * (z1 - z0):
+            if all(abs(su.Center.x - o[0]) > 0.5 or abs(su.Center.y - o[1]) > 0.5 for o in loecher):
+                loecher.append((su.Center.x, su.Center.y, su.Radius))
+    rest = [k_ for k_ in loes if k_ is not pcb and k_ not in stifte]
+    koerper = max(rest, key=lambda k_: k_.Volume)
+    kb = koerper.BoundBox
+    vorn = [f for f in koerper.Faces if f.BoundBox.ZLength < 1e-6 and abs(f.BoundBox.ZMin - kb.ZMax) < 0.02]
+    deck = max(vorn, key=lambda f: f.Area).BoundBox
+    sb = [k_.BoundBox for k_ in stifte]
+    werte = {
+        "Disp_L": pb.YLength, "Disp_B": pb.XLength, "Disp_D": z1 - z0, "Disp_Pad_H": pb.ZMax - z1,
+        "Disp_Glas_L": kb.YLength, "Disp_Glas_H": kb.XLength, "Disp_Glas_T": kb.ZMax - z1, "Disp_Glas_A": kb.YMin - y0,
+        "Disp_Deck_A": deck.YMin - y0, "Disp_Deck_L": deck.YLength, "Disp_Deck_H": deck.XLength,
+    }
+    if len(loecher) == 4:
+        werte.update({"Disp_Loch_D": 2 * min(r for _x, _y, r in loecher),
+                      "Disp_Loch_A": min(y - y0 for _x, y, _r in loecher),
+                      "Disp_Loch_B": min(x - x0 for x, _y, _r in loecher)})
+    if sb:
+        werte.update({"Disp_Stift_A0": min(b.YMin for b in sb) - y0, "Disp_Stift_A1": max(b.YMax for b in sb) - y0,
+                      "Disp_Stift_B0": min(b.XMin for b in sb) - x0, "Disp_Stift_B1": max(b.XMax for b in sb) - x0,
+                      "Disp_Stift_H": max(b.ZMax for b in sb) - z1})
+    hinweise = []
+    if len(loecher) != 4:
+        hinweise.append("%d statt 4 Befestigungslöcher gefunden" % len(loecher))
+    for x, y, _r in loecher:
+        if min(abs(x - x0 - werte.get("Disp_Loch_B", 0)), abs(pb.XMax - x - werte.get("Disp_Loch_B", 0))) > 0.05 or \
+                min(abs(y - y0 - werte.get("Disp_Loch_A", 0)), abs(pb.YMax - y - werte.get("Disp_Loch_A", 0))) > 0.05:
+            hinweise.append("Löcher nicht symmetrisch")
+            break
+    for name, a, b in (("Displaykörper", kb.XMin - x0, pb.XMax - kb.XMax), ("Deckglas", deck.XMin - x0, pb.XMax - deck.XMax)):
+        if abs(a - b) > 0.1:
+            hinweise.append("%s quer nicht mittig (%.2f / %.2f)" % (name, a, b))
+    return werte, s, (x0, y0, z1), hinweise
+
+
+ORDNER_MAKRO = os.path.dirname(os.path.abspath(H.__file__))
+STEP_DISP = os.path.join(ORDNER_MAKRO, "kaufteile", "ST7789V2.stp")
+disp_mess, disp_form, disp_bezug, disp_hinweise = {}, None, None, []
+if os.path.isfile(STEP_DISP):
+    try:
+        disp_mess, disp_form, disp_bezug, disp_hinweise = display_vermessen(STEP_DISP)
+    except Exception as e:
+        App.Console.PrintWarning("  Display-STEP nicht vermessen (%s): Werte aus Param\n" % e)
+else:
+    App.Console.PrintWarning("  Display-STEP fehlt (%s): Werte aus Param, Display als Quader\n" % STEP_DISP)
+
+alt = H.wert("GH_Pult_Version") if H._zelle("GH_Pult_Version") else 1.0
+ueber = {"GH_Pult_Version": "9"}
+if alt < 9 and H._zelle("GH_Pult_Variante"):
+    # 18.11.2026 (Entscheidung des Nutzers): 1,69″ wird gedruckt, das 2,4″-Modul hatte kein IPS-Panel
+    ueber["GH_Pult_Variante"] = "1"
+if alt < 2:
+    # 14.10.2026 abends (Rückmeldung des Nutzers): größere Knöpfe passend zum großen Pult, kürzerer Hals, damit der
+    # Tastenträger flacher baut und die untere Reihe tiefer sitzen kann
+    ueber.update({"TK_D": "10.5", "TK_Flansch_D": "11.6", "TK_Hals_L": "2.5"})
+# Display (Stand 3, 28.10.2026): Werte aus dem STEP statt aus dem Datenblatt. Ohne STEP gelten die hier eingetragenen
+# Messwerte (Stand des STEP vom 28.10.2026).
+DISP_TEXTE = [
+    ("Disp_L", "47.7", "Display-Modul: Platine, Länge (Stiftleiste an einer kurzen Kante)"),
+    ("Disp_B", "31", "Display-Modul: Platine, Breite"),
+    ("Disp_D", "1", "Display-Modul: Platinendicke"),
+    ("Disp_Pad_H", "0.1", "Display-Modul: Lötaugen der Befestigungslöcher vorn über der Platine (liegen am Pult an)"),
+    ("Disp_Loch_D", "2.1", "Display-Modul: Befestigungslöcher, Durchmesser"),
+    ("Disp_Loch_A", "2.35", "Display-Modul: Lochmitte ab der kurzen Platinenkante"),
+    ("Disp_Loch_B", "2.5", "Display-Modul: Lochmitte ab der langen Platinenkante"),
+    ("Disp_Glas_L", "37.92", "Displaykörper: Länge (mit Kinn und Biegung des Flexkabels)"),
+    ("Disp_Glas_H", "30", "Displaykörper: Breite"),
+    ("Disp_Glas_T", "1.8", "Displaykörper: Platine vorn bis Glas vorn"),
+    ("Disp_Glas_A", "5.1", "Displaykörper: Abstand von der Platinenkante an der Stiftleiste"),
+    ("Disp_Deck_A", "5.1", "Deckglas (ebene Sichtfläche, Ecken R5): Abstand von der Platinenkante an der Stiftleiste"),
+    ("Disp_Deck_L", "33.82", "Deckglas: Länge"),
+    ("Disp_Deck_H", "30", "Deckglas: Breite"),
+    ("Disp_Stift_A0", "0.48", "Stiftleiste: Anfang ab der Platinenkante (längs)"),
+    ("Disp_Stift_A1", "3.02", "Stiftleiste: Ende ab der Platinenkante (längs)"),
+    ("Disp_Stift_B0", "5.34", "Stiftleiste: Anfang ab der langen Platinenkante (quer)"),
+    ("Disp_Stift_B1", "25.66", "Stiftleiste: Ende ab der langen Platinenkante (quer)"),
+    ("Disp_Stift_H", "2", "Stiftleiste: Stiftenden und Lötstellen vorn über der Platine"),
+]
+disp_werte = {a: ("%.3f" % disp_mess[a]).rstrip("0").rstrip(".") if a in disp_mess else v for a, v, _t in DISP_TEXTE}
+
+
+def _gemessen(alias):
+    """Hat der Nutzer den Wert am echten Modul gemessen (Quelle 'gemessen')? Dann gilt er vor dem STEP."""
+    z_ = H._zelle(alias)
+    return bool(z_) and sh.getContents("D%d" % H._zeile(z_)).lstrip("'").strip() == "gemessen"
+
+
+DISP_STEP = [a for a, _v, _t in DISP_TEXTE if not _gemessen(a)]
+if disp_mess or alt < 3:                       # bis Stand 2 standen dort Datenblattwerte (Glas 37,43, Platine 1,6)
+    ueber.update({a: disp_werte[a] for a in DISP_STEP})
+NEU_4 = {}
+if alt < 4:
+    # 28.10.2026 (Wunsch des Nutzers): wieder ein verschraubter Displayhalter (Stand 3 war verstemmt). Die Zapfen
+    # zentrieren nur noch und enden in der Platine; der Halter ist dicker als bis Stand 2 (2,5), damit M2 x 6 passt.
+    NEU_4 = {"GH_Zapfen_Ueber": ("-0.2", "Pult: Zapfen enden so weit hinter der Displayplatine (negativ: davor; nur "
+                                          "zum Zentrieren, der Halter liegt flach auf)"),
+             "GH_DH_T": ("3", "Displayhalter: Dicke (M2 x 6: 3 mm Gewinde in Dom und Pult)")}
+    ueber.update({a: v for a, (v, _t) in NEU_4.items() if H._zelle(a)})
+if alt < 5 and H._zelle("Disp_AA_L"):         # Stand 5: Mitte der aktiven Fläche um Disp_AA_Versatz verschoben
+    sh.set("A%d" % H._zeile(H._zelle("Disp_AA_L")), "Aktive Fläche: Länge (Mitte: Deckglas + Disp_AA_Versatz)")
+NEU_7 = {}
+if alt < 7:
+    # 28.10.2026 (Wunsch des Nutzers): Tasten der Variante 2 wieder angeordnet wie Variante 1 (Stand 6: Steuerkreuz)
+    NEU_7 = {"GH24_Taste_X1": ("93", "Pult (Var. 2): Tasten wie Variante 1, linke Spalte (◀, LED darüber), X"),
+             "GH24_Taste_dX": ("13.75", "Pult (Var. 2): Abstand der fünf Spalten (rechts vom 2,4″-Display, enger als "
+                                       "Variante 1)"),
+             "GH24_Taste_S1": ("15.5", "Pult (Var. 2): untere Reihe, s (wie Variante 1)"),
+             "GH24_Taste_dS": ("10", "Pult (Var. 2): Abstand der Reihen (wie Variante 1)")}
+    ueber.update({a: v for a, (v, _t) in NEU_7.items() if H._zelle(a)})
+NEU_8 = {}
+if alt < 8:
+    # 29.10.2026: 2,4″-Modul vom Nutzer gemessen (bisher Händlerangaben und Annahmen); Modul mittig im Pult
+    NEU_8 = {"Disp24_L": ("70.35", "2,4″-Modul: Platine, Länge", "gemessen"),
+             "Disp24_B": ("43", "2,4″-Modul: Platine, Breite (= Breite des Glases)", "gemessen"),
+             "Disp24_D": ("4.2", "2,4″-Modul: Dicke gesamt, Glas vorn bis Platine hinten", "gemessen"),
+             "Disp24_Glas_L": ("60.2", "2,4″-Modul: Glas mit Hintergrundlicht, Länge (Breite = Platine)", "gemessen"),
+             "Disp24_AA_L": ("48.8", "2,4″-Modul: Bild, Länge", "gemessen"),
+             "Disp24_AA_H": ("36.7", "2,4″-Modul: Bild, Breite", "gemessen"),
+             "GH24_Disp_S0": ("4.5", "Pult (Var. 2): Unterkante des Moduls (s): 0,3 über der Platine v2, oben 0,8 Wand der Glastasche", "fest")}
+    ueber.update({a: v for a, (v, _t, _q) in NEU_8.items() if H._zelle(a)})
+H.param_ergaenzen("Pult D14 und Kappen D16 (Flachpult)", [
+    ("GH_Pult_Version", "9", "", "Stand des Makros D14_Pult", "fest"),
+    # Taster 12 x 12 (gemessen 30.09.2026) und Kappen wie Bedienfeld Stand 5
+    ("TA_B", "12", "mm", "Taster: Gehäuse quadratisch", "gemessen"),
+    ("TA_Koerper_H", "3.3", "mm", "Taster: Gehäusehöhe ab Sitzfläche", "gemessen"),
+    ("TA_Stoessel_H", "4", "mm", "Taster: Vierkant-Stößel steht so weit über das Gehäuse (Sitz der Kappe)", "gemessen"),
+    ("TA_Kopf", "3.8", "mm", "Taster: Vierkant-Stößel, Seitenlänge", "gemessen"),
+    ("TA_Bein_X", "12.5", "mm", "Taster: Beinchenabstand quer", "Datenblatt"),
+    ("TA_Bein_Z", "5", "mm", "Taster: Beinchenabstand längs", "Datenblatt"),
+    ("TA_Bein_L", "3.5", "mm", "Taster: Beinchen unter der Sitzfläche", "Datenblatt"),
+    ("TA_Bein_Breite", "0.7", "mm", "Taster: Beinchen Breite quer (X, Richtung Beinchenabstand 12,5)", "Annahme"),
+    ("TA_Bein_Dicke", "0.5", "mm", "Taster: Beinchen Dicke längs (s)", "Annahme"),
+    ("TK_D", "10.5", "mm", "Kappe: Knopf Durchmesser (sichtbar)", "Annahme"),
+    ("TK_Loch_Spiel", "0.2", "mm", "Kappe: Luft je Seite im Loch des Pults", "Annahme"),
+    ("TK_Ueber", "0.8", "mm", "Kappe: steht vor dem Pult vor", "Annahme"),
+    ("TK_Spalt", "0.1", "mm", "Kappe: Luft Bund zu Rückseite des Pults", "Annahme"),
+    ("TK_Flansch_D", "11.6", "mm", "Kappe: Bund hinter dem Pult, Durchmesser", "Annahme"),
+    ("TK_Flansch_T", "1.2", "mm", "Kappe: Bund Dicke", "Annahme"),
+    ("TK_Hals_D", "8", "mm", "Kappe: Hals Durchmesser", "Annahme"),
+    ("TK_Hals_L", "2.5", "mm", "Kappe: Hals hinter dem Bund", "Annahme"),
+    ("TK_Sockel_T", "2.5", "mm", "Kappe: Vierkantsitz Tiefe", "Annahme"),
+    ("TK_Symbol_H", "0.6", "mm", "Kappe: Symbol erhaben (Multicolor-Druck)", "Annahme"),
+    ("TK_Ein_Sym_R", "3", "mm", "Kappe Ein/Aus: Symbol, Außenradius des Rings", "Annahme"),
+    ("TK_Ein_Sym_B", "1", "mm", "Kappe Ein/Aus: Strichbreite des Symbols", "Annahme"),
+    ("TK_Ein_Sym_Strich", "3.4", "mm", "Kappe Ein/Aus: Strich von der Mitte nach oben", "Annahme"),
+    ("GH_Ein_Mulde_D", "13", "mm", "Pult: Mulde um die Ein/Aus-Taste, Durchmesser", "Annahme"),
+    ("GH_Ein_Mulde_T", "1.2", "mm", "Pult: Mulde um die Ein/Aus-Taste, Tiefe (Knopf bündig mit dem Pult)", "Annahme"),
+    ("LED_D", "3", "mm", "LED: Kopf Durchmesser", "gemessen"),
+    ("LED_H", "5.5", "mm", "LED: Kopf Höhe mit Kuppe", "gemessen"),
+    # Display 1,69" ST7789V2 quer (Werte aus dem STEP, siehe DISP_TEXTE; aktive Fläche aus dem Datenblatt)
+    *[(a, disp_werte[a], "mm", t, "STEP gemessen") for a, _v, t in DISP_TEXTE],
+    ("Disp_AA_L", "32.634", "mm", "Aktive Fläche: Länge (Mitte: Deckglas + Disp_AA_Versatz)", "Datenblatt"),
+    ("Disp_AA_H", "27.972", "mm", "Aktive Fläche: Breite", "Datenblatt"),
+    # 28.10.2026 am Druck gesehen (Stand 4: 0,7 mm schwarzer Rand links im Fenster); Wert auch in Messwerte
+    ("Disp_AA_Versatz", "0.7", "mm", "Display: Mitte der aktiven Fläche liegt so weit hinter der Mitte des Deckglases "
+     "(von der Stiftleiste weg)", "gemessen"),
+    ("GH_Disp_Haut", "1", "mm", "Pult: Haut vor dem Glas (Glastasche von hinten)", "Annahme"),
+    ("GH_Disp_Spiel", "0.2", "mm", "Pult: Glastasche je Seite größer als der Displaykörper", "Annahme"),
+    ("GH_Disp_Fenster_R", "4", "mm", "Displayfenster: Eckradius (wie die aktive Fläche, Glas R5; wie im alten Bedienfeld)", "Annahme"),
+    ("GH_Disp_Fenster_Fase", "0.6", "mm", "Displayfenster: Fase 45° an der Vorderkante", "Annahme"),
+    # Zapfen und Freistich wie in der alten Frontblende Stand 3 (gedruckt, Rückmeldung des Nutzers 28.10.2026: optimal)
+    ("GH_Zapfen_Spiel", "0.3", "mm", "Pult: Zapfen im Befestigungsloch des Displays, Luft im Durchmesser", "Probe ok"),
+    ("GH_Zapfen_Ueber", "-0.2", "mm", "Pult: Zapfen enden so weit hinter der Displayplatine (negativ: davor; nur zum "
+     "Zentrieren, der Halter liegt flach auf)", "Annahme"),
+    ("GH_Zapfen_Fase", "0.3", "mm", "Pult: Fase an der Zapfenspitze (Platine findet die Zapfen leichter)", "Annahme"),
+    # Displayhalter (Stand 4, 28.10.2026): U-Rahmen, 4 x M2 x 6 mit flachem Kopf (1,8 x Ø3,5, vorhanden)
+    ("GH_DH_T", "3", "mm", "Displayhalter: Dicke (M2 x 6: 3 mm Gewinde in Dom und Pult)", "Annahme"),
+    ("GH_DH_Auflage", "4", "mm", "Displayhalter: Längsstege liegen so breit auf der Displayplatine (oben, unten)",
+     "Annahme"),
+    ("GH_DH_Ueber", "1", "mm", "Displayhalter: Längsstege stehen so weit über die Platinenkante", "Annahme"),
+    ("GH_DH_Quer_B", "4.5", "mm", "Displayhalter: Quersteg rechts, Breite auf der Platine (hinter dem Flexkabel)",
+     "Annahme"),
+    ("GH_DH_Ohr_Rad", "3", "mm", "Displayhalter: Ohren um die Schrauben, Radius", "Annahme"),
+    ("GH_DH_Dom_Rad", "2", "mm", "Pult: Dome für den Displayhalter, Radius", "Annahme"),
+    ("GH_DH_Dom_Luft", "0.5", "mm", "Pult: Dom bis Kante der Displayplatine", "Annahme"),
+    ("GH_DH_Spalt", "0.1", "mm", "Displayhalter: Luft Ohr - Dom (die Schraube zieht den Rahmen an die Platine)",
+     "Annahme"),
+    ("GH_DH_Haut", "0.8", "mm", "Pult: bleibt vor dem Grund der Kernlöcher (Sichtfläche)", "Annahme"),
+    ("GH_DH_Schraube_L", "6", "mm", "Displayhalter: M2 x Länge, flacher Kopf, direkt ins Plastik", "fest"),
+    ("GH_Disp_Stift_Luft", "0.4", "mm", "Pult: Freistich für die Stiftenden der Stiftleiste, Luft seitlich", "Annahme"),
+    ("GH_Disp_Stift_Luft_H", "0.2", "mm", "Pult: Freistich, Luft vor den Stiftenden", "Annahme"),
+    ("GH_Lippe_T", "1.5", "mm", "Pult: Seiten-, Ober- und Hakenlippen, Dicke", "Annahme"),
+    ("GH_Lippe_Luft", "0.3", "mm", "Pult: Lippen hinter der Gehäusewand, Luft", "Annahme"),
+    ("GH_Lasche_T", "2.5", "mm", "Pult: Lasche auf der Pultsäule, Dicke", "Annahme"),
+    ("GH_TT_T", "1.5", "mm", "Tastenträger hinter der Sitzfläche der Taster", "Annahme"),
+    ("GH_TT_Fase", "2.5", "mm", "Tastenträger: Fase an der unteren hinteren Kante (darunter liegt die Platine)", "Annahme"),
+    # Beinchenschlitze (20.10.2026): durch die ganze Trägerdicke, auch durch die Taschenwand
+    ("GH_TT_Bein_Innen", "0.6", "mm", "Tastenträger: Beinchenschlitz reicht so weit unter das Tastergehäuse", "Annahme"),
+    ("GH_TT_Bein_Aussen", "1", "mm", "Tastenträger: Beinchenschlitz reicht so weit über die Beinchenmitte nach außen "
+     "(Knick am Austritt aus dem Gehäuse)", "Annahme"),
+    ("GH_TT_Bein_B", "1.8", "mm", "Tastenträger: Beinchenschlitz Breite längs (s), mittig um das Beinchen", "Annahme"),
+    ("GH_TT_Einfuehr", "0.4", "mm", "Tastenträger: Fase 45° an der Taschenkante vorn (Druckseite, Elefantenfuß)",
+     "Annahme"),
+    # Varianten (Stand 6, 28.10.2026): 1 = 1,69″ ST7789V2 + 8 Tasten in 5 Spalten, 2 = 2,4″ ST7789 + Tasten enger
+    # (Vorgabe seit Stand 9 wieder 1)
+    ("GH_Pult_Variante", "1", "", "Pult: Variante 1 = 1,69″ + 8 Tasten in 5 Spalten, 2 = 2,4″ ST7789 + dieselben Tasten "
+     "enger (Wechsel: Wert ändern, D14_Pult ausführen)", "fest"),
+    # Stand 9 (18.11.2026): Aussparung über den Displayhalter-Köpfen (K1) und Tastenmodul (GH_TT_Variante 2)
+    ("GH_TT_Kopf_Luft", "0.6", "mm", "Tastenträger (Var. 1): Luft je Seite um die Köpfe der rechten Displayhalter-"
+     "Schrauben (Aussparung, Schlüssel passt durch)", "Annahme"),
+    ("GH_TT_Variante", "1", "", "Tasten (Pult-Variante 1): 1 = Tastenträger einteilig (Beinchen hinten verlötet), 2 = "
+     "Tastenmodul aus Rahmen und Schale (Taster vorverdrahtet von hinten eingelegt); Wechsel: Wert ändern, D14_Pult "
+     "ausführen", "fest"),
+    ("GH_TM_Lippe", "0.8", "mm", "Tastenmodul: Lippe des Rahmens vor den Tastern (hält sie im Modul)", "Annahme"),
+    ("GH_TM_Lippe_D", "9", "mm", "Tastenmodul: Öffnung in der Lippe, Durchmesser (Hals der Kappe Ø8)", "Annahme"),
+    ("GH_TM_Knick", "1.5", "mm", "Tastenmodul: Kerben im Rahmen für den Knick der Beinchen, Höhe ab der Sitzfläche",
+     "Annahme"),
+    ("GH_TM_Tiefe", "5.5", "mm", "Tastenmodul: Innenraum der Schale hinter der Sitzfläche (Beinchen, Lötstellen, Litzen)",
+     "Annahme"),
+    ("GH_TM_Boden", "2.4", "mm", "Tastenmodul: Boden der Schale (trägt die versenkten Köpfe)", "Annahme"),
+    ("GH_TM_Wand", "1.2", "mm", "Tastenmodul: Wand der Schale", "Annahme"),
+    ("GH_TM_Loetstelle", "1", "mm", "Tastenmodul: Platz um ein Beinchen für Lötstelle und Schrumpfschlauch (Radius)",
+     "Annahme"),
+    ("GH_TM_Fase", "1", "mm", "Tastenmodul: Fase rundum an der Rückseite der Schale", "Annahme"),
+    ("GH_TM_Fuss_B", "2.4", "mm", "Tastenmodul: Stützfüße der Schale unter den Ecken jedes Tasters, quadratisch",
+     "Annahme"),
+    ("GH_TM_Fuss_Luft", "0.1", "mm", "Tastenmodul: Luft Stützfuß - Taster", "Annahme"),
+    ("GH_TM_Schraube_L", "12", "mm", "Tastenmodul: Befestigung M2 x Länge, flacher Kopf, durch Schale und Rahmen in die "
+     "Dome des Pults", "fest"),
+    ("GH_TM_Verb_L", "6", "mm", "Tastenmodul: Rahmen an Schale, M2 x Länge, flacher Kopf von vorn", "fest"),
+    ("GH_TM_Draht_D", "1", "mm", "Tastenmodul: Litze, Außendurchmesser (am Kabel messen)", "Annahme"),
+    ("GH_TM_J8_X", "93.4", "mm", "Tastenmodul: Ausgang zu J8 über der Steckermitte (X ohne PV2_DX, aus KiCad)", "fest"),
+    ("GH_TM_Schrift", "1", "", "Tastenmodul: Beschriftung J8 / PWR an den Ausgängen (0 = ohne)", "fest"),
+    # 2,4″-Modul: am Teil gemessen 29.10.2026 (auch in Messwerte), Lage von Glas und Stiftleiste angenommen
+    ("Disp24_L", "70.35", "mm", "2,4″-Modul: Platine, Länge", "gemessen"),
+    ("Disp24_B", "43", "mm", "2,4″-Modul: Platine, Breite (= Breite des Glases)", "gemessen"),
+    ("Disp24_D", "4.2", "mm", "2,4″-Modul: Dicke gesamt, Glas vorn bis Platine hinten", "gemessen"),
+    ("Disp24_Platine_T", "1.2", "mm", "2,4″-Modul: Platinendicke", "gemessen"),
+    ("Disp24_Glas_L", "60.2", "mm", "2,4″-Modul: Glas mit Hintergrundlicht, Länge (Breite = Platine)", "gemessen"),
+    ("Disp24_Glas_Links", "5.075", "mm", "2,4″-Modul: Glas ab dem linken Platinenrand (angenommen: mittig zwischen den "
+     "Löchern; am Teil messen)", "Annahme"),
+    ("Disp24_AA_L", "48.8", "mm", "2,4″-Modul: Bild, Länge", "gemessen"),
+    ("Disp24_AA_H", "36.7", "mm", "2,4″-Modul: Bild, Breite", "gemessen"),
+    ("Disp24_AA_Links", "6.85", "mm", "2,4″-Modul: Bild ab dem linken Platinenrand (Stiftleiste; rechts gemessen 13,7, "
+     "Summe 1 mm über der Platinenlänge: nachmessen)", "gemessen"),
+    ("Disp24_Loch_dX", "65", "mm", "2,4″-Modul: Befestigungslöcher, Abstand längs (Mitte zu Mitte)", "gemessen"),
+    ("Disp24_Loch_dS", "37", "mm", "2,4″-Modul: Befestigungslöcher, Abstand quer (Mitte zu Mitte)", "gemessen"),
+    ("Disp24_Loch_D", "2.5", "mm", "2,4″-Modul: Befestigungslöcher, Durchmesser (für M2; am Teil messen)", "Annahme"),
+    ("Disp24_Stift_A", "2.5", "mm", "2,4″-Modul: Stiftleiste, Mitte ab der linken Platinenkante (am Teil messen)", "Annahme"),
+    ("Disp24_Stift_N", "8", "", "2,4″-Modul: Anzahl Stifte (Raster 2,54, quer, mittig angenommen)", "Annahme"),
+    ("Disp24_Stift_L", "11", "mm", "2,4″-Modul: Stiftleiste hinter der Platine (Körper und Stifte)", "Annahme"),
+    ("Disp24_Stift_H", "2", "mm", "2,4″-Modul: Stiftenden und Lötstellen vorn über der Platine", "Annahme"),
+    ("GH24_Disp_X0", "15.7", "mm", "Pult (Var. 2): linke Kante des 2,4″-Moduls (X)", "fest"),
+    ("GH24_Disp_S0", "4.5", "mm", "Pult (Var. 2): Unterkante des Moduls (s): 0,3 über der Platine v2, oben 0,8 Wand der "
+     "Glastasche", "fest"),
+    ("GH24_Fenster_R", "1", "mm", "Pult (Var. 2): Displayfenster, Eckradius", "Annahme"),
+    # Befestigung (Stand 8): Schrauben durch die Löcher der Modulplatine in Dome des Pults, kein Displayhalter
+    ("GH24_Dom_R", "2", "mm", "Pult (Var. 2): Dome an den Löchern des Moduls, Radius (zum Glas hin abgeschnitten)",
+     "Annahme"),
+    ("GH24_Dom_Spalt", "0.1", "mm", "Pult (Var. 2): Luft Dom - Modulplatine (die Schraube zieht das Glas an die Haut)",
+     "Annahme"),
+    ("GH24_Disp_Schraube_L", "4", "mm", "Pult (Var. 2): M2 x Länge, flacher Kopf, durch die Modulplatine in die Dome",
+     "fest"),
+    ("GH24_Taste_Ein_dX", "2.5", "mm", "Pult (Var. 2): Ein/Aus und Start/Stopp so weit rechts vom Raster (Mulde um "
+     "Ein/Aus: Abstand zu Spritze/OK wie zwischen den anderen Kappen)", "fest"),
+    ("GH24_Taste_X1", "93", "mm", "Pult (Var. 2): Tasten wie Variante 1, linke Spalte (◀, LED darüber), X", "fest"),
+    ("GH24_Taste_dX", "13.75", "mm", "Pult (Var. 2): Abstand der fünf Spalten (rechts vom 2,4″-Display, enger als "
+     "Variante 1)", "fest"),
+    ("GH24_Taste_S1", "15.5", "mm", "Pult (Var. 2): untere Reihe, s (wie Variante 1)", "fest"),
+    ("GH24_Taste_dS", "10", "mm", "Pult (Var. 2): Abstand der Reihen (wie Variante 1)", "fest"),
+    ("TK24_D", "10", "mm", "Kappe (Var. 2): Knopf Durchmesser", "Annahme"),
+    ("TK24_Loch_Spiel", "0.35", "mm", "Kappe (Var. 2): Luft je Seite im Loch (Führung nur über den Stößel)", "Annahme"),
+    ("TK24_Spalt", "0.4", "mm", "Kappe (Var. 2): Luft Bund - Pultrückseite (Taster in Ruhe nicht vorgespannt)", "Annahme"),
+    ("TK24_Ueber", "1.8", "mm", "Kappe (Var. 2): steht vor dem Pult vor", "Annahme"),
+    ("TK24_Mulde", "0.35", "mm", "Kappe (Var. 2): Oberseite leicht vertieft (Finger findet die Mitte)", "Annahme"),
+    ("GH24_TT_T", "3", "mm", "Tastenträger (Var. 2): Dicke hinter der Sitzfläche der Taster (steifer)", "Annahme"),
+    ("GH24_TT_Fase", "3.5", "mm", "Tastenträger (Var. 2): Fase an der unteren hinteren Kante (Platine v2 darunter)", "Annahme"),
+    ("GH24_TT_Schraube_L", "10", "mm", "Tastenträger (Var. 2): M2 x Länge, flacher Kopf, in die Dome des Pults", "fest"),
+    ("GH24_DH_Kopf_Luft", "0.6", "mm", "Tastenträger (Var. 2): Luft je Seite um die Köpfe der Displayhalter-Schrauben "
+     "(Innensechskant-Schlüssel passt durch)", "Annahme"),
+], ueberschreiben=ueber)
+if H._zelle("GH_Inhalt_DX"):                   # 31.10.2026: längeres Gehäuse (Hub_Reserve), Inhalt bleibt mittig
+    H.param_ergaenzen("Pult D14", [], ueberschreiben={"GH24_Disp_X0": "=15.7 + GH_Inhalt_DX",
+                                                     "GH24_Taste_X1": "=93 + GH_Inhalt_DX"})
+for _a, (_v, _t) in NEU_4.items():               # Beschreibung der überschriebenen Werte (Stand 4)
+    if H._zelle(_a):
+        sh.set("A%d" % H._zeile(H._zelle(_a)), _t)
+        sh.set("D%d" % H._zeile(H._zelle(_a)), "Annahme")
+for _a, (_v, _t) in NEU_7.items():               # Beschreibung der überschriebenen Werte (Stand 7)
+    if H._zelle(_a):
+        sh.set("A%d" % H._zeile(H._zelle(_a)), _t)
+for _a, (_v, _t, _q) in NEU_8.items():           # Beschreibung und Quelle der überschriebenen Werte (Stand 8)
+    if H._zelle(_a):
+        sh.set("A%d" % H._zeile(H._zelle(_a)), _t)
+        sh.set("D%d" % H._zeile(H._zelle(_a)), _q)
+if alt < 7 and H._zelle("GH_Pult_Variante"):
+    sh.set("A%d" % H._zeile(H._zelle("GH_Pult_Variante")), "Pult: Variante 1 = 1,69″ + 8 Tasten in 5 Spalten, 2 = 2,4″ "
+           "ST7789 + dieselben Tasten enger (Wechsel: Wert ändern, D14_Pult ausführen)")
+if disp_mess or alt < 3:                       # Beschreibung und Quelle der Displaywerte nachziehen
+    for _a, _v, _t in DISP_TEXTE:
+        _z = H._zelle(_a)
+        if _z and _a in DISP_STEP:
+            sh.set("A%d" % H._zeile(_z), _t)
+            sh.set("D%d" % H._zeile(_z), "STEP gemessen" if disp_mess else "STEP (Stand 28.10.2026)")
+doc.recompute()
+w = H.wert
+VAR = int(round(w("GH_Pult_Variante")))
+if VAR not in (1, 2):
+    raise RuntimeError("GH_Pult_Variante muss 1 (1,69″) oder 2 (2,4″) sein, ist %g" % w("GH_Pult_Variante"))
+
+# --------------------------------------------------------------------------- Pultsystem
+ZS, FY0, FY1, FZ1 = w("GH_Sockel_H"), w("GH_Front_Y0"), w("GH_Front_Y1"), w("GH_Front_Z1")
+A = math.atan2(FY1 - FY0, FZ1 - ZS)
+UY, UZ = math.sin(A), math.cos(A)
+NY, NZ = -UZ, UY
+M = App.Matrix(1, 0, 0, 0,
+               0, UY, NY, FY0,
+               0, UZ, NZ, ZS,
+               0, 0, 0, 1)
+
+
+def welt(s):
+    """Form aus dem Pultsystem (x, s, h) in die Welt legen."""
+    t = s.copy()
+    t.transformShape(M)
+    return t
+
+
+def fy(z):
+    return FY0 + (FY1 - FY0) * (z - ZS) / (FZ1 - ZS)
+
+
+def k(x0, x1, s0, s1, h0, h1):
+    """Quader im Pultsystem."""
+    return Part.makeBox(x1 - x0, s1 - s0, h1 - h0, V(x0, s0, h0))
+
+
+def z(r, h0, h1, x, s):
+    """Zylinder entlang h im Pultsystem."""
+    return Part.makeCylinder(r, h1 - h0, V(x, s, h0), V(0, 0, 1))
+
+
+def rund(x0, x1, s0, s1, r, h0, h1):
+    """Rechteck mit Eckradius r im Pultsystem, von h0 bis h1."""
+    b = Part.makeBox(x1 - x0, s1 - s0, h1 - h0, V(x0, s0, h0))
+    kanten = [e for e in b.Edges if abs(e.BoundBox.ZLength - (h1 - h0)) < 1e-6]
+    return b.makeFillet(r, kanten) if r > 0.01 else b
+
+
+PT, PUE = w("GH_Pult_T"), w("GH_Pult_Ueber")
+HV, HH_ = PUE, PUE - PT                       # Vorderseite, Rückseite des Pults (h)
+PX0, PX1, PS0, PS1 = w("GH_Pult_X0"), w("GH_Pult_X1"), w("GH_Pult_S0"), w("GH_Pult_S1")
+W, LUFT_W = w("Wand"), w("GH_Lippe_Luft")
+LT = w("GH_Lippe_T")
+HL0, HL1 = -W - LUFT_W, -W - LUFT_W - LT      # Lippen hinter der Wand (h)
+
+# --------------------------------------------------------------------------- Pultplatte
+platte = rund(PX0, PX1, PS0, PS1, w("GH_Pult_R"), HH_, HV)
+try:                                           # Fase vorn ringsum (wie im Entwurf)
+    vorn = [e for e in platte.Edges if abs(e.BoundBox.ZMin - HV) < 1e-6 and abs(e.BoundBox.ZMax - HV) < 1e-6]
+    platte = platte.makeChamfer(0.5, vorn)
+except Exception:
+    pass
+plus, minus = [], []
+# Seitenlippen (hinter den Frontstreifen, zwischen Streifen und Pultsäule) mit Steg zur Platte
+SB = w("GH_Saeule_B")
+for xa, xb, xs0, xs1 in ((W + 0.5, PX0 + 2.0, PX0, PX0 + 2.0), (PX1 - 2.0, w("Gehaeuse_L") - W - 0.5, PX1 - 2.0, PX1)):
+    plus.append(k(xa, xb, 9.0, PS1 - 1.0, HL1, HL0))
+    plus.append(k(xs0, xs1, 9.0, PS1 - 1.0, HL0 - 0.01, HH_ + 0.01))
+# Lippe oben hinter der Haut des Deckels
+plus.append(k(PX0 + 3.0, PX1 - 3.0, PS1 - 1.5, PS1 + 2.0, HL1, HL0))
+plus.append(k(PX0 + 3.0, PX1 - 3.0, PS1 - 1.5, PS1 - 0.2, HL0 - 0.01, HH_ + 0.01))
+# Haken unten hinter dem Frontstreifen des Unterteils (kurz: dahinter beginnt die Platine)
+_dx_pv2 = w("PV2_DX") if H._zelle("PV2_DX") else 0.0
+for xm in (20.0 + _dx_pv2, 140.0 + _dx_pv2):  # Platine v2 hat dort vorn je eine Kerbe (Platine_v2_Platzhalter)
+    plus.append(k(xm - 5, xm + 5, 0.6, PS0 + 1.0, HL1, HL0))
+    plus.append(k(xm - 5, xm + 5, PS0, PS0 + 1.0, HL0 - 0.01, HH_ + 0.01))
+
+frei_modul = None                              # nur Variante 2 (Aussparung für das Modul)
+nach_plus, nach_minus = [], []                 # nach der Aussparung angefügt (Variante 2: Dome im Bereich des Moduls)
+if VAR == 1:
+    # Display (Stand 3): Fenster über der aktiven Fläche, Glastasche für den Displaykörper von hinten, Freistich für die
+    # Stiftenden, 4 Zapfen durch die Befestigungslöcher. Lage: Mitte der aktiven Fläche (= Mitte des Deckglases) auf
+    # GH_Disp_X/GH_Disp_S, Stiftleiste links. Längs a ab der Platinenkante an der Stiftleiste -> x, quer b ab der langen
+    # Platinenkante -> s (gespiegelt, damit das Glas nach vorn zeigt).
+    DX, DS = w("GH_Disp_X"), w("GH_Disp_S")
+    DL, DB = w("Disp_L"), w("Disp_B")
+    # Mitte der aktiven Fläche ab der Kante an der Stiftleiste (Stand 5: am Druck gemessen, nicht die Mitte des Deckglases)
+    A_AA = w("Disp_Deck_A") + w("Disp_Deck_L") / 2 + w("Disp_AA_Versatz")
+
+
+    def px(a):
+        return DX + a - A_AA
+
+
+    def ps(b):
+        return DS - (b - DB / 2)
+
+
+    H_PV = HH_ - w("Disp_Pad_H")                    # Displayplatine vorn (die Lötaugen liegen an der Rückseite des Pults)
+    H_PH = H_PV - w("Disp_D")                       # Displayplatine hinten
+    disp_x0, disp_x1 = px(0), px(DL)
+    disp_s0, disp_s1 = DS - DB / 2, DS + DB / 2
+    GA, GL, GHh, GT = w("Disp_Glas_A"), w("Disp_Glas_L"), w("Disp_Glas_H"), w("Disp_Glas_T")
+    SP = w("GH_Disp_Spiel")
+    glas_h1 = H_PV + GT                             # Glas vorn
+    tasche_h1 = HV - w("GH_Disp_Haut")              # Grund der Glastasche
+    tasche = (px(GA) - SP, px(GA + GL) + SP, DS - GHh / 2 - SP, DS + GHh / 2 + SP)
+    minus.append(k(tasche[0], tasche[1], tasche[2], tasche[3], HH_ - 1, tasche_h1))
+    # Freistich für die kurzen Enden der Stiftleiste und ihre Lötstellen
+    SL = w("GH_Disp_Stift_Luft")
+    st_h1 = H_PV + w("Disp_Stift_H") + w("GH_Disp_Stift_Luft_H")
+    _sa, _sb = sorted((ps(w("Disp_Stift_B0")), ps(w("Disp_Stift_B1"))))
+    freistich = (px(w("Disp_Stift_A0")) - SL, px(w("Disp_Stift_A1")) + SL, _sa - SL, _sb + SL)
+    minus.append(k(freistich[0], freistich[1], freistich[2], freistich[3], HH_ - 1, st_h1))
+    # Zapfen durch die Befestigungslöcher: stehen GH_Zapfen_Ueber hinter der Platine vor, Spitze gefast
+    LA, LB = w("Disp_Loch_A"), w("Disp_Loch_B")
+    zapfen = [(px(a), ps(b)) for a in (LA, DL - LA) for b in (LB, DB - LB)]
+    ZR = (w("Disp_Loch_D") - w("GH_Zapfen_Spiel")) / 2
+    ZF = min(w("GH_Zapfen_Fase"), ZR - 0.3)
+    Z_H0 = H_PH - w("GH_Zapfen_Ueber")             # Zapfenende (h)
+    for x, s in zapfen:
+        plus.append(z(ZR, Z_H0 + ZF, HH_ + 0.01, x, s))
+        if ZF > 0:
+            plus.append(Part.makeCone(ZR - ZF, ZR, ZF + 0.01, V(x, s, Z_H0), V(0, 0, 1)))
+    # Displayhalter (Stand 4): U-Rahmen hinter der Platine auf den freien Randstreifen, 4 Schrauben in Dome neben den
+    # Platinenecken. Rechts ist neben der Platine nur 1,5 mm bis zur Taste ◀: Die rechten Dome sitzen deshalb über und
+    # unter der Taste, der Quersteg rechts liegt auf der Platine.
+    DH1 = H_PH - w("Disp_Pad_H")                     # Vorderseite des Halters: auf den Lötaugen der Platinenrückseite
+    DH0 = DH1 - w("GH_DH_T")
+    DOM_H1 = DH1 + w("GH_DH_Spalt")                  # Domende, Luft zum Ohr
+    DR, OHR = w("GH_DH_Dom_Rad"), w("GH_DH_Ohr_Rad")
+    dh_x = (disp_x0 - DR - w("GH_DH_Dom_Luft"), disp_x1 + DR + w("GH_DH_Dom_Luft"))
+    steg_u = (disp_s0 - w("GH_DH_Ueber"), disp_s0 + w("GH_DH_Auflage"))     # Längssteg unten (s)
+    steg_o = (disp_s1 - w("GH_DH_Auflage"), disp_s1 + w("GH_DH_Ueber"))     # Längssteg oben
+    dh_schrauben = [(x, (a + b) / 2) for x in dh_x for a, b in (steg_u, steg_o)]
+    KERN_H1 = HV - w("GH_DH_Haut")                   # Grund der Kernlöcher
+    for x, s in dh_schrauben:
+        plus.append(z(DR, DOM_H1, HH_ + 0.01, x, s))
+        minus.append(z(w("GP_M2_Kern") / 2, DOM_H1 - 0.02, KERN_H1, x, s))
+    # Fenster mit Eckradius GH_Disp_Fenster_R und Fase vorn (wie im alten Bedienfeld, 15.10.2026 wieder eingeführt)
+    FX0, FX1 = DX - w("Disp_AA_L") / 2, DX + w("Disp_AA_L") / 2
+    FS0, FS1 = DS - w("Disp_AA_H") / 2, DS + w("Disp_AA_H") / 2
+    FR, FF = w("GH_Disp_Fenster_R"), w("GH_Disp_Fenster_Fase")
+    minus.append(rund(FX0, FX1, FS0, FS1, FR, HH_ - 1, HV + 1))
+else:
+    # Display (Variante 2, Stand 8, Modul am 29.10.2026 gemessen): 2,4″ ST7789 quer, Stiftleiste links hinten. Das Glas
+    # (so breit wie die Platine) liegt in einer Tasche im Pult (Haut GH_Disp_Haut davor, Glas liegt an), die
+    # Modulplatine dahinter; Fenster über dem Bild (quer mittig, längs ab Disp24_AA_Links).
+    DL, DB = w("Disp24_L"), w("Disp24_B")
+    disp_x0, disp_s0 = w("GH24_Disp_X0"), w("GH24_Disp_S0")
+    disp_x1, disp_s1 = disp_x0 + DL, disp_s0 + DB
+    DS = (disp_s0 + disp_s1) / 2
+    GL, GT = w("Disp24_Glas_L"), w("Disp24_D") - w("Disp24_Platine_T")   # Glas mit Hintergrundlicht
+    glas_x0 = disp_x0 + w("Disp24_Glas_Links")
+    glas_x1 = glas_x0 + GL
+    DX = disp_x0 + w("Disp24_AA_Links") + w("Disp24_AA_L") / 2   # Mitte des Bildes
+    SP = w("GH_Disp_Spiel")
+    tasche_h1 = HV - w("GH_Disp_Haut")            # Grund der Glastasche = Glas vorn
+    glas_h1 = tasche_h1
+    H_PV = tasche_h1 - GT                         # Modulplatine vorn (Glas hinten)
+    H_PH = tasche_h1 - w("Disp24_D")              # Modulplatine hinten
+    tasche = (glas_x0 - SP, glas_x1 + SP, disp_s0 - SP, disp_s1 + SP)
+    minus.append(k(tasche[0], tasche[1], tasche[2], tasche[3], HH_ - 1, tasche_h1))
+    # Platz für das Modul hinter dem Pult: Lippe und Steg oben sind dort ausgespart; dieselbe Form spart die Stützlippe
+    # der Frontleiste D30 aus (unten)
+    frei_modul = k(disp_x0 - 0.3, disp_x1 + 0.3, disp_s0 - 0.3, disp_s1 + 0.3, H_PH - 0.5, HH_)
+    minus.append(frei_modul)
+    # Stiftleiste (Lage angenommen): an der linken Kante, quer mittig; vorn ein Freistich für Stiftenden und Lötstellen
+    st_x = disp_x0 + w("Disp24_Stift_A")
+    _sa, _sb = DS - w("Disp24_Stift_N") * 2.54 / 2, DS + w("Disp24_Stift_N") * 2.54 / 2
+    SL = w("GH_Disp_Stift_Luft")
+    st_h1 = H_PV + w("Disp24_Stift_H") + w("GH_Disp_Stift_Luft_H")
+    freistich = (st_x - 1.27 - SL, st_x + 1.27 + SL, _sa - SL, _sb + SL)
+    minus.append(k(freistich[0], freistich[1], freistich[2], freistich[3], HH_ - 1, st_h1))
+    # Befestigung (Stand 8): 4 x M2 von hinten durch die Löcher der Modulplatine in Dome des Pults. Die Dome reichen bis
+    # GH24_Dom_Spalt vor die Platine; wo das Glas nah am Loch liegt, sind sie an der Glastasche abgeschnitten.
+    _la, _lb = (DL - w("Disp24_Loch_dX")) / 2, (DB - w("Disp24_Loch_dS")) / 2
+    dh_schrauben = [(disp_x0 + a_, disp_s0 + b_) for a_ in (_la, DL - _la) for b_ in (_lb, DB - _lb)]
+    DR = w("GH24_Dom_R")
+    DOM_H1 = H_PV + w("GH24_Dom_Spalt")           # Domende vor der Modulplatine
+    DH0 = DH1 = H_PH                              # Schraubenköpfe liegen hinten auf der Modulplatine
+    KERN_H1 = HV - w("GH_DH_Haut")                # Grund der Kernlöcher
+    _glas_frei = k(tasche[0], tasche[1], tasche[2] - 1, tasche[3] + 1, DOM_H1 - 1, tasche_h1)
+    for x, s in dh_schrauben:
+        nach_plus.append(z(DR, DOM_H1, HH_ + 0.01, x, s).cut(_glas_frei))
+        nach_minus.append(z(w("GP_M2_Kern") / 2, DOM_H1 - 0.02, KERN_H1, x, s))
+    FX0, FX1 = DX - w("Disp24_AA_L") / 2, DX + w("Disp24_AA_L") / 2
+    FS0, FS1 = DS - w("Disp24_AA_H") / 2, DS + w("Disp24_AA_H") / 2
+    FR, FF = w("GH24_Fenster_R"), w("GH_Disp_Fenster_Fase")
+    minus.append(rund(FX0, FX1, FS0, FS1, FR, HH_ - 1, HV + 1))
+
+
+def rund_draht(x0, x1, s0, s1, r, h, extra):
+    """Rechteck mit Eckradius r als Draht in der Ebene h (Pultsystem), um extra nach außen versetzt."""
+    innen = Part.makePolygon([V(x0 + r, s0 + r, h), V(x1 - r, s0 + r, h), V(x1 - r, s1 - r, h), V(x0 + r, s1 - r, h),
+                              V(x0 + r, s0 + r, h)])
+    return innen.makeOffset2D(r + extra, 0)
+
+
+if FF > 0:
+    minus.append(Part.makeLoft([rund_draht(FX0, FX1, FS0, FS1, FR, HV - FF, 0.0),
+                                rund_draht(FX0, FX1, FS0, FS1, FR, HV + 0.5, FF + 0.5)], True, True))
+
+if VAR == 1:
+    # Tasten: Lage in fünf Spalten und drei Reihen
+    X1, DXT, S1, DST = w("GH_Taste_X1"), w("GH_Taste_dX"), w("GH_Taste_S1"), w("GH_Taste_dS")
+    TASTEN = [("links", X1, S1 + DST), ("hoch", X1 + DXT, S1 + 2 * DST), ("runter", X1 + DXT, S1),
+              ("rechts", X1 + 2 * DXT, S1 + DST), ("spritze", X1 + 3 * DXT, S1 + 2 * DST), ("ok", X1 + 3 * DXT, S1),
+              ("ein", X1 + 4 * DXT, S1 + 2 * DST), ("start", X1 + 4 * DXT, S1)]
+    LED = (X1, S1 + 2 * DST)
+    TK_D, TKL = w("TK_D"), w("TK_Loch_Spiel")
+    TK_SPALT, TK_UEBER, TK_MULDE, TT_T = w("TK_Spalt"), w("TK_Ueber"), 0.0, H.wert("GH_TT_T")
+    BEIN_LAENGS = False                        # Beinchen der Taster links und rechts (X)
+else:
+    # Tasten (Variante 2, Stand 7): angeordnet wie Variante 1, nur enger (rechts vom 2,4″-Display)
+    X1, DXT, S1, DST = w("GH24_Taste_X1"), w("GH24_Taste_dX"), w("GH24_Taste_S1"), w("GH24_Taste_dS")
+    X5 = X1 + 4 * DXT + w("GH24_Taste_Ein_dX")   # Ein/Aus, Start/Stopp (Stand 8: etwas weiter rechts)
+    TASTEN = [("links", X1, S1 + DST), ("hoch", X1 + DXT, S1 + 2 * DST), ("runter", X1 + DXT, S1),
+              ("rechts", X1 + 2 * DXT, S1 + DST), ("spritze", X1 + 3 * DXT, S1 + 2 * DST), ("ok", X1 + 3 * DXT, S1),
+              ("ein", X5, S1 + 2 * DST), ("start", X5, S1)]
+    LED = (X1, S1 + 2 * DST)
+    TK_D, TKL = w("TK24_D"), w("TK24_Loch_Spiel")
+    TK_SPALT, TK_UEBER, TK_MULDE, TT_T = w("TK24_Spalt"), w("TK24_Ueber"), w("TK24_Mulde"), w("GH24_TT_T")
+    BEIN_LAENGS = True                         # Taster um 90° gedreht: Beinchen oben und unten (enges Raster)
+EIN_T = w("GH_Ein_Mulde_T")
+for name, x, s in TASTEN:
+    minus.append(z(TK_D / 2 + TKL, HH_ - 1, HV + 1, x, s))
+    if name == "ein":                          # Mulde mit Fase um die Ein/Aus-Taste
+        md = w("GH_Ein_Mulde_D")
+        minus.append(z(md / 2, HV - EIN_T, HV + 1, x, s))
+        minus.append(Part.makeCone(md / 2, md / 2 + EIN_T, EIN_T, V(x, s, HV - EIN_T), V(0, 0, 1)))
+# Kappen: Knopf vorn, Bund hinter dem Pult, Hals, Vierkantsitz für den Stößel
+H_BUND0 = HH_ - TK_SPALT                  # Bund vorn (h)
+H_BUND1 = H_BUND0 - w("TK_Flansch_T")
+H_HALS1 = H_BUND1 - w("TK_Hals_L")             # Kappe hinten
+H_KOPF = H_HALS1 + w("TK_Sockel_T")            # Stößel oben
+H_SITZ = H_KOPF - w("TA_Stoessel_H") - w("TA_Koerper_H")   # Sitzfläche (Rückseite Tastergehäuse)
+H_TA0 = H_KOPF - w("TA_Stoessel_H")            # Tastergehäuse vorn
+# Tastenträger: Taschen für die Taster, 4 Dome des Pults zwischen den Tasten
+xs = [x for _n, x, _s in TASTEN]
+ss = [s for _n, _x, s in TASTEN]
+TA_B = w("TA_B")
+BI, BA, BB = w("GH_TT_Bein_Innen"), w("GH_TT_Bein_Aussen"), w("GH_TT_Bein_B")
+BX2 = w("TA_Bein_X") / 2
+# rechts 1,2 Wand hinter dem Beinchenschlitz von Ein/Aus; links ist kein Platz (Display), der Schlitz ist dort offen
+if VAR == 1:
+    tt_x0 = min(xs) - TA_B / 2 - 1.5
+    tt_dome = [(X1 + 0.5 * DXT, S1 + 0.5 * DST), (X1 + 0.5 * DXT, S1 + 1.5 * DST),
+               (X1 + 3.5 * DXT, S1 + 0.5 * DST), (X1 + 3.5 * DXT, S1 + 1.5 * DST)]
+else:                                          # Raster enger: Dome auf den freien Plätzen (zwischen den Tasten ist
+    tt_x0 = min(xs) - TA_B / 2 - 0.8           # kein Platz); links davor die Ohren des Displayhalters
+    tt_dome = [(X1, S1), (X1 + DXT, S1 + DST), (X1 + 2 * DXT, S1 + 2 * DST), (X1 + 3 * DXT, S1 + DST),
+               (X5, S1 + DST)]
+tt_x1 = max(xs) + max(TA_B / 2 + 2.0, BX2 + BA + 1.2)
+tt_s0, tt_s1 = min(ss) - TA_B / 2 - 0.5, min(PS1 - 0.5, max(ss) + TA_B / 2 + 2.0)   # unten knapp (Platine darunter)
+if BEIN_LAENGS:                                # Taster gedreht: rechts keine Beinchen; oben rechts der Tropfkragen D31
+    tt_x1 = max(xs) + TA_B / 2 + 2.0
+    tt_s1 = min(tt_s1, 42.5)
+for x, s in tt_dome:
+    plus.append(z(2.2, H_TA0, HH_ + 0.01, x, s))
+    minus.append(z(w("GP_M2_Kern") / 2, H_TA0 - 0.02, HH_ - 0.8, x, s))
+# LED: Loch und Hülse hinten
+lx, ls = LED
+minus.append(z(w("LED_D") / 2 + 0.1, HH_ - 7, HV + 1, lx, ls))
+plus.append(z(w("LED_D") / 2 + 1.5, HV - w("LED_H") - 0.5, HH_ + 0.01, lx, ls))
+
+pult_lokal = platte.fuse(plus).cut(minus)
+if nach_plus:
+    pult_lokal = pult_lokal.fuse(nach_plus)
+if nach_minus:
+    pult_lokal = pult_lokal.cut(nach_minus)
+pult_lokal = pult_lokal.removeSplitter()
+pult = welt(pult_lokal)
+# Laschen auf den Pultsäulen (waagrecht, Welt), mit Durchgang M2
+SZ1 = w("GH_Saeule_Z1")
+SH0, ST = w("GH_Saeule_H0"), w("GH_Saeule_T")
+laschen = []
+for xa, xb in ((W + 0.5, PX0 + 2.0), (PX1 - 2.0, w("Gehaeuse_L") - W - 0.5)):
+    y0 = fy(SZ1 + 0.2 + w("GH_Lasche_T")) + (W + LUFT_W) / UZ      # hinter der Haut des Deckels
+    y1 = fy(SZ1) + (SH0 + ST) / UZ
+    lasche = Part.makeBox(xb - xa, y1 - y0, w("GH_Lasche_T"), V(xa, y0, SZ1 + 0.2))
+    xm = (W + w("GH_Pult_X0") + 2.0) / 2 if xa < 50 else (w("GH_Pult_X1") - 2.0 + w("Gehaeuse_L") - W) / 2
+    ym = fy(SZ1) + (SH0 + ST / 2) / UZ
+    lasche = lasche.cut(Part.makeCylinder(w("ES_M2_Durch") / 2, 10, V(xm, ym, SZ1 - 2), V(0, 0, 1)))
+    laschen.append(lasche)
+pult = pult.fuse(laschen).removeSplitter()
+
+# --------------------------------------------------------------------------- Displayhalter und Tastenträger
+# Displayhalter: zwei Längsstege (oben, unten) bis zu den Schraubenmitten, Quersteg rechts auf der Platine, runde
+# Ohren um die Schrauben. Links offen: Stiftleiste und Stecker.
+dh_lokal = None                                # Variante 2 (Stand 8): kein Displayhalter, Schrauben durchs Modul
+if VAR == 1:
+    QB = w("GH_DH_Quer_B")
+    dh_lokal = k(dh_x[0], dh_x[1], steg_u[0], steg_u[1], DH0, DH1).fuse(
+        [k(dh_x[0], dh_x[1], steg_o[0], steg_o[1], DH0, DH1), k(disp_x1 - QB, disp_x1, steg_u[0], steg_o[1], DH0, DH1)]
+        + [z(OHR, DH0, DH1, x, s) for x, s in dh_schrauben])
+    for x, s in dh_schrauben:
+        dh_lokal = dh_lokal.cut(z(w("ES_M2_Durch") / 2, DH0 - 1, DH1 + 1, x, s))
+    dh_lokal = dh_lokal.removeSplitter()
+DH_L = w("GH_DH_Schraube_L") if VAR == 1 else w("GH24_Disp_Schraube_L")   # Schrauben des Displays
+tt_lokal = k(tt_x0, tt_x1, tt_s0, tt_s1, H_SITZ - TT_T, H_TA0)
+if VAR == 2 and tt_s1 > 46.6:                  # vorn ein Absatz: Stützband im Deckel (ab s 46,8, bis h -7,5)
+    tt_lokal = tt_lokal.cut(k(tt_x0 - 1, tt_x1 + 1, 46.6, tt_s1 + 1, H_TA0 - 0.9, H_TA0 + 1))
+TB2, EF = TA_B / 2 + 0.15, w("GH_TT_Einfuehr")
+
+
+def quadrat(x, s, b, h):
+    """Quadrat mit halber Seitenlänge b als Draht in der Ebene h (Pultsystem)."""
+    return Part.makePolygon([V(x - b, s - b, h), V(x + b, s - b, h), V(x + b, s + b, h), V(x - b, s + b, h), V(x - b, s - b, h)])
+
+
+tt_minus, tt_schlitze = [], []                 # Schlitze (x0, x1, s0, s1) für die Prüfungen
+for _n, x, s in TASTEN:
+    tt_minus.append(k(x - TB2, x + TB2, s - TB2, s + TB2, H_SITZ, H_TA0 + 1))
+    if EF > 0:                                 # Einführfase an der Taschenkante vorn (liegt beim Druck auf dem Bett)
+        tt_minus.append(Part.makeLoft([quadrat(x, s, TB2, H_TA0 - EF), quadrat(x, s, TB2 + EF + 0.5, H_TA0 + 0.5)],
+                                      True, True))
+    for dq in (-1, 1):
+        # Beinchen: Schlitz durch die ganze Trägerdicke (Boden und Taschenwand), innen unter das Gehäuse, außen über
+        # den Knick am Austritt hinaus; an der Trägerkante ohne Platz für eine Wand offen. Variante 2: Taster um 90°
+        # gedreht (Beinchen oben und unten), sonst stoßen die Schlitze im engen Raster an die Taschen der Nachbarn.
+        qa, qb = sorted((dq * (TA_B / 2 - BI), dq * (BX2 + BA)))
+        for dl in (-1, 1):
+            lm = dl * w("TA_Bein_Z") / 2
+            if BEIN_LAENGS:
+                xa, xb, sa_, sb_ = x + lm - BB / 2, x + lm + BB / 2, s + qa, s + qb
+                if sa_ - tt_s0 < 1.2 - 1e-6:
+                    sa_ = tt_s0 - 1
+                if tt_s1 - sb_ < 1.2 - 1e-6:
+                    sb_ = tt_s1 + 1
+            else:
+                xa, xb, sa_, sb_ = x + qa, x + qb, s + lm - BB / 2, s + lm + BB / 2
+                if xa - tt_x0 < 1.2 - 1e-6:
+                    xa = tt_x0 - 1
+                if tt_x1 - xb < 1.2 - 1e-6:
+                    xb = tt_x1 + 1
+            tt_schlitze.append((xa, xb, sa_, sb_, x))
+            tt_minus.append(k(xa, xb, sa_, sb_, H_SITZ - TT_T - 1, H_TA0 + 1))
+    if BEIN_LAENGS:                            # an der Trägerkante offen: auch zwischen den Beinchen (sonst bleibt dort
+        bx_ = w("TA_Bein_Z") / 2 + BB / 2      # ein loser Steg, die Fase unten trennt ihn ab)
+        for offen, r_ in ((s - (BX2 + BA) - tt_s0 < 1.2 - 1e-6, (x - bx_, x + bx_, tt_s0 - 1, s - (TA_B / 2 - BI))),
+                          (tt_s1 - (s + BX2 + BA) < 1.2 - 1e-6, (x - bx_, x + bx_, s + (TA_B / 2 - BI), tt_s1 + 1))):
+            if offen:
+                tt_schlitze.append(r_ + (x,))
+                tt_minus.append(k(r_[0], r_[1], r_[2], r_[3], H_SITZ - TT_T - 1, H_TA0 + 1))
+tt_lokal = tt_lokal.cut(tt_minus)
+for x, s in tt_dome:
+    tt_lokal = tt_lokal.cut(z(w("ES_M2_Durch") / 2, H_SITZ - TT_T - 1, H_TA0 + 1, x, s))
+tt_lokal = tt_lokal.cut(z(w("LED_D") / 2 + 2.0, H_SITZ - 5, H_TA0 + 1, lx, ls))   # LED-Hülse und Kabel
+# Schrauben M2 mit flachem Kopf (gemessen FG_Kopf_*): Displayhalter (Kopf hinten auf dem Halter) und Tastenträger
+KOPF_D, KOPF_T = w("FG_Kopf_D"), w("FG_Kopf_T")
+TT_L = w("GH24_TT_Schraube_L") if VAR == 2 else 8.0            # Variante 1: 4 x M2 x 8
+
+
+def koepfe_frei(form, r_k, x0, x1, s0, s1, h_a, h_b):
+    """Aussparung um die Köpfe der Displayhalter-Schrauben (dh_schrauben), Radius r_k, von h_a bis h_b; nah an einer
+    Kante bis zur Kante offen, sonst bliebe dort ein loser Splitter. Der Schlüssel geht durch."""
+    aus = []
+    for x, s in dh_schrauben:
+        if x + r_k < x0 or x - r_k > x1 or s + r_k < s0 or s - r_k > s1:
+            continue                               # Schraube liegt neben dem Teil
+        aus.append(z(r_k, h_a, h_b, x, s))
+        nx = x0 - 1 if x - r_k < x0 + 1.2 else (x1 + 1 if x + r_k > x1 - 1.2 else None)
+        ns = s0 - 1 if s - r_k < s0 + 1.2 else (s1 + 1 if s + r_k > s1 - 1.2 else None)
+        if nx is not None:
+            aus.append(k(min(nx, x), max(nx, x), s - r_k, s + r_k, h_a, h_b))
+        if ns is not None:
+            aus.append(k(x - r_k, x + r_k, min(ns, s), max(ns, s), h_a, h_b))
+        if nx is not None and ns is not None:
+            aus.append(k(min(nx, x), max(nx, x), min(ns, s), max(ns, s), h_a, h_b))
+    return form.cut(aus) if aus else form
+
+
+# Aussparung über den Köpfen der Displayhalter-Schrauben (Variante 2 seit Stand 7, Variante 1 seit Stand 9 = K1: bis
+# dahin ragten die rechten Köpfe 0,7 mm in den Träger), der Schlüssel geht durch
+tt_lokal = koepfe_frei(tt_lokal, KOPF_D / 2 + (w("GH24_DH_Kopf_Luft") if VAR == 2 else w("GH_TT_Kopf_Luft")),
+                       tt_x0, tt_x1, tt_s0, tt_s1, H_SITZ - TT_T - 1, H_TA0 + 1)
+# Fase an der unteren hinteren Kante: der tiefste Punkt des Trägers liegt über dem vorderen Streifen der Platine
+c, hb = w("GH_TT_Fase") if VAR == 1 else w("GH24_TT_Fase"), H_SITZ - TT_T
+if c > 0:
+    keil = Part.Face(Part.makePolygon([V(tt_x0 - 1, tt_s0 - 1, hb + c + 1), V(tt_x0 - 1, tt_s0 - 1, hb - 1),
+                                       V(tt_x0 - 1, tt_s0 + c + 1, hb - 1), V(tt_x0 - 1, tt_s0 - 1, hb + c + 1)]))
+    tt_lokal = tt_lokal.cut(keil.extrude(V(tt_x1 - tt_x0 + 2, 0, 0)))
+
+# --------------------------------------------------------------------------- Tastenmodul (Stand 9, GH_TT_Variante 2)
+# Rahmen vorn (Taschen durchgehend, Lippe vor den Tastern) und Schale hinten (geschlossener Kasten). Die Taster werden
+# am Tisch verdrahtet (Litzen an zwei diagonalen Beinchen, Schrumpfschlauch, ohne Dioden), von hinten in den Rahmen
+# gelegt, die Schale kommt darauf, 3 x M2 x 6 von vorn halten das Modul zusammen. Eingebaut wird es mit 4 x M2 x 12
+# durch Schale und Rahmen in dieselben Dome des Pults wie der einteilige Träger: Das Pult bleibt gleich.
+TTV = int(round(w("GH_TT_Variante")))
+if TTV not in (1, 2):
+    raise RuntimeError("GH_TT_Variante muss 1 (Tastenträger) oder 2 (Tastenmodul) sein, ist %g" % w("GH_TT_Variante"))
+if TTV == 2 and VAR != 1:
+    App.Console.PrintWarning("  Hinweis   Tastenmodul (GH_TT_Variante 2) gibt es nur für Pult-Variante 1; gebaut wird "
+                             "der einteilige Tastenträger\n")
+    TTV = 1
+rahmen_lokal = schale_lokal = None
+if TTV == 2:
+    LS, WM, D_ = w("GH_TM_Loetstelle"), w("GH_TM_Wand"), w("GH_TM_Draht_D")
+    m_x0 = min(xs) - BX2 - LS - WM                 # außen: Wand neben den Lötstellen der äußeren Beinchen
+    m_x1 = max(xs) + BX2 + LS + WM
+    m_s0, m_s1 = min(ss) - TB2 - WM, tt_s1           # unten eine volle Wand unter den Taschen (Träger: 0,35)
+    F0 = H_TA0 + w("GH_TM_Lippe")                  # Rahmen vorn (Lippe vor den Tastern)
+    F1 = H_SITZ                                    # Fuge Rahmen | Schale = Sitzfläche der Taster
+    B_I = F1 - w("GH_TM_Tiefe")                    # Boden der Schale innen
+    B_B = B_I - w("GH_TM_Boden")                   # Rückseite
+    KD_S, KT_S = KOPF_D + 0.4, KOPF_T + 0.3        # Senkung für die flachen Köpfe (Kopf 0,3 unter der Fläche)
+    R_ECKE = w("GH_DH_Ohr_Rad") + 0.4              # Ecken frei um Ohren und Köpfe des Displayhalters
+    DOM_R = 2.2                                    # Dome des Pults für den Träger (wie oben)
+    AUS_S = S1 + DST                               # beide Ausgänge auf Höhe der mittleren Reihe
+    J8_X = w("GH_TM_J8_X") + _dx_pv2               # Ausgang hinten über der Mitte von J8
+    J8_B, J8_H = 5 * D_ + 1.0, 2 * D_ + 0.4        # zwei Lagen zu fünf Litzen
+    PW_B, PW_H = 2 * D_ + 0.4, D_ + 0.4            # zwei Litzen nebeneinander am Boden
+    STEG_T, STEG_A = 1.6, 0.8                      # Stege der Zugentlastung: Dicke, Abstand zum Ausgang
+    # Verbindung Rahmen - Schale: freie Plätze unter ◀, über ▶ und zwischen OK und Start/Stopp
+    VERB = [(X1 + 1.0, S1 - 1.5), (X1 + 2 * DXT, S1 + 2 * DST + 2.0), (X1 + 3.5 * DXT, S1 + DST)]
+    VERB_D = 2.2                                   # Loch im Rahmen (eng, richtet die Teile aus)
+
+    # Rahmen
+    ra_plus, ra_minus = [], []
+    for sg in (-1, 1):                             # Stege der Zugentlastung J8 (oben und unten neben dem Ausgang)
+        s_a = AUS_S + sg * (J8_H / 2 + STEG_A)
+        s_b = s_a + sg * STEG_T
+        ra_plus.append(k(J8_X - J8_B / 2, J8_X + J8_B / 2, min(s_a, s_b), max(s_a, s_b), B_I + 2 * D_, F1 + 0.01))
+    x_pw = m_x1 - WM - STEG_A                      # Steg vor dem Ausgang zu J_PWR1 (rechte Wand)
+    ra_plus.append(k(x_pw - STEG_T, x_pw, AUS_S - PW_B / 2 - 1.0, AUS_S + PW_B / 2 + 1.0, B_I + D_, F1 + 0.01))
+    for _n, x, s in TASTEN:
+        ra_minus.append(k(x - TB2, x + TB2, s - TB2, s + TB2, F1 - 1, H_TA0))          # Tasche bis zur Lippe
+        ra_minus.append(z(w("GH_TM_Lippe_D") / 2, H_TA0 - 0.01, F0 + 1, x, s))         # Öffnung in der Lippe
+        if EF > 0:                                 # Einführfase hinten (Taster kommen von hinten)
+            ra_minus.append(Part.makeLoft([quadrat(x, s, TB2 + EF + 0.5, F1 - 0.5), quadrat(x, s, TB2, F1 + EF)],
+                                          True, True))
+        for dq in (-1, 1):                         # Kerben für den Knick der Beinchen am Fuß des Tasters
+            qa, qb = sorted((dq * (TA_B / 2 - BI), dq * (BX2 + BA)))
+            for dl in (-1, 1):
+                lm = dl * w("TA_Bein_Z") / 2
+                ra_minus.append(k(x + qa, x + qb, s + lm - BB / 2, s + lm + BB / 2, F1 - 1, F1 + w("GH_TM_Knick")))
+    for x, s in tt_dome:                           # Senkung für die Dome des Pults, Durchgang für M2 x 12
+        ra_minus.append(z(DOM_R + 0.3, H_TA0, F0 + 1, x, s))
+        ra_minus.append(z(w("ES_M2_Durch") / 2, F1 - 1, F0 + 1, x, s))
+    for x, s in VERB:                              # Verbindungsschrauben von vorn, Kopf versenkt
+        ra_minus.append(z(KD_S / 2, F0 - KT_S, F0 + 1, x, s))
+        ra_minus.append(z(VERB_D / 2, F1 - 1, F0 + 1, x, s))
+    ra_minus.append(z(w("LED_D") / 2 + 1.25, F1 - 1, F0 + 1, lx, ls))                    # LED-Beinchen und Litzen
+    rahmen_lokal = k(m_x0, m_x1, m_s0, m_s1, F1, F0).fuse(ra_plus).cut(ra_minus)
+    rahmen_lokal = koepfe_frei(rahmen_lokal, R_ECKE, m_x0, m_x1, m_s0, m_s1, F1 - 1, F0 + 1).removeSplitter()
+
+    # Schale: Kasten mit Fase hinten, Kerbe hinter D31 (oben rechts)
+    sa = k(m_x0, m_x1, m_s0, m_s1, B_B, F1)
+    kerbe = None
+    _d31 = doc.getObject("D31_Tropfkragen")
+    if _d31 is not None and _d31.Shape.Solids:
+        _f = _d31.Shape.copy()
+        _f.transformShape(M.inverse())
+        _c = k(m_x0 - 5, m_x1 + 5, m_s0 - 5, m_s1 + 5, B_B - 3, F1).common(_f)
+        if _c.Volume > 1e-3:
+            kerbe = (_c.BoundBox.XMin - 0.8, _c.BoundBox.YMin - 0.5)
+            sa = sa.cut(k(kerbe[0], m_x1 + 1, kerbe[1], m_s1 + 1, B_B - 1, F1 + 0.01))
+    # Unterseite: unter Z_UNTEN (Platine v2 + 0,2 + Bauhöhe 1,6) eine Fläche parallel zur Platine, innen um die Wand
+    # versetzt
+    Z_UNTEN = w("PV2_Z0") + w("PV2_T") + 0.2 + 1.6
+
+    def unter_z(zz):
+        """Halbraum unter der waagrechten Ebene Z = zz (Welt) im Pultsystem."""
+        b_ = Part.makeBox(500, 500, 200, V(-150, -250, zz - 200))
+        b_.transformShape(M.inverse())
+        return b_
+
+    sa = sa.cut(unter_z(Z_UNTEN))
+    try:
+        sa = sa.makeChamfer(w("GH_TM_Fase"), [e for e in sa.Edges if abs(e.BoundBox.ZMin - B_B) < 1e-6
+                                              and abs(e.BoundBox.ZMax - B_B) < 1e-6])
+    except Exception as e:
+        App.Console.PrintWarning("  Tastenschale: Fase hinten nicht möglich (%s)\n" % e)
+    innen = k(m_x0 + WM, m_x1 - WM, m_s0 + WM, m_s1 - WM, B_I, F1 + 1).cut(unter_z(Z_UNTEN + WM))
+    if kerbe is not None:
+        innen = innen.cut(k(kerbe[0] - WM, m_x1 + 1, kerbe[1] - WM, m_s1 + 1, B_I - 1, F1 + 2))
+    sa = sa.cut(innen)
+    sa_plus, sa_minus = [], []
+    FB = w("GH_TM_Fuss_B")
+    f_x = BX2 - LS - 0.45 - FB / 2                 # Stützfüße unter den Ecken, neben den Lötstellen der Beinchen
+    f_s = TA_B / 2 - 0.2 - FB / 2
+    for _n, x, s in TASTEN:
+        for dx_ in (-f_x, f_x):
+            for ds_ in (-f_s, f_s):
+                sa_plus.append(k(x + dx_ - FB / 2, x + dx_ + FB / 2, s + ds_ - FB / 2, s + ds_ + FB / 2, B_I - 0.01,
+                                 F1 - w("GH_TM_Fuss_Luft")))
+    for x, s in tt_dome:                           # Säulen der Befestigung: Kopf hinten versenkt
+        sa_plus.append(z(2.0, B_I - 0.01, F1, x, s))
+        sa_minus.append(z(w("ES_M2_Durch") / 2, B_B - 1, F1 + 1, x, s))
+        sa_minus.append(z(KD_S / 2, B_B - 1, B_B + KT_S, x, s))
+    VERB_SPITZE = F0 - KT_S - w("GH_TM_Verb_L")
+    for x, s in VERB:                              # Säulen für die Verbindungsschrauben (Gewinde in der Schale)
+        sa_plus.append(z(2.2, B_I - 0.01, F1, x, s))
+        sa_minus.append(z(w("GP_M2_Kern") / 2, VERB_SPITZE - 0.4, F1 + 1, x, s))
+    # Ausgang zu J8 hinten im Boden (Kante außen gefast), Ausgang zu J_PWR1 in der rechten Wand am Boden
+    sa_minus.append(k(J8_X - J8_B / 2, J8_X + J8_B / 2, AUS_S - J8_H / 2, AUS_S + J8_H / 2, B_B - 1, B_I + 1))
+    sa_minus.append(Part.makeLoft([rund_draht(J8_X - J8_B / 2, J8_X + J8_B / 2, AUS_S - J8_H / 2, AUS_S + J8_H / 2,
+                                              0.6, B_B + 0.6, 0.0),
+                                   rund_draht(J8_X - J8_B / 2, J8_X + J8_B / 2, AUS_S - J8_H / 2, AUS_S + J8_H / 2,
+                                              0.6, B_B - 0.5, 1.1)], True, True))
+    sa_minus.append(k(m_x1 - WM - 1, m_x1 + 1, AUS_S - PW_B / 2, AUS_S + PW_B / 2, B_I - 0.01, B_I + PW_H))
+    sa = sa.fuse(sa_plus).cut(sa_minus)
+    sa = koepfe_frei(sa, R_ECKE, m_x0, m_x1, m_s0, m_s1, B_B - 1, F1 + 1)
+    # Beschriftung hinten (von hinten lesbar, 0,6 tief): J8 unter dem Ausgang, PWR neben dem rechten Ausgang
+    SCHRIFT_TM = "C:/Windows/Fonts/ariblk.ttf"
+    if w("GH_TM_Schrift") > 0.5 and os.path.isfile(SCHRIFT_TM):
+        def gravur(t, x_m, s_m, hoehe=4.0, tiefe=0.6):
+            ordner_, datei_ = os.path.split(SCHRIFT_TM)
+            fl = [Part.makeFace(z_, "Part::FaceMakerBullseye") for z_ in Part.makeWireString(t, ordner_ + "/", datei_,
+                                                                                             hoehe, 0) if z_]
+            c_ = Part.Compound(fl)
+            c_ = c_.mirror(V(0, 0, 0), V(1, 0, 0))   # von hinten gesehen läuft x nach links
+            bb_ = c_.BoundBox
+            c_.translate(V(x_m - (bb_.XMin + bb_.XMax) / 2, s_m - (bb_.YMin + bb_.YMax) / 2, B_B - 0.01))
+            return [f_.extrude(V(0, 0, tiefe + 0.01)) for f_ in c_.Faces]
+        try:
+            sa = sa.cut(gravur("J8", J8_X, AUS_S - J8_H / 2 - 4.5) + gravur("PWR", m_x1 - 7.5, AUS_S))
+        except Exception as e:
+            App.Console.PrintWarning("  Tastenschale: Beschriftung nicht möglich (%s)\n" % e)
+    schale_lokal = sa.removeSplitter()
+
+
+# --------------------------------------------------------------------------- Kappen D16 mit Symbolen
+def symbol(sym, x, s, h0, h1):
+    """Erhabenes Symbol (Pultsystem) auf der Knopffläche h0, bis h1."""
+    def dreieck(winkel, dx=0.0, ds=0.0, r=2.3):
+        pts = [V(x + dx + r * math.cos(math.radians(winkel + a)), s + ds + r * math.sin(math.radians(winkel + a)), h0)
+               for a in (0, 120, 240)]
+        return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(0, 0, h1 - h0))
+
+    def balken(lx, ls_, dx, ds):
+        return k(x + dx - lx / 2, x + dx + lx / 2, s + ds - ls_ / 2, s + ds + ls_ / 2, h0, h1)
+
+    if sym in ("hoch", "runter", "links", "rechts"):
+        return [dreieck({"hoch": 90, "runter": -90, "links": 180, "rechts": 0}[sym])]
+    if sym == "ok":
+        return [z(2.4, h0, h1, x, s).cut(z(1.5, h0 - 1, h1 + 1, x, s))]
+    if sym == "start":                         # ▶ und ‖
+        return [dreieck(0, -1.3, 0, 1.9), balken(0.7, 3.2, 1.4, 0), balken(0.7, 3.2, 2.6, 0)]
+    if sym == "ein":                           # ⏻: Ring mit Öffnung oben ±45°, Strich durch die Öffnung
+        r = w("TK_Ein_Sym_R")
+        ring = z(r, h0, h1, x, s).cut(z(r - w("TK_Ein_Sym_B"), h0 - 1, h1 + 1, x, s))
+        keil = Part.Face(Part.makePolygon([V(x, s, h0 - 1), V(x + r + 2, s + r + 2, h0 - 1), V(x - r - 2, s + r + 2, h0 - 1),
+                                           V(x, s, h0 - 1)])).extrude(V(0, 0, h1 - h0 + 2))
+        b = w("TK_Ein_Sym_B")
+        return [ring.cut(keil), k(x - b / 2, x + b / 2, s, s + w("TK_Ein_Sym_Strich"), h0, h1)]
+    if sym == "spritze":
+        return [balken(3.6, 1.8, -0.2, 0), balken(1.8, 0.5, 2.4, 0), balken(0.5, 2.2, 3.3, 0), balken(1.4, 0.45, -2.7, 0)]
+    return []
+
+
+kappen = {}
+for i, (name, x, s) in enumerate(TASTEN, 1):
+    vorn = HV - EIN_T if name == "ein" else HV + TK_UEBER
+    if TK_MULDE > 0:                           # Variante 2: Kante oben gefast, Oberseite leicht vertieft (Kugel)
+        KF = 0.5
+        teil = z(TK_D / 2, H_BUND0 - 0.01, vorn - KF + 0.01, x, s).fuse(
+            Part.makeCone(TK_D / 2, TK_D / 2 - KF, KF, V(x, s, vorn - KF), V(0, 0, 1)))
+        r_o = TK_D / 2 - KF
+        rk = (r_o ** 2 + TK_MULDE ** 2) / (2 * TK_MULDE)
+        teil = teil.cut(Part.makeSphere(rk, V(x, s, vorn - TK_MULDE + rk)))
+    else:
+        teil = z(TK_D / 2, H_BUND0 - 0.01, vorn, x, s)
+    teil = teil.fuse([z(w("TK_Flansch_D") / 2, H_BUND1, H_BUND0, x, s), z(w("TK_Hals_D") / 2, H_HALS1, H_BUND1 + 0.01, x, s)])
+    teil = teil.fuse(symbol(name, x, s, vorn - TK_MULDE - 0.01, vorn - TK_MULDE + w("TK_Symbol_H")))
+    sitz = w("TA_Kopf") + 2 * w("Tol_Fest")
+    teil = teil.cut(k(x - sitz / 2, x + sitz / 2, s - sitz / 2, s + sitz / 2, H_HALS1 - 1, H_KOPF))
+    kappen["D16_Kappe_%d_%s" % (i, name)] = welt(teil.removeSplitter())
+
+# --------------------------------------------------------------------------- Kaufteile: Taster, LED, Display
+ta = []
+for _n, x, s in TASTEN:
+    ta.append(k(x - TA_B / 2, x + TA_B / 2, s - TA_B / 2, s + TA_B / 2, H_SITZ, H_TA0))
+    ta.append(k(x - w("TA_Kopf") / 2, x + w("TA_Kopf") / 2, s - w("TA_Kopf") / 2, s + w("TA_Kopf") / 2, H_TA0 - 0.01, H_KOPF))
+    for dx in (-1, 1):                         # Beinchen: treten am Fuß seitlich aus dem Gehäuse, dann nach hinten
+        for ds in (-1, 1):
+            if BEIN_LAENGS:                    # Variante 2: Taster gedreht, Beinchenpaare oben und unten
+                bx, bs = x + ds * w("TA_Bein_Z") / 2, s + dx * BX2
+                ta.append(k(bx - w("TA_Bein_Dicke") / 2, bx + w("TA_Bein_Dicke") / 2, bs - w("TA_Bein_Breite") / 2,
+                            bs + w("TA_Bein_Breite") / 2, H_SITZ - w("TA_Bein_L"), H_SITZ + 1))
+                continue
+            bx, bs = x + dx * BX2, s + ds * w("TA_Bein_Z") / 2
+            ta.append(k(bx - w("TA_Bein_Breite") / 2, bx + w("TA_Bein_Breite") / 2, bs - w("TA_Bein_Dicke") / 2,
+                        bs + w("TA_Bein_Dicke") / 2, H_SITZ - w("TA_Bein_L"), H_SITZ + 1))
+k_tasten = welt(ta[0].fuse(ta[1:]))
+k_led = welt(z(w("LED_D") / 2, HV - w("LED_H"), HV, lx, ls))
+_sch = []                                      # Schrauben als Kaufteil: Kopf und Kern des Schafts (kein Gewinde)
+for x, s in dh_schrauben:
+    _sch += [z(KOPF_D / 2, DH0 - KOPF_T, DH0, x, s), z(w("GP_M2_Kern") / 2 - 0.05, DH0 - 0.01, DH0 + DH_L, x, s)]
+if TTV == 2:                                   # Tastenmodul: 4 x M2 x 12 von hinten, 3 x M2 x 6 von vorn
+    _hb = B_B + KT_S
+    for x, s in tt_dome:
+        _sch += [z(KOPF_D / 2, _hb - KOPF_T, _hb, x, s),
+                 z(w("GP_M2_Kern") / 2 - 0.05, _hb - 0.01, _hb + w("GH_TM_Schraube_L"), x, s)]
+    _hv = F0 - KT_S
+    for x, s in VERB:
+        _sch += [z(KOPF_D / 2, _hv, _hv + KOPF_T, x, s), z(w("GP_M2_Kern") / 2 - 0.05, VERB_SPITZE, _hv + 0.01, x, s)]
+else:
+    for x, s in tt_dome:
+        _hb = H_SITZ - TT_T
+        _sch += [z(KOPF_D / 2, _hb - KOPF_T, _hb, x, s), z(w("GP_M2_Kern") / 2 - 0.05, _hb - 0.01, _hb + TT_L, x, s)]
+k_schrauben = welt(_sch[0].fuse(_sch[1:]))
+if VAR == 2:                                   # 2,4″ (gemessen 29.10.2026): Platine mit 4 Löchern, Glas, Stiftleiste
+    _pl = k(disp_x0, disp_x1, disp_s0, disp_s1, H_PH, H_PV).cut(
+        [z(w("Disp24_Loch_D") / 2, H_PH - 1, H_PV + 1, x, s) for x, s in dh_schrauben])
+    _stk = [k(st_x - 1.27, st_x + 1.27, _sa, _sb, H_PH - 2.5, H_PH + 0.01)]          # Kunststoffkörper hinten
+    for i_ in range(int(round(w("Disp24_Stift_N")))):                               # Stifte 0,64 im Raster 2,54
+        s_ = _sa + 1.27 + 2.54 * i_
+        _stk.append(k(st_x - 0.32, st_x + 0.32, s_ - 0.32, s_ + 0.32, H_PH - w("Disp24_Stift_L"),
+                      H_PV + w("Disp24_Stift_H")))
+    k_disp = welt(_pl.fuse([k(glas_x0, glas_x1, disp_s0, disp_s1, H_PV - 0.01, glas_h1)] + _stk).removeSplitter())
+elif disp_form is not None:                    # Display aus dem STEP: Modell (X, Y, Z) -> Pult (x, s, h)
+    bx0, by0, bz1 = disp_bezug
+    m_disp = App.Matrix(0, 1, 0, DX - A_AA - by0,
+                        -1, 0, 0, DS + DB / 2 + bx0,
+                        0, 0, 1, H_PV - bz1,
+                        0, 0, 0, 1)
+    k_disp = disp_form.copy()
+    k_disp.transformShape(m_disp)
+    k_disp = welt(k_disp)
+else:                                          # ohne STEP: Platine, Displaykörper, Stiftenden als Quader
+    k_disp = welt(k(disp_x0, disp_x1, disp_s0, disp_s1, H_PH, H_PV).fuse(
+        [k(px(GA), px(GA + GL), DS - GHh / 2, DS + GHh / 2, H_PV - 0.01, glas_h1),
+         k(freistich[0] + SL, freistich[1] - SL, freistich[2] + SL, freistich[3] - SL, H_PH - 8, H_PV + w("Disp_Stift_H"))]))
+
+# --------------------------------------------------------------------------- Objekte
+DUNKEL_GRAU = (0.29, 0.31, 0.34)
+HELL = (0.86, 0.87, 0.86)
+
+
+def ablegen(name, form, gruppe, farbe):
+    o = doc.getObject(name)
+    if o is not None and o.TypeId != "Part::Feature":
+        for g in list(o.InList):
+            if g.isDerivedFrom("App::DocumentObjectGroup"):
+                g.removeObject(o)
+        doc.removeObject(name)
+        o = None
+    o = o or doc.addObject("Part::Feature", name)
+    o.Shape = form
+    o.Label = name
+    g = H.gruppe(gruppe)
+    if o not in g.Group:
+        g.addObject(o)
+    if App.GuiUp:
+        o.ViewObject.ShapeColor = farbe
+    if not form.isValid() or len(form.Solids) != 1 and gruppe == "02_Druckteile":
+        App.Console.PrintWarning("  %s: Form ungültig oder %d Körper, bitte melden\n" % (name, len(form.Solids)))
+    return o
+
+
+def entfernen(name):
+    """Teil der anderen Variante aus den Gruppen nehmen und löschen."""
+    _o = doc.getObject(name)
+    if _o is not None:
+        for g in list(_o.InList):
+            if g.isDerivedFrom("App::DocumentObjectGroup"):
+                g.removeObject(_o)
+        if not _o.InList:
+            doc.removeObject(_o.Name)
+
+
+GRAU_TT = (0.55, 0.58, 0.62)
+neu = [ablegen("D14_Pult", pult, "02_Druckteile", DUNKEL_GRAU)]
+if TTV == 2:                                   # Tastenmodul (Stand 9) statt des einteiligen Trägers
+    neu += [ablegen("D14_Tastenrahmen", welt(rahmen_lokal), "02_Druckteile", GRAU_TT),
+            ablegen("D14_Tastenschale", welt(schale_lokal), "02_Druckteile", GRAU_TT)]
+    entfernen("D14_Tastentraeger")
+else:
+    neu.append(ablegen("D14_Tastentraeger", welt(tt_lokal), "02_Druckteile", GRAU_TT))
+    for _n in ("D14_Tastenrahmen", "D14_Tastenschale"):
+        entfernen(_n)
+if dh_lokal is not None:
+    neu.append(ablegen("D14_Displayhalter", welt(dh_lokal), "02_Druckteile", GRAU_TT))
+else:                                          # Variante 2: Displayhalter entfällt (Variante 1 legt ihn wieder an)
+    entfernen("D14_Displayhalter")
+dh_obj = doc.getObject("D14_Displayhalter") if dh_lokal is not None else None
+neu += [ablegen(n, f, "02_Druckteile", HELL) for n, f in kappen.items()]
+kauf = [ablegen("K_Tasten", k_tasten, "01_Kaufteile", (0.15, 0.15, 0.17)),
+        ablegen("K_LED", k_led, "01_Kaufteile", (0.25, 0.8, 0.35)),
+        ablegen("K_Display", k_disp, "01_Kaufteile", (0.05, 0.05, 0.07)),
+        ablegen("K_Schrauben_Pult", k_schrauben, "01_Kaufteile", (0.6, 0.6, 0.62))]
+# alte Teile aus Bedienfeld Stand 5 entfernen, falls vorhanden
+for o in list(doc.Objects):
+    if doc.getObject(o.Name) is None:
+        continue
+    if o.Label in ("D14_Bedienfeld", "D14_Bedienfeld_alt") or (o.Label.startswith("D16_Kappe_") and o not in neu):
+        for g in list(o.InList):
+            if g.isDerivedFrom("App::DocumentObjectGroup"):
+                g.removeObject(o)
+# Frontleiste D30 (baut D11_D12_Flachpult): Variante 2 spart ihre Stützlippe unter dem Modul aus. Die Rohform wird
+# gemerkt (d14_roh_d30); stimmt das Volumen von D30 mit dem nach dem letzten Lauf überein, gilt die gemerkte Rohform,
+# sonst (D11_D12_Flachpult lief neu) die aktuelle Form. So bekommt Variante 1 die volle Lippe zurück.
+d30_aus = 0.0
+vl_o = doc.getObject("D30_Frontleiste")
+if vl_o is not None:
+    r_ = doc.getObject("d14_roh_d30")
+    if r_ is not None and hasattr(vl_o, "D14_Volumen") and abs(vl_o.Shape.Volume - vl_o.D14_Volumen) < 1e-3:
+        d30_roh = r_.Shape.copy()
+    else:
+        r_ = r_ or doc.addObject("Part::Feature", "d14_roh_d30")
+        r_.Shape = vl_o.Shape.copy()
+        H._verstecken([r_])
+        d30_roh = vl_o.Shape.copy()
+    d30_neu = d30_roh.cut(welt(frei_modul)).removeSplitter() if frei_modul is not None else d30_roh
+    d30_aus = d30_roh.Volume - d30_neu.Volume
+    vl_o.Shape = d30_neu
+    if not hasattr(vl_o, "D14_Volumen"):
+        vl_o.addProperty("App::PropertyFloat", "D14_Volumen", "D14_Pult", "Volumen nach D14_Pult (Erkennung der Rohform)")
+    vl_o.D14_Volumen = d30_neu.Volume
+    if len(d30_neu.Solids) != 1:
+        App.Console.PrintWarning("  D30_Frontleiste: %d Körper nach der Aussparung, bitte melden\n" % len(d30_neu.Solids))
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-56s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-56s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("\nPult D14 (Flachpult):\n")
+App.Console.PrintMessage("  Tasten X: %s, Reihen s: %s; Display Mitte X %.1f, s %.1f; LED X %.1f, s %.1f\n"
+                         % (", ".join("%.1f" % x for x in sorted(set(xs))), ", ".join("%g" % round(s, 2) for s in sorted(set(ss))),
+                            DX, DS, lx, ls))
+pruefe("Display: Platine rechts bis Bund der Taste ◀ (X)", min(xs) - w("TK_Flansch_D") / 2 - disp_x1, 1.0)
+pruefe("Tasten: Rand rechts bis Pultkante (X)", PX1 - (max(xs) + TA_B / 2), 6)
+pruefe("Tasten: kleinster Abstand zwischen zwei Bunden", min(math.hypot(xa - xb, sa - sb) for i_, (_na, xa, sa) in enumerate(TASTEN)
+                                                           for (_nb, xb, sb) in TASTEN[i_ + 1:]) - w("TK_Flansch_D"), 0.3)
+rand_o = PS1 - (max(ss) + TK_D / 2)
+rand_u = (min(ss) - TK_D / 2) - PS0
+pruefe("Tasten: vertikal mittig im Pult (Rand oben - Rand unten, Betrag)", -abs(rand_o - rand_u), -0.3)
+if VAR == 2:                                   # unten liegen Stützlippe D30 und Platine v2 dicht dahinter
+    pruefe("Tasten: Bund bis Stützlippe D30 (s)", min(ss) - w("TK_Flansch_D") / 2 - w("GH_VL_Stuetz_S1"), 0.2)
+    pruefe("Tasten: Bund bis Steg oben am Pult (s)", (PS1 - 1.5) - (max(ss) + w("TK_Flansch_D") / 2), 0.2)
+    pruefe("Kappe: Bund hält hinter dem Loch (je Seite)", w("TK_Flansch_D") / 2 - (TK_D / 2 + TKL), 0.3)
+
+
+def abst_rr(a, b):
+    """Kleinster Abstand zweier Rechtecke (x0, x1, s0, s1)."""
+    return math.hypot(max(a[0] - b[1], b[0] - a[1], 0.0), max(a[2] - b[3], b[2] - a[3], 0.0))
+
+
+pruefe("Display: Platine links bis Seitenlippe des Pults (X)", disp_x0 - (PX0 + 2.0), 1.5)
+if VAR == 1:
+    pruefe("Display: Platine bis Haken unten / Lippe oben (s)", min(disp_s0 - (PS0 + 1.0), (PS1 - 1.5) - disp_s1), 1.0)
+    pruefe("Display: Glas bis Haut vor dem Glas (Luft, kein Druck aufs Glas)", tasche_h1 - glas_h1, 0.1)
+else:
+    pruefe("Display: Modul bis Pultkante unten / oben (s)", min(disp_s0 - PS0, PS1 - disp_s1), 0.8)
+    pruefe("Display: Glastasche, Wand bis Pultkante (s)", min(tasche[2] - PS0, PS1 - tasche[3]), 0.8)
+    pruefe("Displayfenster: Bild im Glas (kleinster Rand, Lage des Glases angenommen)",
+           min(FX0 - glas_x0, glas_x1 - FX1, FS0 - disp_s0, disp_s1 - FS1), 0.3)
+    pruefe("Display: Glas zwischen den Löchern der Modulplatine (Rand Loch - Glas)",
+           min(glas_x0 - (dh_schrauben[0][0] + w("Disp24_Loch_D") / 2), (dh_schrauben[2][0] - w("Disp24_Loch_D") / 2)
+               - glas_x1), 0.3)
+    App.Console.PrintMessage("  Info      Glas liegt an der Haut an (Tasche %.1f tief, Haut %.1f); Modulplatine bis %.2f mm "
+                             "hinter der Pultrückseite; D30: %.0f mm³ Stützlippe ausgespart\n"
+                             % (tasche_h1 - HH_, w("GH_Disp_Haut"), HH_ - H_PH, d30_aus))
+    pruefe("Freistich: Haut vor den Stiftenden", HV - st_h1, 0.6)
+pruefe("Displayfenster: Haut vor dem Glas neben der Fase", w("GH_Disp_Haut") - FF, 0.3)
+pruefe("Displayfenster: Haut deckt den Rand der Glastasche (kleinste Seite)",
+       min(FX0 - tasche[0], tasche[1] - FX1, FS0 - tasche[2], tasche[3] - FS1), 0.5)
+if VAR == 1:
+    _aa0, _aa1 = A_AA - w("Disp_AA_L") / 2, A_AA + w("Disp_AA_L") / 2      # aktive Fläche längs (a)
+    pruefe("Displayfenster: aktive Fläche im Displaykörper (kleinster Rand)",
+           min(_aa0 - GA, GA + GL - _aa1, (GHh - w("Disp_AA_H")) / 2), 0.3)
+    App.Console.PrintMessage("  Info      aktive Fläche zum Deckglas im STEP: Rand an der Stiftleiste %.2f, am Flexkabel %.2f mm "
+                             "(Versatz %.2f, gemessen)\n" % (_aa0 - w("Disp_Deck_A"), w("Disp_Deck_A") + w("Disp_Deck_L") - _aa1,
+                                                            w("Disp_AA_Versatz")))
+    pruefe("Freistich: Haut vor den Stiftenden", HV - st_h1, 0.6)
+    pruefe("Freistich: Wand bis Glastasche", abst_rr(freistich, tasche), 1.0)
+    pruefe("Zapfen: Luft im Befestigungsloch (je Seite)", w("Disp_Loch_D") / 2 - ZR, 0.1)
+    pruefe("Zapfen: Durchmesser (druckbar)", 2 * ZR, 1.6)
+    pruefe("Zapfen: Ende vor der Platinenrückseite (Halter liegt flach auf)", -w("GH_Zapfen_Ueber"), 0.1)
+    pruefe("Zapfen: Länge im Befestigungsloch (zentriert die Platine)", w("Disp_Pad_H") + w("Disp_D") + w("GH_Zapfen_Ueber"), 0.6)
+    pruefe("Zapfen: Wand bis Glastasche", min(abst_rr(tasche, (x, x, s, s)) for x, s in zapfen) - ZR, 1.0)
+    pruefe("Zapfen: Wand bis Freistich", min(abst_rr(freistich, (x, x, s, s)) for x, s in zapfen) - ZR, 1.0)
+# Displayhalter und seine Schrauben
+dh_spitze = DH0 + DH_L                           # Schraubenspitze (h), Kopf auf der Rückseite des Halters bzw. Moduls
+_wo = "Displayhalter" if VAR == 1 else "Display"
+pruefe("%s: Schraube, Gewinde in Dom und Pult" % _wo, dh_spitze - DOM_H1, 2.5)
+pruefe("%s: Schraube, Luft am Grund des Kernlochs" % _wo, KERN_H1 - dh_spitze, 0.2)
+pruefe("%s: Pult vor dem Kernloch (Sichtfläche)" % _wo, HV - KERN_H1, 0.6)
+if VAR == 1:
+    pruefe("Displayhalter: Dom bis Displayplatine (X)", min(disp_x0 - (dh_x[0] + DR), dh_x[1] - DR - disp_x1), 0.4)
+    pruefe("Displayhalter: Wand ums Schraubloch (Ohr)", OHR - w("ES_M2_Durch") / 2, 1.2)
+    pruefe("Displayhalter: Steg bis Schraubloch (s, innen)", min(steg_u[1] - (dh_schrauben[0][1] + w("ES_M2_Durch") / 2),
+                                                             (dh_schrauben[1][1] - w("ES_M2_Durch") / 2) - steg_o[0]), 1.0)
+    pruefe("Displayhalter: links offen, Luft neben der Stiftleiste (s)", min(_sa - steg_u[1], steg_o[0] - _sb), 1.0)
+    pruefe("Displayhalter: Quersteg auf der Platine (X)", QB, 3.0)
+    dh_welt = dh_obj.Shape
+    pruefe("Displayhalter: Abstand zur Kappe ◀", dh_welt.distToShape(kappen["D16_Kappe_1_links"])[0], 1.0)
+    pruefe("Displayhalter: Abstand zur Hülse der LED",
+           dh_lokal.distToShape(z(w("LED_D") / 2 + 1.5, HV - w("LED_H") - 0.5, HH_, lx, ls))[0], 0.8)
+else:
+    _kr = w("GP_M2_Kern") / 2
+    pruefe("Display: Kernloch bis Glastasche (Wand, X)", min(min(abs(x - tasche[0]), abs(x - tasche[1])) for x, _s in
+                                                            dh_schrauben) - _kr, 0.6)
+    pruefe("Display: Kernloch bis Pultkante unten / oben (Wand, s)",
+           min(min(s - PS0, PS1 - s) for _x, s in dh_schrauben) - _kr, 1.0)
+    pruefe("Display: Dom liegt um das Loch auf der Platine (Ring, kleinste Breite)",
+           min(min(DR, abs(x - tasche[0]), abs(x - tasche[1])) for x, _s in dh_schrauben) - w("Disp24_Loch_D") / 2, 0.5)
+    pruefe("Display: Schraubenkopf liegt auf der Platine (Kopf über dem Loch, je Seite)",
+           (KOPF_D - w("Disp24_Loch_D")) / 2, 0.3)
+    pruefe("Display: Kopf bis Platinenrand", min(min(x - KOPF_D / 2 - disp_x0, disp_x1 - x - KOPF_D / 2,
+                                                     s - KOPF_D / 2 - disp_s0, disp_s1 - s - KOPF_D / 2)
+                                                 for x, s in dh_schrauben), 0.0)
+    pruefe("Display: Kopf bis Stiftleiste", min(abst_rr((x - KOPF_D / 2, x + KOPF_D / 2, s - KOPF_D / 2, s + KOPF_D / 2),
+                                                       (st_x - 1.27, st_x + 1.27, _sa, _sb)) for x, s in dh_schrauben), 0.5)
+# Köpfe der Displayhalter-Schrauben: Abstand zum Tastenträger, Schlüsselweg (Ø3 nach hinten) nicht verdeckt
+_koepfe = [z(KOPF_D / 2, DH0 - KOPF_T, DH0, x, s) for x, s in dh_schrauben]
+_tasten_teile = tt_lokal if TTV == 1 else rahmen_lokal.fuse(schale_lokal)
+_wo_t = "Tastenträger" if TTV == 1 else "Tastenmodul"
+pruefe("Displayhalter: Schraubenkopf bis %s" % _wo_t, min(_tasten_teile.distToShape(kk)[0] for kk in _koepfe), 0.5)
+_verdeckt = [i_ for i_, (x, s) in enumerate(dh_schrauben)
+             if _tasten_teile.common(z(1.5, DH0 - KOPF_T - 30, DH0 - KOPF_T, x, s)).Volume > 1e-3]
+if _verdeckt:
+    App.Console.PrintWarning("  ZU KNAPP  Displayhalter: Schlüsselweg (Ø3) hinter %d Schraubenkopf/-köpfen vom Tastenträger "
+                             "verdeckt\n" % len(_verdeckt))
+else:
+    App.Console.PrintMessage("  ok        Displayhalter: Schlüsselweg (Ø3) hinter allen Schraubenköpfen frei\n")
+if VAR == 2:
+    pruefe("Tastenträger: Schraube, Gewinde im Dom", (H_SITZ - TT_T + w("GH24_TT_Schraube_L")) - H_TA0, 2.5)
+    pruefe("Tastenträger: Schraube, Luft am Grund des Kernlochs", (HH_ - 0.8) - (H_SITZ - TT_T + w("GH24_TT_Schraube_L")),
+           0.2)
+if VAR == 1 and disp_form is not None:         # Bauteile, Flexkabel und Stiftleiste hinten auf der Displayplatine
+    _sol = k_disp.Solids
+    _i_pcb = max(range(len(_sol)), key=lambda i_: _sol[i_].BoundBox.DiagonalLength)   # die Platine selbst
+    pruefe("Displayhalter: Abstand zu Bauteilen, Flexkabel, Stiftleiste der Displayplatine (STEP)",
+           min(dh_welt.distToShape(so)[0] for i_, so in enumerate(_sol) if i_ != _i_pcb), 0.3)
+    App.Console.PrintMessage("  Info      Displayhalter liegt auf den Lötaugen: Abstand zur Platine %.2f mm\n"
+                             % dh_welt.distToShape(_sol[_i_pcb])[0])
+
+BQ, BD = w("TA_Bein_Breite"), w("TA_Bein_Dicke")
+_wo_s = "Tastenträger" if TTV == 1 else "Tastenrahmen"
+pruefe("%s: Beinchenschlitz, Luft außen ums Beinchen (X, Knick)" % _wo_s, BA - BQ / 2, 0.5)
+pruefe("%s: Beinchenschlitz, Luft innen ums Beinchen (X)" % _wo_s, BX2 - BQ / 2 - (TA_B / 2 - BI), 0.4)
+pruefe("%s: Beinchenschlitz, Luft längs ums Beinchen (s, je Seite)" % _wo_s, (BB - BD) / 2, 0.4)
+pruefe("%s: Steg zwischen den Schlitzen eines Tasters (s)" % _wo_s, w("TA_Bein_Z") - BB, 2.0)
+if TTV == 1:
+    taschen = [(x - TB2 - EF, x + TB2 + EF, s - TB2 - EF, s + TB2 + EF, x) for _n, x, s in TASTEN]
+    pruefe("Tastenträger: Beinchenschlitz bis Tasche/Schlitz eines anderen Tasters",
+           min(abst_rr(a, b) for a in tt_schlitze for b in tt_schlitze + taschen if b[4] != a[4]), 0.8)
+    pruefe("Tastenträger: Beinchenschlitz bis Schraubloch eines Doms",
+           min(abst_rr(a, (x, x, s, s)) for a in tt_schlitze for x, s in tt_dome) - w("ES_M2_Durch") / 2, 0.8)
+    pruefe("Tastenträger: Wand rechts hinter dem Beinchenschlitz (X)",
+           tt_x1 - max(b for _a, b, _c, _d, _x in tt_schlitze if b < tt_x1), 1.2)
+    App.Console.PrintMessage("  Info      Tastenträger X %.2f-%.2f; Beinchenschlitze %.2f x %.2f, an der linken Kante %d offen\n"
+                             % (tt_x0, tt_x1, BX2 + BA - (TA_B / 2 - BI), BB, sum(1 for a in tt_schlitze if a[0] < tt_x0)))
+else:
+    # Tastenmodul (Stand 9): Lippe, Wände, Schrauben, Innenraum, Ausgänge
+    _taschen_m = [(x - TB2, x + TB2, s - TB2, s + TB2) for _n, x, s in TASTEN]
+    pruefe("Tastenrahmen: Lippe deckt den Rand des Tasters (kleinste Breite)", TA_B / 2 - w("GH_TM_Lippe_D") / 2, 1.0)
+    pruefe("Tastenrahmen: Öffnung der Lippe um den Hals der Kappe (je Seite)",
+           (w("GH_TM_Lippe_D") - w("TK_Hals_D")) / 2, 0.3)
+    pruefe("Tastenrahmen: Kappe hinten bis Lippe (Tastenhub ≈ 0,3)", H_HALS1 - F0, 0.5)
+    pruefe("Tastenrahmen: vorn bis Rückseite des Displayhalters (h)", DH0 - F0, 0.2)
+    pruefe("Tastenrahmen: Wand außen um die Taschen", min(min(t[0] - m_x0, m_x1 - t[1], t[2] - m_s0, m_s1 - t[3])
+                                                         for t in _taschen_m), 1.2)
+    pruefe("Tastenrahmen: Wand zwischen zwei Taschen", min(abst_rr(a, b) for i_, a in enumerate(_taschen_m)
+                                                           for b in _taschen_m[i_ + 1:]), 1.2)
+    # Höhe der Taster: Durchgänge, Senkungen der Verbindung (reichen hinein) und LED-Loch bis zu den Taschen;
+    # Höhe der Lippe: Senkungen für die Dome bis zu den Öffnungen der Lippe
+    _loecher = [(x, s, w("ES_M2_Durch") / 2) for x, s in tt_dome] + [(x, s, KD_S / 2) for x, s in VERB] + \
+        [(lx, ls, w("LED_D") / 2 + 1.25)]
+    pruefe("Tastenrahmen: Wand Loch/Senkung bis Tasche", min(abst_rr(t, (x, x, s, s)) - r_ for x, s, r_ in _loecher
+                                                             for t in _taschen_m), 0.8)
+    pruefe("Tastenrahmen: Wand Senkung für den Dom bis Öffnung der Lippe",
+           min(math.hypot(x - xt, s - st) - (DOM_R + 0.3) - w("GH_TM_Lippe_D") / 2 for x, s in tt_dome
+               for _n, xt, st in TASTEN), 0.8)
+    pruefe("Tastenrahmen: Rahmen unter dem Kopf der Verbindungsschraube", (F0 - KT_S) - F1, 1.5)
+    pruefe("Tastenmodul: Befestigung M2 x %g, Gewinde im Dom" % w("GH_TM_Schraube_L"),
+           (B_B + KT_S + w("GH_TM_Schraube_L")) - H_TA0, 2.5)
+    pruefe("Tastenmodul: Befestigung, Luft am Grund des Kernlochs",
+           (HH_ - 0.8) - (B_B + KT_S + w("GH_TM_Schraube_L")), 0.2)
+    pruefe("Tastenschale: Boden unter dem versenkten Kopf", w("GH_TM_Boden") - KT_S, 0.2)
+    pruefe("Tastenmodul: Verbindung M2 x %g, Gewinde in der Schale" % w("GH_TM_Verb_L"), F1 - VERB_SPITZE, 2.5)
+    pruefe("Tastenschale: Kernloch der Verbindung bis Rückseite", (VERB_SPITZE - 0.4) - B_B, 1.0)
+    pruefe("Tastenschale: Innenraum hinter den Beinchenenden", (H_SITZ - w("TA_Bein_L")) - B_I, 1.5)
+    pruefe("Tastenschale: Wand bis Lötstelle der äußeren Beinchen (X)",
+           min((min(xs) - BX2) - (m_x0 + WM), (m_x1 - WM) - (max(xs) + BX2)), LS - 1e-6)
+    pruefe("Tastenschale: Stützfuß bis Lötstelle eines Beinchens (X)", (BX2 - LS) - (f_x + FB / 2), 0.4)
+    pruefe("Tastenschale: Stützfuß unter dem Tastergehäuse (Rand)", TA_B / 2 - (f_s + FB / 2), 0.1)
+    if kerbe is not None:
+        pruefe("Tastenschale: Abstand zu D31_Tropfkragen (Kerbe oben rechts)",
+               welt(schale_lokal).distToShape(doc.getObject("D31_Tropfkragen").Shape)[0], 0.5)
+        pruefe("Tastenschale: Innenraum unter der Kerbe bis Beinchen der oberen Reihe (s)",
+               (kerbe[1] - WM) - (max(ss) + w("TA_Bein_Z") / 2) - LS, 0.5)
+    App.Console.PrintMessage("  Info      Tastenmodul X %.2f-%.2f, s %.2f-%.2f, h %.2f bis %.2f (%.1f mm dick); Kerbe hinter D31 "
+                             "%s; Ausgang J8 X %.1f (Stecker J8 X %.1f), J_PWR1 rechts bei s %.1f; Zugentlastung: "
+                             "%.1f mm unter den Stegen (%g x Litze Ø%g)\n"
+                             % (m_x0, m_x1, m_s0, m_s1, F0, B_B, F0 - B_B,
+                                "ab X %.1f, s %.1f" % kerbe if kerbe is not None else "keine", J8_X,
+                                w("GH_TM_J8_X") + _dx_pv2, AUS_S, 2 * D_, 2, D_))
+App.Console.PrintMessage("  Info      Beinchen (Enden) bis Oberseite Platine v2: %.2f mm (Z)\n"
+                         % (min(sol.BoundBox.ZMin for sol in k_tasten.Solids) - (w("PV2_Z0") + w("PV2_T"))))
+if VAR == 1:
+    App.Console.PrintMessage("  Info      Display %s: Platine X %.2f-%.2f, s %.2f-%.2f, %.2f dick; Glastasche %.2f x %.2f, "
+                             "%.2f tief; Zapfen Ø%.2f bei X %.2f / %.2f, s %.2f / %.2f\n"
+                             % ("aus dem STEP vermessen" if disp_mess else "nach Param (STEP nicht gelesen)",
+                                disp_x0, disp_x1, disp_s0, disp_s1, w("Disp_D"), tasche[1] - tasche[0], tasche[3] - tasche[2],
+                                tasche_h1 - HH_, 2 * ZR, zapfen[0][0], zapfen[2][0], zapfen[0][1], zapfen[1][1]))
+    for _t in disp_hinweise:
+        App.Console.PrintWarning("  Hinweis   Display-STEP: %s\n" % _t)
+else:
+    App.Console.PrintMessage("  Info      Display 2,4″ (gemessen 29.10.): Modul X %.2f-%.2f, s %.2f-%.2f; Glas X %.2f-%.2f "
+                             "(Lage angenommen); Fenster X %.2f-%.2f, s %.2f-%.2f; Löcher X %.2f / %.2f, s %.2f / %.2f; "
+                             "Stiftleiste X %.2f, s %.2f-%.2f (angenommen)\n"
+                             % (disp_x0, disp_x1, disp_s0, disp_s1, glas_x0, glas_x1, FX0, FX1, FS0, FS1,
+                                dh_schrauben[0][0], dh_schrauben[2][0], dh_schrauben[0][1], dh_schrauben[1][1], st_x, _sa, _sb))
+# tiefster Punkt von Tastenträger und Displayhalter über der Platine (Zone vorn: flache Teile bis 1,5 mm)
+for o in [o_ for o_ in neu if o_.Label in ("D14_Tastentraeger", "D14_Displayhalter", "D14_Tastenrahmen",
+                                           "D14_Tastenschale")]:   # Bauhöhe darunter (0,2 Luft)
+    pruefe("Platine unter %s: Bauteile bis (Z)" % o.Label, o.Shape.BoundBox.ZMin - (w("PV2_Z0") + w("PV2_T")) - 0.2, 1.5)
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+        if hasattr(o, "Shape") and o.Shape.Solids and o not in neu + kauf]
+# Platz für den Stecker hinter der Stiftleiste: Schacht über der Stiftleiste 30 mm nach hinten, erstes Hindernis
+M_INV = M.inverse()
+if VAR == 1:
+    schacht = k(freistich[0], freistich[1], freistich[2], freistich[3], H_PH - 30, H_PH - 0.01)
+else:
+    schacht = k(st_x - 1.27, st_x + 1.27, _sa, _sb, H_PH - 30, H_PH - 0.01)
+schacht_w = welt(schacht)
+frei, frei_teil = 30.0, "nichts"
+for o in alle:
+    if o.Label.startswith("K_Display") or not o.Shape.BoundBox.intersect(schacht_w.BoundBox):
+        continue
+    try:
+        f_ = o.Shape.copy()
+        f_.transformShape(M_INV)
+        c_ = schacht.common(f_)
+        if c_.Volume > 1e-3 and H_PH - c_.BoundBox.ZMax < frei:
+            frei, frei_teil = H_PH - c_.BoundBox.ZMax, o.Label
+    except Exception:
+        pass
+stift_hinten = w("Disp24_Stift_L") if VAR == 2 else 0.0   # Stiftleiste hinter der Displayplatine
+if VAR == 1 and disp_form is not None:
+    f_ = kauf[2].Shape.copy()
+    f_.transformShape(M_INV)
+    c_ = schacht.common(f_)
+    if c_.Volume > 1e-3:
+        stift_hinten = H_PH - c_.BoundBox.ZMin
+App.Console.PrintMessage("  Info      hinter der Stiftleiste frei: %.1f mm hinter der Displayplatine bis %s "
+                         "(Stiftleiste reicht %.1f mm nach hinten, Platz für den Stecker %.1f mm)\n"
+                         % (frei, frei_teil, stift_hinten, frei - stift_hinten))
+# Überschneidungen
+ERLAUBT_PAAR = {("K_Tasten", "D14_Tastentraeger"), ("K_Tasten", "D14_Tastenrahmen"), ("K_LED", "D14_Pult")}
+treffer = 0
+for a in neu + kauf:
+    for b in alle + [x for x in neu + kauf if x is not a]:
+        if (a.Label, b.Label) in ERLAUBT_PAAR or (b.Label, a.Label) in ERLAUBT_PAAR or b.Label < a.Label and b in neu + kauf:
+            continue
+        if a.Label.startswith("D16") and b.Label == "K_Tasten":
+            continue
+        try:
+            if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                continue
+            schnitt_ = a.Shape.common(b.Shape)
+            v = schnitt_.Volume
+        except Exception:
+            continue
+        if v > 0.2:
+            treffer += 1
+            schnitt_.transformShape(M_INV)            # Lage im Pultsystem (x, s, h)
+            bb_ = schnitt_.BoundBox
+            App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s mit %s, %.2f mm³ (x %.1f-%.1f, s %.1f-%.1f, h %.1f-%.1f)\n"
+                                     % (a.Label, b.Label, v, bb_.XMin, bb_.XMax, bb_.YMin, bb_.YMax, bb_.ZMin, bb_.ZMax))
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Kopf_Pos %.1f)\n" % w("Kopf_Pos"))
+H.fertig("Pult D14 fertig (Variante %d: %s): Platte %.0f x %.0f mm, Display quer %s (4 x M2 x %g), "
+         "8 Tasten %s, LED; %s, 8 Kappen." % (VAR, "1,69″" if VAR == 1 else "2,4″", PX1 - PX0, PS1 - PS0,
+                                             "mit Displayhalter" if VAR == 1 else "durch die Modulplatine verschraubt",
+                                             DH_L, "in 5 Spalten" if VAR == 1 else "in 5 Spalten (enger)",
+                                             "Tastenträger" if TTV == 1 else "Tastenmodul (Rahmen + Schale)"))

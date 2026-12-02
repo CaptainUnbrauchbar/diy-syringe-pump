@@ -1,0 +1,177 @@
+# -*- coding: utf-8 -*-
+# Druckprobe_Rast.FCMacro – Druckproben für die Verbindungen und den Pico-Zugang am Gehäuse (FreeCAD 1.1)
+#
+# Stand 06.10.2026 (zu D11_D12_Halbe_3, D12_Fuge_Schwalbe, D11_D12_Ecken_Rastnase, D12_Bootsel_Taste).
+# Erzeugt kleine Probestücke, um Passung und Funktion vor dem Druck der großen Gehäuseteile zu prüfen. Alle
+# Proben liegen beim Druck wie das echte Teil (A-Seite auf der linken, B-Seite auf der rechten Stirnseite).
+#
+# 1. Deckelfuge (seit 05.10. gedruckt und gut, nur bei Änderungen neu drucken):
+#    Probe_D12_A_Schwalbe + Probe_D12_B_Schwalbe: Schwalbenschwänze mit Rasthaken unter der Decke.
+# 2. Rastzunge hinten links (neu 06.10.):
+#    - Probe_D12_Rastzunge: Ecke hinten links des Deckels mit der Federzunge und dem Haken.
+#    - Probe_D11_Rasttasche: passende Ecke der Unterschale mit Feder und Tasche.
+#    -> Deckelstück senkrecht aufdrücken, es muss deutlich einrasten. Zu schwer: DK_RZ_Haken kleiner
+#       (1,0 -> 0,8) oder DK_RZ_Halt kleiner; zu leicht: DK_RZ_Halt größer (45 -> 55°).
+# 3. Rastnase links (neu 06.10., 0,8 tief auf einem Sockel der Feder):
+#    Probe_D11_Feder_Rast + Probe_D12_Nut_Rast. Zu schwer/zu leicht: DK_Rast_T ändern.
+# 4. Pico (neu 06.10.):
+#    - Probe_D12_Bootsel: Stirnwand des Deckels mit Tastenfeld, Gelenk und Finger. Feld eindrücken: Die
+#      Fingerspitze muss sich gut 0,9 mm senken und zurückfedern.
+#    - Probe_D11_USB: Stirnwand der Unterschale mit der Micro-USB-Fassung in der Mulde (D11_Korrektur_2): mit einem echten
+#      Stecker anprobieren (Doku Abschnitt 9, Punkt 11a). Klemmt er, US_USB_Spiel erhöhen.
+#
+# Gruppe: "00_Toleranz_Probe". STL-Export direkt in den Ordner STL/ (neben der .FCStd bzw. dem Makroordner).
+#   Hohe, schmale Proben mit Brim drucken.
+# Reihenfolge: nach der ganzen Gehäusekette (bis D12_Bootsel_Taste). Ändert nichts am Modell.
+import os
+import sys
+import importlib
+import math
+import FreeCAD as App
+import Part
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden.")
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+w = H.wert
+
+for _alias in ("Halb_DS_Y1", "Halb_Haut_T", "DK_RZ_A_X1", "DK_Rast_L", "DK_BT_B", "US_USB_Y"):
+    if H._zelle(_alias) is None:
+        raise RuntimeError("Erst die Gehäusekette bis D12_Bootsel_Taste ausführen (%s fehlt)." % _alias)
+d12a, d12b = doc.getObject("D12_A"), doc.getObject("D12_B")
+d11a, d11b = doc.getObject("D11_A"), doc.getObject("D11_B")
+if None in (d12a, d12b, d11a, d11b) or doc.getObject("d12f_1_zapfen") is None:
+    raise RuntimeError("Hälften oder Schwalbenschwänze fehlen: erst D11_D12_Halbe_3 und D12_Fuge_Schwalbe ausführen.")
+
+grp = H.gruppe("00_Toleranz_Probe")
+for _alt in ("Probe_D12_A", "Probe_D12_B"):             # Proben früherer Stände
+    if doc.getObject(_alt) is not None:
+        doc.removeObject(_alt)
+
+
+def probe(name, form, farbe):
+    p = H.teil("Part::Feature", name)
+    p.Shape = form
+    p.Label = name
+    if p not in grp.Group:
+        grp.addObject(p)
+    H._faerben(p, farbe)
+    return p
+
+
+def kiste(x0, x1, y0, y1, z0, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, App.Vector(x0, y0, z0))
+
+
+hx, gh, wand, gt, gl, tz = (w("Halb_X"), w("Gehaeuse_H"), w("Wand"), w("Gehaeuse_T"), w("Gehaeuse_L"),
+                            w("Teilung_Z"))
+proben = []   # (Objekt, Drehachse, Winkel)
+
+# --------------------------------------------------------------------------- 1. Deckelfuge
+zungen_bb = doc.getObject("d12f_1_zungen").Shape.BoundBox
+zungen_bb.add(doc.getObject("d12f_2_zungen").Shape.BoundBox)
+zapfen_bb = doc.getObject("d12f_1_zapfen").Shape.BoundBox
+zapfen_bb.add(doc.getObject("d12f_2_zapfen").Shape.BoundBox)
+y_min, y_max = zungen_bb.YMin - 1.5, zungen_bb.YMax + 1.5
+z_min = min(zungen_bb.ZMin, zapfen_bb.ZMin) - 1
+proben.append((probe("Probe_D12_A_Schwalbe", d12a.Shape.common(kiste(zungen_bb.XMin - 1, hx + 1, y_min, y_max, z_min,
+                                                                      gh + 1)), (0.2, 0.6, 0.9)), "Y", -90))
+proben.append((probe("Probe_D12_B_Schwalbe", d12b.Shape.common(kiste(zapfen_bb.XMin - 1, hx + w("Halb_Verst_L") + 4,
+                                                                      y_min, y_max, z_min, gh + 1)), (0.9, 0.4, 0.2)),
+               "Y", 90))
+
+# --------------------------------------------------------------------------- 2. Rastzunge hinten links
+z_bb = doc.getObject("d12z_a").Shape.BoundBox
+y0_rz = z_bb.YMin - 1.5
+proben.append((probe("Probe_D12_Rastzunge", d12a.Shape.common(kiste(-1, z_bb.XMax + 2, y0_rz, gt + 1, z_bb.ZMin - 1,
+                                                                     z_bb.ZMax + 3)), (0.2, 0.6, 0.9)), "Y", -90))
+proben.append((probe("Probe_D11_Rasttasche", d11a.Shape.common(kiste(-1, z_bb.XMax + 2, y0_rz, gt + 1,
+                                                                      z_bb.ZMin - 3, tz + w("Falz_H") + 1)),
+                     (0.3, 0.8, 0.3)), "Y", -90))
+
+# --------------------------------------------------------------------------- 3. Rastnase links (erste)
+n_bb = doc.getObject("d12r_nase_y_0").Shape.BoundBox
+proben.append((probe("Probe_D11_Feder_Rast", d11a.Shape.common(kiste(-1, 6, n_bb.YMin - 3, n_bb.YMax + 3, tz - 6,
+                                                                      tz + w("Falz_H") + 1)), (0.3, 0.8, 0.3)),
+               "Y", -90))
+proben.append((probe("Probe_D12_Nut_Rast", d12a.Shape.common(kiste(-1, 6, n_bb.YMin - 3, n_bb.YMax + 3, tz - 0.5,
+                                                                    tz + w("DK_Nut_H") + 6)), (0.8, 0.3, 0.8)),
+               "Y", -90))
+
+# --------------------------------------------------------------------------- 4. Pico: BOOTSEL-Taste, USB-Öffnung
+f_bb = doc.getObject("d12bt_finger").Shape.BoundBox
+yb = w("Pico_Boot_Y")
+proben.append((probe("Probe_D12_Bootsel", d12b.Shape.common(kiste(f_bb.XMin - 1, gl + 1, yb - w("DK_BT_B") / 2 - 4,
+                                                                   yb + w("DK_BT_B") / 2 + 4, tz,
+                                                                   w("DK_BT_Z0") + w("DK_BT_Gelenk_H") + w("DK_BT_H") + 4)),
+                     (0.9, 0.4, 0.2)), "Y", 90))
+uy, uz = w("US_USB_Y"), w("US_Pico_USB_Z")
+proben.append((probe("Probe_D11_USB", d11b.Shape.common(kiste(gl - 4, gl + 1, uy - 10, uy + 10, w("Boden"),
+                                                               uz + 8)), (0.3, 0.8, 0.3)),
+               "Y", 90))
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfungen
+App.Console.PrintMessage("\n=== Druckproben Gehäuse ===\n")
+for p, _a, _g in proben:
+    bb = p.Shape.BoundBox
+    App.Console.PrintMessage("  %-24s: %.1f x %.1f x %.1f mm (ca. %.1f cm³ PLA)\n"
+                             % (p.Label, bb.XLength, bb.YLength, bb.ZLength, p.Shape.Volume / 1000.0))
+    if p.Shape.isNull() or not p.Shape.isValid() or len(p.Shape.Solids) != 1:
+        App.Console.PrintWarning("  WARNUNG: Form von %s ist ungültig oder mehrteilig (%d Körper)!\n"
+                                 % (p.Label, len(p.Shape.Solids)))
+for a_, b_ in (("Probe_D12_A_Schwalbe", "Probe_D12_B_Schwalbe"), ("Probe_D12_Rastzunge", "Probe_D11_Rasttasche"),
+               ("Probe_D12_Nut_Rast", "Probe_D11_Feder_Rast")):
+    v = doc.getObject(a_).Shape.common(doc.getObject(b_).Shape).Volume
+    if v > 0.05:
+        App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s mit %s: %.2f mm³\n" % (a_, b_, v))
+    else:
+        App.Console.PrintMessage("  ok        %s und %s passen in Endlage ohne Überschneidung\n" % (a_, b_))
+
+# --------------------------------------------------------------------------- STL-Export
+_basis_ordner = ""
+for _o in _ordner:
+    for _cand in (os.path.join(_o, "STL"), os.path.join(_o, "..", "STL")):
+        if os.path.isdir(_cand):
+            _basis_ordner = os.path.abspath(_cand)
+            break
+    if _basis_ordner:
+        break
+if not _basis_ordner:
+    _basis_ordner = os.path.join(App.getUserMacroDir(True), "STL")
+os.makedirs(_basis_ordner, exist_ok=True)
+ACHSEN = {"X": App.Vector(1, 0, 0), "Y": App.Vector(0, 1, 0), "Z": App.Vector(0, 0, 1)}
+try:
+    import MeshPart
+    for p, achse, grad in proben:
+        datei = os.path.join(_basis_ordner, "%s.stl" % p.Label)
+        form = p.Shape.copy()
+        form.rotate(form.BoundBox.Center, ACHSEN[achse], grad)
+        bb = form.BoundBox
+        form.translate(App.Vector(-bb.Center.x, -bb.Center.y, -bb.ZMin))
+        mesh = MeshPart.meshFromShape(Shape=form, LinearDeflection=0.01, AngularDeflection=math.radians(3.0),
+                                      Relative=False)
+        mesh.write(Filename=datei, Format="STL")
+        App.Console.PrintMessage("  STL in Drucklage: %s (%.1f x %.1f x %.1f mm)\n"
+                                 % (os.path.basename(datei), bb.XLength, bb.YLength, bb.ZLength))
+    # Rastnasen-Proben vom 05.10. (Rückwand) gibt es nicht mehr: alte Dateien gleichen Namens sind überschrieben
+except Exception as e:
+    App.Console.PrintWarning("  STL-Export fehlgeschlagen: %s\n" % e)
+
+H.fertig("Druckproben fertig (Gruppe '00_Toleranz_Probe', STLs in %s). Neu seit 06.10.: Probe_D12_Rastzunge + "
+         "Probe_D11_Rasttasche, Probe_D12_Nut_Rast + Probe_D11_Feder_Rast, Probe_D12_Bootsel, Probe_D11_USB."
+         % _basis_ordner)
