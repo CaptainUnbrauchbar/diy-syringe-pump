@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfusor-Simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">DIY Perfusor <span>Simulator · Platine v2</span></div>
+  <div class="clock" title="Simulierte Zeit seit dem Start des Simulators">
+    <span id="simTime">0:00:00</span><span id="effSpeed" class="dim"></span>
+  </div>
+  <div class="seg" id="speeds" title="Zeitraffer (während eine Taste gedrückt ist, läuft die Zeit normal)">
+    <button data-speed="pause" title="Anhalten">⏸</button>
+    <button data-speed="1">1×</button>
+    <button data-speed="2">2×</button>
+    <button data-speed="5">5×</button>
+    <button data-speed="10">10×</button>
+    <button data-speed="60">60×</button>
+    <button data-speed="600">600×</button>
+    <button data-speed="0" title="So schnell der PC kann">Max</button>
+  </div>
+  <div class="seg" title="Zeit vorspulen">
+    <button data-jump="60000">+1 min</button>
+    <button data-jump="600000">+10 min</button>
+    <button data-jump="3600000">+1 h</button>
+  </div>
+  <button id="sound" class="toggle on" title="Summer hörbar">🔊</button>
+</header>
+
+<main>
+  <section class="left">
+    <div class="device">
+      <div class="screen-wrap">
+        <canvas id="screen" width="280" height="240"></canvas>
+        <div id="screenNote" class="screen-note hidden"></div>
+      </div>
+      <div class="indicators">
+        <span class="ind"><i class="led green" id="ledG"></i>LED grün</span>
+        <span class="ind"><i class="led red" id="ledR"></i>LED rot</span>
+        <span class="ind" id="buzz">♪ Summer</span>
+        <span class="ind alarmtone hidden" id="alarmTone">⚠ Stromausfall-Alarm</span>
+      </div>
+      <div class="keypad">
+        <div class="cross">
+          <button class="key up" data-key="0">▲<kbd>↑</kbd></button>
+          <button class="key left" data-key="2">◀<kbd>←</kbd></button>
+          <button class="key ok" data-key="4">OK<kbd>Enter</kbd></button>
+          <button class="key right" data-key="3">▶<kbd>→</kbd></button>
+          <button class="key down" data-key="1">▼<kbd>↓</kbd></button>
+        </div>
+        <div class="side">
+          <button class="key syr" data-key="5">SYR<kbd>S</kbd></button>
+          <button class="key ss" data-key="6">▶‖<kbd>Leertaste</kbd></button>
+          <button class="key pwr" data-key="7">⏻<kbd>P</kbd></button>
+        </div>
+      </div>
+      <p class="hint">Tasten mit der Maus halten oder mit der Tastatur. Service-Menü: im Menü ▲ und ▼ zusammen 3 s halten.
+        Ein/Aus halten, bis die Pumpe ausgeht (5,3 s) = hartes Aus; über 6,3 s gehalten schaltet sie wieder ein.</p>
+    </div>
+
+    <div class="card">
+      <h3>Pumpe <span class="dim">(Sicht der Firmware)</span></h3>
+      <table class="kv" id="fwTable">
+        <tr><td>Firmware</td><td data-show="fw.version"></td></tr>
+        <tr><td>Zustand</td><td data-show="fw.state" data-fmt="state"></td></tr>
+        <tr><td>Bildschirm</td><td data-show="fw.screen"></td></tr>
+        <tr><td>Alarm</td><td data-show="fw.alarm" data-fmt="alarm"></td></tr>
+        <tr><td>Rate</td><td data-show="fw.rate" data-fmt="rate"></td></tr>
+        <tr><td>Abgegeben</td><td data-show="fw.delivered" data-fmt="ml"></td></tr>
+        <tr><td>Restzeit</td><td data-show="fw.timeLeft" data-fmt="dur"></td></tr>
+        <tr><td>Inhalt (berechnet)</td><td data-show="fw.content" data-fmt="content"></td></tr>
+        <tr><td>Druck (gemessen)</td><td data-show="fw.forceN" data-fmt="N"></td></tr>
+        <tr><td>Akku</td><td data-show="fw" data-fmt="battery"></td></tr>
+        <tr><td>Kalibrierung</td><td data-show="fw" data-fmt="cal"></td></tr>
+      </table>
+      <p class="dim small" id="fwOff"></p>
+    </div>
+  </section>
+
+  <section class="right">
+    <nav class="tabs">
+      <button data-tab="start" class="on">Start</button>
+      <button data-tab="power">Strom</button>
+      <button data-tab="syringe">Spritze</button>
+      <button data-tab="faults">Fehler</button>
+      <button data-tab="board">Platine</button>
+      <button data-tab="log">Log</button>
+    </nav>
+
+    <!-- Start -->
+    <div class="tab on" id="tab-start">
+      <div class="card">
+        <h3>Schnellstart</h3>
+        <p>Die Pumpe startet wie neu: Netzteil steckt, Akku 60 %, keine Spritze. Nach dem Einschalten mit Netzteil
+          kommt zuerst der Ladebildschirm, nur Ein/Aus (<kbd>P</kbd>) startet die Pumpe; Ausschalten am Netzteil führt
+          wieder dorthin. Ohne Kalibrierung warnt sie vor dem Start
+          („Druckalarm ist aus“); die Kalibrierung kann im Service-Menü durchgespielt oder hier übernommen werden.</p>
+        <div class="buttons">
+          <button data-action="calibrate" class="primary" title="Kraftsensor und Leerposition wie nach der Kalibrierung im Service">Kalibrierung übernehmen</button>
+          <button data-set="insertMl" data-value="45">Volle Spritze einlegen (45 ml)</button>
+          <button data-set="insertMl" data-value="12">Spritze mit 12 ml einlegen</button>
+          <button data-set="remove">Spritze herausnehmen</button>
+        </div>
+        <div class="buttons">
+          <button data-set="adapter" data-value="0">Netzteil ziehen</button>
+          <button data-set="adapter" data-value="15">Netzteil einstecken</button>
+          <button data-set="soc" data-value="15">Akku auf 15 %</button>
+          <button data-set="blocked" data-value="1">Leitung abklemmen</button>
+          <button data-set="blocked" data-value="0">Leitung frei</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Ablauf einer Infusion</h3>
+        <ol class="steps">
+          <li>Ladebildschirm: Ein/Aus (<kbd>P</kbd>) drücken, die Pumpe fährt in ihre Startposition.</li>
+          <li>Werte einstellen: ◀▶ wählt die Ziffer, ▲▼ ändert sie; ◀ halten bricht ab.</li>
+          <li><b>Spritze einlegen</b> (links oder in „Spritze“), dann <kbd>S</kbd> (Spritzentaste): Kolben wird gesucht und gegriffen.</li>
+          <li>OK → Hauptmenü: Rate, Volumen, Zeit einstellen → ▶ Weiter → „Überprüfen“ → Start/Stopp.
+            Leitung füllen: im Menü (OK).</li>
+          <li>Zeitraffer oben, z. B. 60×, bis zum Ende der Infusion.</li>
+        </ol>
+        <p class="dim small">Speicher der Pumpe (FRAM, Flash: Einstellungen, Kalibrierung, Protokoll) bleibt in
+          <code>tools/simulator/out/memory.bin</code> über Neustarts erhalten; „Platine → Speicher löschen“ macht eine neue Pumpe.</p>
+      </div>
+    </div>
+
+    <!-- Power -->
+    <div class="tab" id="tab-power">
+      <div class="card">
+        <h3>Netzteil und USB</h3>
+        <label class="row"><input type="checkbox" id="adapterOn" data-get="power.adapterV" data-test="gt0.5"> Netzteil eingesteckt
+          <span class="sp"></span>Spannung <input type="number" id="adapterV" value="15" min="0" max="30" step="0.5"> V</label>
+        <p class="dim small">Mean Well 15 V. Unter 5,5 V oder über 17,6 V lädt der BQ24133 nicht (Überspannung testen: 19 V).</p>
+        <label class="row"><input type="checkbox" data-set="usb" data-get="power.usb"> USB-Kabel am Pico</label>
+      </div>
+      <div class="card">
+        <h3>Akku (3S LiPo)</h3>
+        <label class="row"><input type="checkbox" data-set="battery" data-get="power.battery"> Akku angeschlossen (XT30)</label>
+        <label class="row">Ladezustand (echt) <input type="range" min="0" max="100" step="1" data-set="soc" data-get="power.soc">
+          <output data-show="power.soc" data-fmt="pct"></output></label>
+        <label class="row"><input type="checkbox" id="syncBattery" checked> Firmware übernimmt den neuen Ladezustand
+          <span class="dim small">(sonst zählt sie mit ihrem alten Wert weiter, wie nach einem Akkutausch im laufenden Betrieb)</span></label>
+        <label class="row">Kapazität (echt) <input type="number" min="200" max="5000" step="50" data-set="capacity" data-get="power.capacity"> mAh</label>
+        <label class="row">Grundlast <input type="range" min="0.5" max="30" step="0.5" data-set="load" data-get="power.load">
+          <output data-show="power.load" data-fmt="W"></output></label>
+        <p class="dim small">Grundlast hoch = Akku leert sich schnell (Akkustufen testen). Normal 1,5 W.</p>
+        <label class="row"><input type="checkbox" data-set="chargerFault" data-get="power.chargerFault"> Ladefehler (BQ24133: Temperatur, Timer)</label>
+        <label class="row"><input type="checkbox" data-set="fuse" data-get="power.fuse"> Akkusicherung F_BAT1 durchgebrannt</label>
+        <label class="row"><input type="checkbox" data-set="bms" data-get="power.bms"> BMS hat abgeschaltet (nur das Netzteil holt es zurück)</label>
+      </div>
+      <div class="card">
+        <h3>Messwerte</h3>
+        <table class="kv">
+          <tr><td>Akkuspannung (an den Klemmen)</td><td data-show="power.packV" data-fmt="V"></td></tr>
+          <tr><td>Akkustrom (+ = Entladen)</td><td data-show="power.currentA" data-fmt="A"></td></tr>
+          <tr><td>Lader</td><td data-show="power.charger"></td></tr>
+          <tr><td>Ein/Aus-Controller (LTC2955)</td><td data-show="power.ltcOn" data-fmt="onoff"></td></tr>
+          <tr><td>+5 V (Antrieb, Servos, Pico)</td><td data-show="power.fiveVolt" data-fmt="onoff"></td></tr>
+          <tr><td>Speicherelkos Alarm</td><td data-show="power.capV" data-fmt="V"></td></tr>
+          <tr><td>Stromausfall-Alarm</td><td data-show="power" data-fmt="latch"></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Syringe -->
+    <div class="tab" id="tab-syringe">
+      <div class="card">
+        <h3>Spritze</h3>
+        <label class="row">Inhalt <input type="range" id="fillMl" min="0" max="50" step="1" value="40">
+          <output id="fillOut">40 ml</output><span class="sp"></span><button id="insertBtn">einlegen</button></label>
+        <div class="buttons">
+          <button data-set="insertMl" data-value="0" title="für die Kalibrierung der Leerposition">Leere Spritze einlegen</button>
+          <button data-set="remove">Herausnehmen</button>
+        </div>
+        <label class="row"><input type="checkbox" data-set="flange" data-get="world.inserted"> Rand (Flansch) sitzt im Schlitz</label>
+        <p class="dim small">Abwählen bei eingespannter Spritze = Spritze rutscht heraus (Alarm „Spritze nicht in der Halterung“).</p>
+      </div>
+      <div class="card">
+        <h3>Leitung und Kolben</h3>
+        <label class="row"><input type="checkbox" data-set="blocked" data-get="world.blocked"> Leitung abgeklemmt (Verschluss)</label>
+        <label class="row">Zusätzliche Kraft <input type="range" min="0" max="80" step="1" data-set="extraForce" data-get="world.extraForceN">
+          <output data-show="world.extraForceN" data-fmt="N"></output></label>
+        <label class="row">Reibung des Kolbens <input type="range" min="1" max="30" step="0.5" data-set="friction" data-get="world.frictionN">
+          <output data-show="world.frictionN" data-fmt="N"></output></label>
+      </div>
+      <div class="card">
+        <h3>Kalibrierung</h3>
+        <label class="row">Gewicht auf der Gabel <input type="range" min="0" max="2000" step="10" id="forkG" value="0">
+          <output id="forkOut">0 g</output></label>
+        <div class="buttons"><button data-fork="0">abnehmen</button><button data-fork="500">500 g auflegen</button><button data-fork="1000">1000 g</button></div>
+        <p class="dim small">Service → Kalibrierung → Kraftsensor: erst ohne Gewicht, dann mit dem eingestellten Gewicht.</p>
+        <label class="row">Waage <b data-show="world.scaleG" data-fmt="g"></b><span class="sp"></span><button data-set="scaleTare">tarieren</button></label>
+        <label class="row">Echtes Volumen pro cm <input type="number" min="3" max="12" step="0.01" data-set="trueMlPerCm" data-get="world.trueMlPerCm"> ml/cm</label>
+        <p class="dim small">Volumen pro cm: Waage tarieren, im Service dosieren lassen, das angezeigte Gewicht eingeben.</p>
+      </div>
+      <div class="card">
+        <h3>Messwerte (echte Mechanik)</h3>
+        <table class="kv">
+          <tr><td>Antriebskopf</td><td data-show="world.headMm" data-fmt="mm"></td></tr>
+          <tr><td>Kolbenplatte</td><td data-show="world" data-fmt="plunger"></td></tr>
+          <tr><td>Inhalt (echt)</td><td data-show="world.contentMl" data-fmt="ml"></td></tr>
+          <tr><td>Kraft am Kolben (echt)</td><td data-show="world.forceN" data-fmt="N"></td></tr>
+          <tr><td>Greifarme vorn / hinten</td><td data-show="world" data-fmt="arms"></td></tr>
+          <tr><td>Motor (EN)</td><td data-show="world.motorOn" data-fmt="onoff"></td></tr>
+          <tr><td>Zurückgezogen (angesaugt)</td><td data-show="world.aspiratedMm" data-fmt="mm"></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Faults -->
+    <div class="tab" id="tab-faults">
+      <div class="card">
+        <h3>Kraftsensor (HX711)</h3>
+        <label class="row"><input type="checkbox" data-set="sensorOffline" data-get="world.sensorOffline"> Leitung unterbrochen (keine Werte)</label>
+        <label class="row"><input type="checkbox" data-set="sensorStuck" data-get="world.sensorStuck"> Datenleitung auf GND</label>
+        <label class="row"><input type="checkbox" data-set="sensorSaturated" data-get="world.sensorSaturated"> übersteuert</label>
+        <label class="row">RATE-Jumper <select data-set="hxRate" data-get="world.hxRate"><option value="10">10 Hz</option><option value="80">80 Hz</option></select></label>
+      </div>
+      <div class="card">
+        <h3>Motortreiber (TMC2209) und Antrieb</h3>
+        <label class="row"><input type="checkbox" data-set="driverConnected" data-get="world.driverConnected" data-invert="1"> UART-Leitung unterbrochen</label>
+        <label class="row"><input type="checkbox" data-set="driverWarm" data-get="world.driverWarm"> Treiber wird warm (Vorwarnung, läuft weiter)</label>
+        <label class="row"><input type="checkbox" data-set="driverOvertemp" data-get="world.driverOvertemp"> Treiber überhitzt (schaltet ab)</label>
+        <label class="row"><input type="checkbox" data-set="driverShort" data-get="world.driverShort"> Kurzschluss am Motorausgang</label>
+        <label class="row"><input type="checkbox" data-set="driverError" data-get="world.driverError"> sonstiger Treiberfehler</label>
+        <div class="buttons"><button data-set="driverReset">Treiber-Reset (kurzer Spannungseinbruch)</button></div>
+        <label class="row"><input type="checkbox" data-set="motorReversed" data-get="world.motorReversed"> Motor verkehrt herum angeschlossen</label>
+        <label class="row"><input type="checkbox" data-set="stalled" data-get="world.stalled"> Mechanik blockiert (Motor dreht, Kopf steht)</label>
+      </div>
+      <div class="card">
+        <h3>I²C-Bus</h3>
+        <label class="row"><input type="checkbox" data-set="expanderAbsent" data-get="expanderAbsent"> Port-Erweiterung TCA9555 antwortet nicht</label>
+        <label class="row"><input type="checkbox" data-set="inaAbsent" data-get="inaAbsent"> INA226 antwortet nicht</label>
+        <label class="row"><input type="checkbox" data-set="framAbsent" data-get="framAbsent"> FRAM antwortet nicht</label>
+        <label class="row"><input type="checkbox" data-set="i2cStuck" data-get="i2cStuck"> Bus hängt (SDA dauerhaft low)</label>
+        <div class="buttons"><button data-set="inaReset">INA226 startet neu</button></div>
+      </div>
+      <div class="card">
+        <h3>Firmware und Bedienfeld</h3>
+        <div class="buttons"><button data-set="hang" class="warn">Firmware hängt (Hauptschleife steht)</button></div>
+        <p class="dim small">Der externe Watchdog muss die Pumpe nach 1,1–2,2 s neu starten (mit JP_WDT), sonst nach 4 s der interne.
+          Während einer Infusion: Frage „Neustart … fortsetzen?“.</p>
+        <label class="row"><input type="checkbox" data-set="panelDiodes" data-get="world.panelDiodes"> Dioden im Tastenfeld in v1-Richtung</label>
+      </div>
+    </div>
+
+    <!-- Board -->
+    <div class="tab" id="tab-board">
+      <div class="card">
+        <h3>Jumper</h3>
+        <label class="row"><input type="checkbox" data-set="wdtJumper" data-get="power.wdtJumper"> JP_WDT gesteckt (Watchdog darf neu starten)</label>
+        <label class="row"><input type="checkbox" data-set="autoOn" data-get="power.autoOn"> JP_AUTOON gesteckt (Netzteil einstecken schaltet ein)</label>
+        <label class="row"><input type="checkbox" data-set="latchBroken" data-get="power.latchBroken"> Stromausfall-Alarm defekt (JP_ALM offen)</label>
+        <label class="row">Watchdog-Zeit STWD100 <input type="range" min="1120" max="2240" step="10" data-set="wdtTimeout" data-get="power.wdtTimeout">
+          <output data-show="power.wdtTimeout" data-fmt="msec"></output></label>
+      </div>
+      <div class="card">
+        <h3>Neustart</h3>
+        <div class="buttons">
+          <button data-set="runReset">Pico-Reset (RUN)</button>
+          <button data-set="coldStart">Kaltstart</button>
+          <button data-set="bootloaderDone" id="uf2Btn" class="hidden">UF2 kopiert → neu starten</button>
+          <button data-set="eraseMemory" class="warn" data-confirm="Speicher der Pumpe löschen (Einstellungen, Kalibrierung, Protokoll)?">Speicher löschen (neue Pumpe)</button>
+        </div>
+        <table class="kv">
+          <tr><td>Pico</td><td data-show="pico" data-fmt="pico"></td></tr>
+          <tr><td>Letzter Neustart</td><td data-show="reason"></td></tr>
+          <tr><td>Starts seit Simulatorstart</td><td data-show="boots"></td></tr>
+          <tr><td>Interner Watchdog</td><td data-show="internalWdt" data-fmt="onoff"></td></tr>
+          <tr><td>Externer Watchdog (WDT_EN)</td><td data-show="power.wdtEnabled" data-fmt="onoff"></td></tr>
+          <tr><td>RUN-Pulse des Watchdogs</td><td data-show="power.runResets"></td></tr>
+          <tr><td>Kurzschlüsse im Tastenfeld</td><td data-show="world.shorts"></td></tr>
+        </table>
+        <p class="error small" data-show="error"></p>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="tab" id="tab-log">
+      <div class="card logcard">
+        <div class="row"><input type="text" id="logFilter" placeholder="Filter …">
+          <label><input type="checkbox" id="logFollow" checked> mitlaufen</label>
+          <button id="logClear">leeren</button></div>
+        <pre id="log"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
