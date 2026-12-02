@@ -1,0 +1,38 @@
+(version 1)
+(rule "Teile unter dem Pico erlaubt"
+    (constraint courtyard_clearance)
+    (condition "A.Reference == 'A1' || B.Reference == 'A1'")
+    (severity ignore))
+(rule "Duenne Leitungen untereinander"
+    (constraint clearance (min 0.2mm))
+    (condition "A.Type == 'Track' && B.Type == 'Track' && A.Width <= 0.3mm && B.Width <= 0.3mm"))
+# ALT: Mess- und Steuerleitungen der Leistungsnetze (ACP/ACN, SRN, Gate, Teiler) und Vias mit 0,2 mm wie Signale
+(rule "Messleitungen und Signal-Vias von Leistungsnetzen"
+    (constraint clearance (min 0.2mm))
+    (condition "(A.Type == 'Track' && A.Width <= 0.3mm) || A.Type == 'Via'"))
+(rule "Feine IC-Pins"
+    (constraint clearance (min 0.15mm))
+    (condition "A.intersectsCourtyard('U*') && B.intersectsCourtyard('U*')"))
+# ALT (Finalcheck B7): keine fremden Leitungen auf F.Cu unter den Speicherdrosseln (Regelbereiche = Drosselkoerper 6,6 x 7,0 mm)
+(rule "Keine Fremdleitungen unter L1"
+    (layer F.Cu)
+    (constraint disallow track)
+    (condition "A.intersectsArea('Spule L1') && A.NetName != 'Net-(U1-SW)' && A.NetName != '+5V'"))
+(rule "Keine Fremdleitungen unter L_CHG1"
+    (layer F.Cu)
+    (constraint disallow track)
+    (condition "A.intersectsArea('Spule L_CHG1') && A.NetName != 'Net-(C_BTST1-Pad2)' && A.NetName != '/Charge_PowerPath/SRP'"))
+# ALT (Finalcheck B7): fremde Leitungen mindestens 1 mm von den Schaltknoten
+(rule "Signale weg vom SW-Knoten 5V"
+    (constraint clearance (min 1.0mm))
+    (condition "A.NetName == 'Net-(U1-SW)' && B.Type == 'Track' && B.NetName != 'Net-(U1-SW)' && B.NetName != 'Net-(U1-BOOT)' && B.NetName != 'Net-(U1-FB)' && B.NetName != '/StepDown/EN_5V' && B.NetName != 'VSYS_SW' && B.NetName != 'GND' && B.NetName != '+5V'"))
+(rule "Signale weg vom SW-Knoten Lader"
+    (constraint clearance (min 0.6mm))
+    (condition "A.NetName == 'Net-(C_BTST1-Pad2)' && B.Type == 'Track' && B.NetName != 'Net-(C_BTST1-Pad2)' && B.NetName != 'Net-(U_CHG1-BTST)' && B.NetName != 'Net-(U_CHG1-REGN)' && B.NetName != 'GND' && B.NetName != 'VSYS_PP' && B.NetName != '/Charge_PowerPath/SRP'"))
+# ALT: THT-Massepads in den Aussenlagen-Fuellungen; die Hauptverbindung ist In1 (Waermefalle), eine Speiche aussen genuegt
+(rule "THT-Masse aussen eine Speiche"
+    (constraint min_resolved_spokes 1)
+    (condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.NetName == 'GND'"))
+(rule "Via schneidet Pad"
+    (constraint physical_clearance (min 0.001mm))
+    (condition "A.Type == 'Via' && B.Type == 'Pad'"))

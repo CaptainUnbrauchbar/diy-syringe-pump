@@ -1,0 +1,22 @@
+{
+ "stand": "platine_v2.step vom 19.10.2026 18:01",
+ "loecher": [
+  [
+   57.336,
+   27.276
+  ],
+  [
+   155.276,
+   45.716
+  ],
+  [
+   162.846,
+   7.916
+  ],
+  [
+   127.436,
+   -11.894
+  ]
+ ],
+ "hinweis": "M2-L\u00f6cher der Platine v2 in CAD-Koordinaten (Platine_v2_STEP_Import), Lage der Dome in D01_Korrektur_3"
+}
