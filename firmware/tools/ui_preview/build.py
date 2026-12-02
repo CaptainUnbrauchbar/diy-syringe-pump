@@ -112,13 +112,17 @@ def find_cxx(choice):
 
 def find_gfx(path):
     if path:
-        return path
+        for cand in (path, os.path.join(path, "src")):
+            if os.path.isfile(os.path.join(cand, "Adafruit_GFX.cpp")):
+                return cand
+        sys.exit(f"Adafruit_GFX.cpp not found in {path} (or {os.path.join(path, 'src')})")
     home = os.path.expanduser("~")
     for base in (os.path.join(home, "Documents", "Arduino"), os.path.join(home, "OneDrive", "Documents", "Arduino"),
                  os.path.join(home, "OneDrive", "Dokumente", "Arduino")):
         p = os.path.join(base, "libraries", "Adafruit_GFX_Library")
-        if os.path.isfile(os.path.join(p, "Adafruit_GFX.cpp")):
-            return p
+        for cand in (p, os.path.join(p, "src")):
+            if os.path.isfile(os.path.join(cand, "Adafruit_GFX.cpp")):
+                return cand
     sys.exit("Adafruit_GFX_Library not found, pass --gfx")
 
 
