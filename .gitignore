@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor / IDE & OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Firmware build & tool outputs
+**/build/
+*.uf2
+*.elf
+*.map
+firmware/tools/log_reader/logs/
+firmware/tools/simulator/out/
+firmware/tools/ui_preview/out/
+
+# KiCad: locks, local UI state, backups, archives, third-party datasheets
+*.lck
+~*.lck
+*.kicad_prl
+fp-info-cache
+pcb/**/.history/
+pcb/**/*-backups/
+pcb/pump_carrier_pcb/.kicad_sch
+pcb/pump_carrier_pcb/buzzer.kicad_pro
+pcb/pump_carrier_pcb/pump_carrier_pcb_v2.zip
+pcb/alt/
+pcb/pump_carrier_pcb/alt/
+pcb/datasheets/
+
+# FreeCAD: automatic backups & superseded root models (keep Spritzenpumpe_Testlauf.FCStd)
+*.FCBak
+/Spritzenpumpe_Aufbau.FCStd
+/Spritzenpumpe_Neuaufbau.FCStd
+/Spritzenpumpe_Neuaufbau_v2.FCStd
+/Spritzenpumpe_Neuaufbau_Testlauf.FCStd
+
+# Legacy versions, superseded exports, raw photos & working drafts (kept locally, excluded from public repo)
+legacy/
+STL/alt/
+makros/alt/
+Handbuch/
+skizzen/
+docs/entwuerfe/
+docs/archiv/
+docs/bilder/
+docs/portfolio.zip
