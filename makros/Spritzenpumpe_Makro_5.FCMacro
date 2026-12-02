@@ -1,0 +1,840 @@
+# -*- coding: utf-8 -*-
+# Spritzenpumpe (Entwurf 2) - Makro 5 für FreeCAD 1.1
+#
+# Ersetzt Makro 1 bis 4. Neu: Motorhalter D03, Langlöcher der Grundplatte angepasst. Kann auf ein neues oder auf das bestehende Dokument "Spritzenpumpe"
+# angewendet werden:
+#   - Parametertabelle "Param" mit den gemessenen Kaufteil-Maßen und einer
+#     berechneten Anordnung (Stapelmaße in X, Motorlage aus dem Riemen)
+#   - Toleranzprobe für PLA auf dem Bambu Lab P2S
+#   - Kaufteile als parametrische Platzhalter an ihrer Einbauposition
+#   - Druckteil D01 Grundplatte (PLA-Prototyp, Muttern in Sechskanttaschen)
+#   - Druckteil D02 Festlagerbock (zwei F608ZZ, Flansche außen)
+#   - Druckteil D03 Motorhalter (Fuß mit zwei Schrauben, im Langloch verschiebbar)
+#
+# Bewegung: Der Wert Kopf_Pos in der Tabelle (0 = leere Spritze ... Hub) verschiebt
+# Wagen, Spindelmutter, Antriebsstange und Kolben.
+#
+# Achtung: Werte, die schon in der Tabelle stehen, werden mit den Werten aus diesem
+# Makro überschrieben. Eigene Änderungen daher hier in der Liste P eintragen.
+# In Spalte D bedeutet "Platzhalter": Wert ist geschätzt und muss gemessen werden.
+ 
+import re
+import FreeCAD as App
+ 
+DOC_NAME = "Spritzenpumpe"
+try:
+    doc = App.getDocument(DOC_NAME)
+except Exception:
+    doc = App.newDocument(DOC_NAME)
+App.setActiveDocument(doc.Name)
+ 
+P = [
+    ("Gehäuse",),
+    ("Gehaeuse_L", "=Loslager_X0 + Lager_B + Luft_Wand + Wand", "mm", "Gehäuselänge in X, ergibt sich aus der Anordnung", "Formel"),
+    ("Gehaeuse_T", "100", "mm", "Gehäusetiefe in Y", "Annahme"),
+    ("Gehaeuse_H", "80", "mm", "Gehäusehöhe in Z (ohne Flanschbock)", "Annahme"),
+    ("Wand", "2.5", "mm", "Wandstärke Gehäuse", "Annahme"),
+    ("Boden", "2", "mm", "Bodenstärke Unterschale", "Annahme"),
+    ("Teilung_Z", "40", "mm", "Trennfuge Unterschale / Deckel", "Annahme"),
+    ("Ecke_R", "8", "mm", "Radius der oberen Gehäusekanten", "Annahme"),
+    ("Grundplatte_Z", "=Boden", "mm", "Unterkante Grundplatte, liegt auf dem Boden der Unterschale", "Formel"),
+    ("Grundplatte_T", "4", "mm", "Dicke Grundplatte (PLA jetzt, Alu später)", "Annahme"),
+    ("Grundplatte_OK", "=Grundplatte_Z + Grundplatte_T", "mm", "Oberkante Grundplatte", "Formel"),
+ 
+    ("Spritze B. Braun Original Perfusor 50 ml",),
+    ("Zylinder_D", "30", "mm", "Zylinder außen", "Platzhalter"),
+    ("Zylinder_Di", "29", "mm", "Zylinder innen (für den Hub)", "Platzhalter"),
+    ("Flansch_B", "56", "mm", "Zylinderflansch Breite", "Platzhalter"),
+    ("Flansch_H", "34", "mm", "Zylinderflansch Höhe", "Platzhalter"),
+    ("Flansch_T", "2.5", "mm", "Zylinderflansch Dicke", "Platzhalter"),
+    ("Kolbenflansch_D", "28", "mm", "Kolbenflansch Durchmesser", "Platzhalter"),
+    ("Kolbenflansch_T", "2", "mm", "Kolbenflansch Dicke", "Platzhalter"),
+    ("Kolben_Abstand_leer", "12", "mm", "Kolbenflansch bis Zylinderflansch bei leerer Spritze", "Platzhalter"),
+    ("Zylinder_Lang", "105", "mm", "Zylinderflansch bis Konusschulter", "Platzhalter"),
+    ("Achse_Y", "30", "mm", "Spritzenachse hinter der Front", "Annahme"),
+    ("Achse_Z", "86", "mm", "Spritzenachse über dem Boden", "Annahme"),
+    ("Flansch_Abstand_Ende", "8", "mm", "Zylinderflansch bis rechtes Gehäuseende", "Annahme"),
+    ("Flansch_X", "=Gehaeuse_L - Flansch_Abstand_Ende - Flansch_T", "mm", "Linke Fläche des Zylinderflansches", "Formel"),
+    ("Kopf_Flaeche_X", "=Flansch_X + Flansch_T + Kolben_Abstand_leer + Kolbenflansch_T", "mm", "Druckfläche Antriebskopf bei leerer Spritze", "Formel"),
+    ("Mulde_R", "=Zylinder_D / 2 + 0.5", "mm", "Radius Spritzenmulde", "Formel"),
+    ("Hub", "=50000 / (pi * (Zylinder_Di / 2) ^ 2)", "mm", "Hub für 50 ml", "Formel"),
+ 
+    ("Flanschlager F608ZZ (gemessen)",),
+    ("Lager_d", "8", "mm", "Bohrung", "Norm"),
+    ("Lager_D", "22", "mm", "Außendurchmesser", "Norm"),
+    ("Lager_B", "7", "mm", "Breite inkl. Flansch", "Norm"),
+    ("Lager_Flansch_D", "25", "mm", "Flanschdurchmesser (gemessen 24,97)", "gemessen"),
+    ("Lager_Flansch_T", "1.5", "mm", "Flanschdicke (gemessen 1,47)", "gemessen"),
+ 
+    ("Linearführung MGN12H (Datenblatt)",),
+    ("Schiene_L", "150", "mm", "Schienenlänge", "Annahme"),
+    ("Schiene_B", "12", "mm", "Breite WR", "Datenblatt"),
+    ("Schiene_H", "8", "mm", "Höhe HR", "Datenblatt"),
+    ("Schiene_Raster", "25", "mm", "Lochabstand P", "Datenblatt"),
+    ("Schiene_Loch_D", "3.5", "mm", "Durchgang d", "Datenblatt"),
+    ("Schiene_Senkung_D", "6", "mm", "Senkung D", "Datenblatt"),
+    ("Schiene_Senkung_T", "4.5", "mm", "Senkungstiefe h", "Datenblatt"),
+    ("Schiene_E", "=(Schiene_L - floor((Schiene_L - 20) / Schiene_Raster) * Schiene_Raster) / 2", "mm", "Schienenende bis erstes Loch", "Formel"),
+    ("Schiene_Y", "72", "mm", "Schienenmitte Y", "Annahme"),
+    ("Wagen_L", "45.4", "mm", "Wagenlänge L (MGN12C: 34,7)", "Datenblatt"),
+    ("Wagen_L1", "32.4", "mm", "Stahlkörper L1 (MGN12C: 21,7)", "Datenblatt"),
+    ("Wagen_B", "27", "mm", "Wagenbreite W", "Datenblatt"),
+    ("Wagen_H", "13", "mm", "Höhe Schienenunterkante bis Wagenoberkante H", "Datenblatt"),
+    ("Wagen_H1", "3", "mm", "Luft unter dem Wagen H1", "Datenblatt"),
+    ("Wagen_Loch_B", "20", "mm", "Lochabstand quer B", "Datenblatt"),
+    ("Wagen_Loch_C", "20", "mm", "Lochabstand längs C (MGN12C: 15)", "Datenblatt"),
+    ("Wagen_Gewinde_T", "3.5", "mm", "Gewindetiefe M3", "Datenblatt"),
+ 
+    ("Spindel Tr8x2 und Anti-Backlash-Mutter",),
+    ("Spindel_D", "8", "mm", "Nenndurchmesser", "Norm"),
+    ("Spindel_Steigung", "2", "mm", "Steigung, eingängig", "Datenblatt"),
+    ("Spindel_Y", "83", "mm", "Spindelachse Y", "Annahme"),
+    ("Spindel_Z", "40", "mm", "Spindelachse Z", "Annahme"),
+    ("Mutter_Flansch_D", "22", "mm", "Flanschdurchmesser", "Datenblatt"),
+    ("Mutter_Lochkreis", "16", "mm", "Lochkreis", "Datenblatt"),
+    ("Mutter_Loch_D", "3.5", "mm", "4 Befestigungslöcher", "Datenblatt"),
+    ("Mutter_Laenge", "15", "mm", "Mutter 1 gesamt", "Datenblatt"),
+    ("Mutter_Flansch_T", "3.5", "mm", "Flanschdicke Mutter 1", "Platzhalter"),
+    ("Mutter_Koerper_D", "10.2", "mm", "Körperdurchmesser Mutter 1", "Platzhalter"),
+    ("Mutter2_Bund_D", "14", "mm", "Bund Mutter 2", "Datenblatt"),
+    ("Mutter2_Laenge", "15", "mm", "Mutter 2 gesamt", "Datenblatt"),
+    ("Mutter2_Bund_T", "4", "mm", "Bunddicke Mutter 2", "Platzhalter"),
+    ("Feder_D", "12", "mm", "Federdurchmesser", "Datenblatt"),
+    ("Feder_L", "34", "mm", "Feder ungespannt", "Datenblatt"),
+    ("Mutter_Paket_L", "30", "mm", "Mutter komplett zusammengesteckt, Flansch bis Ende", "Platzhalter"),
+ 
+    ("Zahnriemen und Räder",),
+    ("Rad_gross_Z", "40", "", "Zähne Spindelrad", "Datenblatt"),
+    ("Rad_klein_Z", "20", "", "Zähne Motorrad", "bestellt"),
+    ("Rad_gross_D", "=Rad_gross_Z * 2 / pi", "mm", "Teilkreis Spindelrad", "Formel"),
+    ("Rad_klein_D", "=Rad_klein_Z * 2 / pi", "mm", "Teilkreis Motorrad", "Formel"),
+    ("Uebersetzung", "=Rad_gross_Z / Rad_klein_Z", "", "Untersetzung Motor zu Spindel", "Formel"),
+    ("Riemen_L", "160", "mm", "GT2-Endlosriemen (bestellt)", "Datenblatt"),
+    ("Achsabstand", "=((Riemen_L - pi * (Rad_gross_D + Rad_klein_D) / 2) + sqrt((Riemen_L - pi * (Rad_gross_D + Rad_klein_D) / 2) ^ 2 - 2 * (Rad_gross_D - Rad_klein_D) ^ 2)) / 4", "mm", "Achsabstand für diese Riemenlänge", "Formel"),
+    ("Rad_gross_B", "17", "mm", "Gesamtbreite", "Datenblatt"),
+    ("Rad_gross_Zahn_B", "7", "mm", "Zahnbreite", "Datenblatt"),
+    ("Rad_gross_Zahn_D", "25", "mm", "Außendurchmesser Verzahnung", "Datenblatt"),
+    ("Rad_gross_Bord_D", "27.5", "mm", "Borddurchmesser", "Datenblatt"),
+    ("Rad_gross_Bord_T", "1", "mm", "Borddicke", "Platzhalter"),
+    ("Rad_gross_Nabe_D", "16", "mm", "Nabendurchmesser", "Datenblatt"),
+    ("Rad_gross_Nabe_L", "=Rad_gross_B - Rad_gross_Zahn_B - 2 * Rad_gross_Bord_T", "mm", "Nabenlänge", "Formel"),
+    ("Rad_klein_B", "16", "mm", "Gesamtbreite (typisch für 20 Z)", "Platzhalter"),
+    ("Rad_klein_Zahn_B", "7", "mm", "Zahnbreite", "Platzhalter"),
+    ("Rad_klein_Zahn_D", "12.2", "mm", "Außendurchmesser Verzahnung", "Platzhalter"),
+    ("Rad_klein_Bord_D", "16", "mm", "Borddurchmesser", "Platzhalter"),
+    ("Rad_klein_Bord_T", "1", "mm", "Borddicke", "Platzhalter"),
+    ("Rad_klein_Nabe_D", "13", "mm", "Nabendurchmesser", "Platzhalter"),
+    ("Rad_klein_Nabe_L", "=Rad_klein_B - Rad_klein_Zahn_B - 2 * Rad_klein_Bord_T", "mm", "Nabenlänge", "Formel"),
+ 
+    ("Motor NEMA17, 29 mm (gemessen)",),
+    ("Motor_Kante", "42.3", "mm", "Kantenlänge (gemessen 42,25)", "gemessen"),
+    ("Motor_L", "29", "mm", "Gehäuselänge (gemessen 28,92)", "gemessen"),
+    ("Motor_Bund_D", "22", "mm", "Zentrierbund (gemessen 21,95)", "gemessen"),
+    ("Motor_Bund_H", "2", "mm", "Höhe Zentrierbund", "Platzhalter"),
+    ("Motor_Welle_D", "5", "mm", "Wellendurchmesser", "gemessen"),
+    ("Motor_Welle_L", "20", "mm", "Wellenlänge ab Flansch", "gemessen"),
+    ("Motor_Loch", "31", "mm", "Lochabstand M3", "Norm"),
+    ("Motor_Stecker_B", "16", "mm", "Stecker Breite", "gemessen"),
+    ("Motor_Stecker_T", "9", "mm", "Stecker Dicke", "gemessen"),
+    ("Motor_Stecker_H", "5", "mm", "Stecker Überstand über das Gehäuse", "Platzhalter"),
+ 
+    ("Stellring, Passscheibe, Gleitbuchse, Antriebsrohr",),
+    ("Stellring_D", "16", "mm", "Stellring außen", "Platzhalter"),
+    ("Stellring_B", "8", "mm", "Stellring Breite", "Platzhalter"),
+    ("Scheibe_T", "0.5", "mm", "Passscheibe 8 mm", "Annahme"),
+    ("Buchse_D", "16", "mm", "Bronzebuchse außen", "Datenblatt"),
+    ("Buchse_Di", "12", "mm", "Bronzebuchse innen", "Datenblatt"),
+    ("Buchse_L", "12", "mm", "Bronzebuchse Länge inkl. Bund", "Datenblatt"),
+    ("Buchse_Bund_D", "20", "mm", "Bunddurchmesser", "Datenblatt"),
+    ("Buchse_Bund_T", "2", "mm", "Bunddicke", "Datenblatt"),
+    ("Stange_D", "12", "mm", "Antriebsrohr außen", "Norm"),
+    ("Stange_Di", "10", "mm", "Antriebsrohr innen", "Annahme"),
+    ("Stange_Y", "61", "mm", "Stangenachse Y", "Annahme"),
+    ("Stange_Z", "40", "mm", "Stangenachse Z", "Annahme"),
+    ("Stange_Kopf_Tiefe", "24", "mm", "Stange steckt so tief im Antriebskopf", "Annahme"),
+ 
+    ("Wägezelle",),
+    ("Zelle_L", "80", "mm", "Länge", "gemessen"),
+    ("Zelle_Q", "12.7", "mm", "Querschnitt", "gemessen"),
+    ("Zelle_Gewinde_D", "5", "mm", "Gewinde (M4 oder M5)", "Platzhalter"),
+    ("Zelle_Loch_Rand", "5", "mm", "Lochmitte bis Zellenende", "Platzhalter"),
+    ("Zelle_Loch_Abstand", "15", "mm", "Abstand der zwei Löcher je Ende", "Platzhalter"),
+    ("Zelle_Y0", "6", "mm", "Vordere Stirnfläche der Zelle", "Annahme"),
+    ("Zelle_Z", "54", "mm", "Unterkante der Zelle", "Annahme"),
+    ("Spalt_Zelle", "1.25", "mm", "Distanzstück zwischen Zelle und Anbauteil", "Annahme"),
+    ("Gabel_Wand_T", "2.5", "mm", "Wandstärke Flanschgabel", "Annahme"),
+    ("Zelle_X", "=Flansch_X - 0.25 - Gabel_Wand_T - Spalt_Zelle - Zelle_Q", "mm", "Linke Fläche der Zelle", "Formel"),
+ 
+    ("Anordnung in X (berechnet, von links)",),
+    ("Luft_Wand", "1", "mm", "Luft zu den Gehäusewänden", "Annahme"),
+    ("Luft_Axial", "1", "mm", "Luft zwischen bewegten und festen Teilen", "Annahme"),
+    ("Motorhalter_T", "4", "mm", "Dicke Motorhalter-Platte", "Annahme"),
+    ("Mitnehmer_T", "10", "mm", "Dicke Mitnehmer in X", "Annahme"),
+    ("Rad_gross_X0", "=Wand + Luft_Wand", "mm", "Linke Kante Spindelrad", "Formel"),
+    ("Riemen_X", "=Rad_gross_X0 + Rad_gross_Bord_T + Rad_gross_Zahn_B / 2", "mm", "Mitte der Riemenebene", "Formel"),
+    ("Festlager_X0", "=Rad_gross_X0 + Rad_gross_B + Scheibe_T", "mm", "Flansch linkes Festlager", "Formel"),
+    ("Festlagerbock_X0", "=Festlager_X0 + Lager_Flansch_T", "mm", "Linke Fläche Festlagerbock", "Formel"),
+    ("Festlagerbock_B", "=2 * (Lager_B - Lager_Flansch_T)", "mm", "Dicke Festlagerbock", "Formel"),
+    ("Stellring_X0", "=Festlagerbock_X0 + Festlagerbock_B + Lager_Flansch_T + Scheibe_T", "mm", "Linke Fläche Stellring", "Formel"),
+    ("Paket_X0", "=Stellring_X0 + Stellring_B + Luft_Axial", "mm", "Mutterflansch bei leerer Spritze", "Formel"),
+    ("Mitnehmer_X", "=Paket_X0 + Mutter_Flansch_T", "mm", "Linke Fläche Mitnehmer bei leerer Spritze", "Formel"),
+    ("Loslager_X0", "=Paket_X0 + Mutter_Paket_L + Hub + Luft_Axial", "mm", "Flansch Loslager", "Formel"),
+    ("Spindel_X0", "=Rad_gross_X0 + 4", "mm", "Linkes Spindelende (endet im Zahnbereich, Madenschrauben sitzen in der Nabe)", "Formel"),
+    ("Spindel_L", "=Loslager_X0 + Lager_B - 1 - Spindel_X0", "mm", "Benötigte Spindellänge (bestellt: 150)", "Formel"),
+    ("Schiene_X0", "=(Gehaeuse_L - Schiene_L) / 2", "mm", "Linkes Schienenende", "Formel"),
+    ("Wagen_X0", "=Mitnehmer_X + Mitnehmer_T / 2 - Wagen_L / 2", "mm", "Linke Wagenkante bei leerer Spritze", "Formel"),
+    ("Stange_X0", "=Mitnehmer_X + 1", "mm", "Inneres Stangenende bei leerer Spritze", "Formel"),
+    ("Stange_L", "=Kopf_Flaeche_X + Stange_Kopf_Tiefe - Stange_X0", "mm", "Benötigte Stangenlänge", "Formel"),
+    ("Motor_Z", "=Grundplatte_OK + Motor_Kante / 2 + 2", "mm", "Motorachse Z", "Formel"),
+    ("Motor_Y", "=Spindel_Y - sqrt(Achsabstand ^ 2 - (Spindel_Z - Motor_Z) ^ 2)", "mm", "Motorachse Y aus dem Achsabstand", "Formel"),
+    ("Motor_X", "=Riemen_X - Rad_klein_Zahn_B / 2 - Rad_klein_Bord_T + Rad_klein_B + 0.5 + Motorhalter_T", "mm", "Flanschfläche Motor", "Formel"),
+ 
+    ("Grundplatte D01",),
+    ("GP_X0", "=Wand + 0.5", "mm", "Linke Kante", "Formel"),
+    ("GP_X1", "=Gehaeuse_L - Wand - 0.5", "mm", "Rechte Kante", "Formel"),
+    ("GP_Y0", "=Wand + 0.5", "mm", "Vordere Kante", "Formel"),
+    ("GP_Y1", "=Gehaeuse_T - Wand - 0.5", "mm", "Hintere Kante", "Formel"),
+    ("GP_Ecke", "9", "mm", "Ausklinkung in den Ecken für die Gehäusedome", "Annahme"),
+    ("M3_Mutter_SW", "5.5", "mm", "Schlüsselweite M3-Mutter", "Norm"),
+    ("M3_Mutter_H", "2.4", "mm", "Höhe M3-Mutter", "Norm"),
+    ("Tasche_T", "=M3_Mutter_H + Tol_Z + 0.1", "mm", "Tiefe der Muttertaschen", "Formel"),
+    ("FL_Schraube_Y", "=(FL_Saeule_Y0 + FL_Y1) / 2", "mm", "Schrauben Festlagerbock, Y", "Formel"),
+    ("FL_Schraube_X1", "=Festlagerbock_X0 + Festlagerbock_B + FL_Saeule_Zusatz + 3.25", "mm", "Schraube 1 im Fuß des Festlagerbocks", "Formel"),
+    ("FL_Schraube_X2", "=FL_Schraube_X1 + 7", "mm", "Schraube 2 im Fuß des Festlagerbocks", "Formel"),
+    ("LB_Schraube_Y", "92", "mm", "Schrauben Zell- und Lagerbock, Y", "Annahme"),
+    ("LB_Schraube_X1", "=Loslager_X0 - 3", "mm", "Schraube 1 Zell- und Lagerbock", "Formel"),
+    ("LB_Schraube_X2", "=GP_X1 - 4", "mm", "Schraube 2 Zell- und Lagerbock", "Formel"),
+    ("MH_Schlitz_X", "=Motor_X - Motorhalter_T - 7", "mm", "Langlöcher Motorhalter, X", "Formel"),
+    ("MH_Schlitz_Y1", "=Motor_Y - MH_Schraube_Y", "mm", "Langloch 1, Mitte Y", "Formel"),
+    ("MH_Schlitz_Y2", "=Motor_Y + MH_Schraube_Y", "mm", "Langloch 2, Mitte Y", "Formel"),
+    ("MH_Schlitz_L", "6", "mm", "Verstellweg zum Riemenspannen", "Annahme"),
+    ("Traeger_X0", "=Motor_X + Motor_L + 5", "mm", "Trägerplatine linke Kante", "Formel"),
+    ("Traeger_Y0", "6", "mm", "Trägerplatine vordere Kante", "Annahme"),
+    ("Traeger_L", "90", "mm", "Trägerplatine Länge", "Annahme"),
+    ("Traeger_B", "30", "mm", "Trägerplatine Breite", "Annahme"),
+    ("Traeger_Rand", "3.5", "mm", "Lochmitte bis Platinenrand", "Annahme"),
+    ("Traeger_Hoehe", "5", "mm", "Höhe der Dome für die Trägerplatine", "Annahme"),
+    ("Traeger_Dom_D", "7", "mm", "Durchmesser der Dome", "Annahme"),
+    ("GP_S1_X", "=GP_X0 + 12", "mm", "Befestigung 1 in der Unterschale", "Formel"),
+    ("GP_S1_Y", "=GP_Y0 + 8", "mm", "", "Formel"),
+    ("GP_S2_X", "=GP_X1 - 5", "mm", "Befestigung 2", "Formel"),
+    ("GP_S2_Y", "=GP_Y0 + 22", "mm", "", "Formel"),
+    ("GP_S3_X", "=GP_X0 + 12", "mm", "Befestigung 3", "Formel"),
+    ("GP_S3_Y", "=Schiene_Y - 13", "mm", "", "Formel"),
+    ("GP_S4_X", "=(GP_X0 + GP_X1) / 2", "mm", "Befestigung 4", "Formel"),
+    ("GP_S4_Y", "=GP_Y1 - 5", "mm", "", "Formel"),
+    ("GP_S5_X", "=(GP_X0 + GP_X1) / 2", "mm", "Befestigung 5", "Formel"),
+    ("GP_S5_Y", "=GP_Y0 + 8", "mm", "", "Formel"),
+    ("GP_S6_X", "=GP_X1 - 12", "mm", "Befestigung 6", "Formel"),
+    ("GP_S6_Y", "=Schiene_Y - 13", "mm", "", "Formel"),
+ 
+    ("Festlagerbock D02",),
+    ("FL_Wand", "3", "mm", "Wandstärke um die Lager", "Annahme"),
+    ("FL_Y0", "=Spindel_Y - Lager_D / 2 - FL_Wand", "mm", "Vorderkante Lagergehäuse", "Formel"),
+    ("FL_Y1", "=Spindel_Y + Lager_D / 2 + FL_Wand", "mm", "Hinterkante (max. Gehaeuse_T - Wand - 0,5)", "Formel"),
+    ("FL_Z0", "=Spindel_Z - Lager_D / 2 - FL_Wand", "mm", "Unterkante Lagergehäuse, der Wagen fährt darunter durch", "Formel"),
+    ("FL_Z1", "=Spindel_Z + Lager_D / 2 + FL_Wand", "mm", "Oberkante Lagergehäuse", "Formel"),
+    ("FL_Saeule_Y0", "=Schiene_Y + Wagen_B / 2 + 1", "mm", "Säule beginnt hinter dem Wagen", "Formel"),
+    ("FL_Saeule_Zusatz", "4", "mm", "Säule ragt so weit rechts über das Lagergehäuse", "Annahme"),
+    ("FL_Fuss_T", "5", "mm", "Dicke des Fußes", "Annahme"),
+    ("FL_Fuss_L", "=FL_Saeule_Zusatz + 14", "mm", "Fuß ragt so weit rechts über das Lagergehäuse", "Formel"),
+    ("Loch_liegend", "0.2", "mm", "Zugabe für Löcher, die im Druck liegen", "Annahme"),
+ 
+    ("Motorhalter D03",),
+    ("MH_Fuss_T", "4", "mm", "Dicke des Fußes", "Annahme"),
+    ("MH_Fuss_L", "12", "mm", "Fuß ragt so weit links über die Halterplatte", "Annahme"),
+    ("MH_Fuss_B", "40", "mm", "Breite des Fußes in Y", "Annahme"),
+    ("MH_Schraube_Y", "15.5", "mm", "Abstand der Fußschrauben von der Motorachse", "Annahme"),
+    ("MH_Rippe_Y", "9", "mm", "Abstand der Rippen von der Motorachse", "Annahme"),
+    ("MH_Rippe_T", "3", "mm", "Rippendicke", "Annahme"),
+    ("MH_Rippe_H", "15", "mm", "Rippenhöhe über dem Fuß", "Annahme"),
+ 
+    ("Kinematik",),
+    ("Kopf_Pos", "0", "mm", "Antriebskopf: 0 = leere Spritze ... Hub = voll", "frei"),
+    ("Greifer_Winkel", "0", "°", "0 = geschlossen, 90 = offen", "frei"),
+    ("Niederhalter_Winkel", "0", "°", "0 = auf der Spritze", "frei"),
+ 
+    ("Toleranzen PLA, Bambu Lab P2S, 0,4-mm-Düse (aus der Toleranzprobe)",),
+    ("Tol_Gleit", "0.1", "mm", "Spiel je Seite, Druckteile gleitend (Nut 10,2 passt)", "Probe ok"),
+    ("Tol_Fest", "0.05", "mm", "Spiel je Seite, Stifte und gesteckte Teile (Ø3,1 passt)", "Probe ok"),
+    ("Tol_Lager", "0", "mm", "Zugabe auf Lager_D für Presssitz (Ø22,0 passt)", "Probe ok"),
+    ("Tol_Buchse", "0", "mm", "Zugabe auf Buchse_D für Presssitz (Ø16,0 passt)", "Probe ok"),
+    ("Tol_Welle", "0.1", "mm", "Zugabe auf Durchmesser für drehende Achsen (Ø4,1 passt)", "Probe ok"),
+    ("Tol_Stange", "0.4", "mm", "Zugabe auf Durchmesser, Stange gleitet durch Druckteil (Ø12,4 passt)", "Probe ok"),
+    ("Tol_Z", "0.1", "mm", "Zugabe in Druckrichtung (Schichten)", "nicht geprüft"),
+    ("Einsatz_D", "3.9", "mm", "Bohrung M3-Gewindeeinsatz (Ø3,9 hält)", "Probe ok"),
+    ("Einsatz_T", "6.5", "mm", "Tiefe für M3-Gewindeeinsatz", "Hersteller"),
+    ("M3_D", "3.4", "mm", "Durchgang M3", "Norm"),
+    ("M3_Kopf_D", "6.2", "mm", "Senkung Zylinderkopf M3", "Norm"),
+    ("M3_Kopf_T", "3.2", "mm", "Tiefe Senkung M3", "Norm"),
+    ("M4_D", "4.5", "mm", "Durchgang M4", "Norm"),
+    ("M5_D", "5.5", "mm", "Durchgang M5", "Norm"),
+    ("Fase_Fuss", "0.4", "mm", "Fase an der Druckbett-Kante gegen Elefantenfuß", "Probe"),
+    ("Probe_L", "126", "mm", "Toleranzprobe Länge", "fest"),
+    ("Probe_B", "86", "mm", "Toleranzprobe Breite", "fest"),
+]
+VERALTET = ("Rad40_D", "Rad20_D", "Motor_Loch_alt")
+ 
+ 
+# --------------------------------------------------------------------------- Tabelle
+sh = doc.getObject("Param")
+if sh is None:
+    sh = doc.addObject("Spreadsheet::Sheet", "Param")
+sh.Label = "Param"
+ 
+ 
+def inhalt(zelle):
+    try:
+        return sh.getContents(zelle)
+    except Exception:
+        return ""
+ 
+ 
+def zelle_von(alias):
+    try:
+        return sh.getCellFromAlias(alias)
+    except Exception:
+        return None
+ 
+ 
+for col, txt in zip("ABCDE", ("Beschreibung", "Wert", "Einheit", "Quelle", "Alias")):
+    sh.set(col + "1", txt)
+try:
+    sh.setStyle("A1:E1", "bold")
+    sh.setColumnWidth("A", 360)
+    sh.setColumnWidth("B", 90)
+    sh.setColumnWidth("D", 100)
+    sh.setColumnWidth("E", 170)
+except Exception:
+    pass
+ 
+letzte = 1
+for r in range(1, 800):
+    if inhalt("A%d" % r) or inhalt("B%d" % r):
+        letzte = r
+frei = letzte + 2
+ueberschrift = None
+geschrieben = set()
+formeln = []
+ 
+# Durchgang 1: alle Zeilen und Aliase anlegen. Formeln bekommen vorläufig den Wert 0,
+# damit beim Eintragen jeder Formel alle Aliase schon existieren (sonst hält FreeCAD
+# einen noch unbekannten Alias für ein Objekt und die Zelle bleibt fehlerhaft).
+for eintrag in P:
+    if len(eintrag) == 1:
+        ueberschrift = eintrag[0]
+        continue
+    alias, wert, einheit, text, quelle = eintrag
+    zelle = zelle_von(alias)
+    if zelle:
+        zeile = int("".join(c for c in zelle if c.isdigit()))
+    else:
+        if ueberschrift not in geschrieben:
+            sh.set("A%d" % frei, ueberschrift)
+            try:
+                sh.setStyle("A%d" % frei, "bold")
+            except Exception:
+                pass
+            geschrieben.add(ueberschrift)
+            frei += 1
+        zeile = frei
+        frei += 1
+    sh.set("A%d" % zeile, text)
+    sh.set("C%d" % zeile, einheit)
+    sh.set("D%d" % zeile, quelle)
+    sh.set("E%d" % zeile, alias)
+    if wert.startswith("="):
+        sh.set("B%d" % zeile, "0")
+        formeln.append((zeile, wert))
+    else:
+        sh.set("B%d" % zeile, wert)
+    if not zelle:
+        try:
+            sh.setAlias("B%d" % zeile, alias)
+        except Exception as e:
+            App.Console.PrintWarning("Alias %s nicht gesetzt: %s\n" % (alias, e))
+ 
+# Durchgang 2: Formeln eintragen, jetzt sind alle Aliase bekannt.
+for zeile, wert in formeln:
+    sh.set("B%d" % zeile, wert)
+doc.recompute()
+ 
+for alias in VERALTET:
+    zelle = zelle_von(alias)
+    if zelle:
+        zeile = int("".join(c for c in zelle if c.isdigit()))
+        sh.set("D%d" % zeile, "veraltet")
+ 
+ 
+def gruppe(label):
+    # Objektnamen dürfen in FreeCAD nicht mit einer Ziffer beginnen, deshalb wird die
+    # Gruppe über ihr Label gesucht. Doppelte Gruppen aus früheren Läufen
+    # ("00_Parameter001" usw.) werden in die erste zusammengeführt und gelöscht.
+    haupt, doppelt = None, []
+    for o in doc.Objects:
+        if o.isDerivedFrom("App::DocumentObjectGroup") and re.fullmatch(re.escape(label) + r"(\d{3})?", o.Label):
+            if haupt is None and o.Label == label:
+                haupt = o
+            else:
+                doppelt.append(o)
+    if haupt is None and doppelt:
+        haupt = doppelt.pop(0)
+    if haupt is None:
+        haupt = doc.addObject("App::DocumentObjectGroup", "Gruppe")
+    haupt.Label = label
+    for d in doppelt:
+        for kind in list(d.Group):
+            d.removeObject(kind)
+            if kind not in haupt.Group:
+                haupt.addObject(kind)
+        doc.removeObject(d.Name)
+    return haupt
+ 
+ 
+g_par = gruppe("00_Parameter")
+if sh not in g_par.Group:
+    g_par.addObject(sh)
+g_kauf = gruppe("01_Kaufteile")
+for name in ("02_Druckteile", "03_Baugruppe"):
+    gruppe(name)
+doc.recompute()
+ 
+# --------------------------------------------------------------------------- Helfer
+ROT_X = App.Rotation(App.Vector(0, 1, 0), 90)   # Zylinderachse Z -> X
+neue = []
+ 
+ 
+def teil(typ, name):
+    o = doc.getObject(name)
+    if o is None:
+        o = doc.addObject(typ, name)
+        neue.append(o)
+    return o
+ 
+ 
+def ausdruck(o, eigenschaft, text):
+    o.setExpression(eigenschaft, text.replace("§", "Param."))
+ 
+ 
+def zyl_x(name, r, l, x, y, z):
+    c = teil("Part::Cylinder", name)
+    c.Placement = App.Placement(App.Vector(0, 0, 0), ROT_X)
+    ausdruck(c, "Radius", r)
+    ausdruck(c, "Height", l)
+    ausdruck(c, "Placement.Base.x", x)
+    ausdruck(c, "Placement.Base.y", y)
+    ausdruck(c, "Placement.Base.z", z)
+    return c
+ 
+ 
+def quader(name, lx, ly, lz, x, y, z):
+    b = teil("Part::Box", name)
+    b.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    for eig, t in (("Length", lx), ("Width", ly), ("Height", lz),
+                   ("Placement.Base.x", x), ("Placement.Base.y", y), ("Placement.Base.z", z)):
+        ausdruck(b, eig, t)
+    return b
+ 
+ 
+def verbinden(name, teile, farbe, gruppe_obj, transparenz=0):
+    if len(teile) == 1:
+        # Ein einzelnes Teil braucht keine Vereinigung. Eine alte, fehlerhafte
+        # Vereinigung mit nur einem Teil aus Makro 2 wird entfernt.
+        alt = doc.getObject(name)
+        if alt is not None and alt.TypeId == "Part::MultiFuse":
+            for g in list(getattr(alt, "InList", [])):
+                if g.isDerivedFrom("App::DocumentObjectGroup"):
+                    g.removeObject(alt)
+            doc.removeObject(alt.Name)
+        f = teile[0]
+        f.Label = name
+    else:
+        f = teil("Part::MultiFuse", name)
+        f.Shapes = teile
+        for t in teile:
+            t.Visibility = False          # auch ohne GUI (wird gespeichert)
+        if App.GuiUp:
+            for t in teile:
+                t.ViewObject.Visibility = False
+    if gruppe_obj is not None and f not in gruppe_obj.Group:
+        gruppe_obj.addObject(f)
+    f.Visibility = True
+    if App.GuiUp:
+        f.ViewObject.Visibility = True
+        try:
+            f.ViewObject.ShapeColor = farbe
+        except Exception:
+            pass
+        try:
+            f.ViewObject.Transparency = transparenz
+        except Exception:
+            pass
+    return f
+ 
+ 
+# --------------------------------------------------------------------------- Toleranzprobe
+g_probe = gruppe("00_Toleranzprobe")
+ 
+ 
+def zyl_z(name, d, x, y, z_expr=None, h_expr="§Lager_B + 2"):
+    c = teil("Part::Cylinder", name)
+    c.Placement = App.Placement(App.Vector(x, y, -1), App.Rotation())
+    ausdruck(c, "Radius", "(%s) / 2" % d)
+    ausdruck(c, "Height", h_expr)
+    if z_expr:
+        ausdruck(c, "Placement.Base.z", z_expr)
+    return c
+ 
+ 
+platte = teil("Part::Box", "Probe_Platte")
+ausdruck(platte, "Length", "§Probe_L")
+ausdruck(platte, "Width", "§Probe_B")
+ausdruck(platte, "Height", "§Lager_B")
+wz = []
+for i, zug in enumerate((0.0, 0.1, 0.2, 0.3)):
+    wz.append(zyl_z("Probe_Lager_%d" % i, "§Lager_D + %.2f" % zug, 18 + 30 * i, 18))
+    wz.append(zyl_z("Probe_Flansch_%d" % i, "§Lager_Flansch_D + 0.4", 18 + 30 * i, 18,
+                    z_expr="§Lager_B - §Lager_Flansch_T - §Tol_Z",
+                    h_expr="§Lager_Flansch_T + §Tol_Z + 1"))
+for i, zug in enumerate((0.0, 0.1, 0.2)):
+    wz.append(zyl_z("Probe_Buchse_%d" % i, "§Buchse_D + %.2f" % zug, 14 + 20 * i, 45))
+for i, zug in enumerate((0.4, 0.6)):
+    wz.append(zyl_z("Probe_Stange_%d" % i, "§Stange_D + %.2f" % zug, 80 + 24 * i, 45))
+for i, zug in enumerate((-0.1, 0.0, 0.1, 0.2)):
+    wz.append(zyl_z("Probe_Einsatz_%d" % i, "§Einsatz_D + %.2f" % zug, 10 + 12 * i, 64))
+for i, zug in enumerate((0.1, 0.2, 0.3)):
+    wz.append(zyl_z("Probe_Achse4_%d" % i, "4 + %.2f" % zug, 62 + 12 * i, 64))
+for i, zug in enumerate((0.1, 0.2)):
+    wz.append(zyl_z("Probe_Stift3_%d" % i, "3 + %.2f" % zug, 100 + 10 * i, 64))
+wz.append(zyl_z("Probe_M3", "§M3_D", 119, 64))
+for i, spiel in enumerate((0.1, 0.2, 0.3)):
+    breite = 10 + 2 * spiel
+    n = teil("Part::Box", "Probe_Nut_%d" % i)
+    n.Length = breite
+    n.Width = 13
+    ausdruck(n, "Height", "§Lager_B + 2")
+    n.Placement = App.Placement(App.Vector(25 + 38 * i - breite / 2, 74, -1), App.Rotation())
+    wz.append(n)
+loecher = teil("Part::MultiFuse", "Probe_Loecher")
+loecher.Shapes = wz
+probe = teil("Part::Cut", "Toleranzprobe")
+probe.Base = platte
+probe.Tool = loecher
+if probe not in g_probe.Group:
+    g_probe.addObject(probe)
+schieber = teil("Part::Box", "Pruefschieber")
+schieber.Length = 10
+schieber.Width = 30
+ausdruck(schieber, "Height", "§Lager_B")
+schieber.Placement = App.Placement(App.Vector(-20, 0, 0), App.Rotation())
+if schieber not in g_probe.Group:
+    g_probe.addObject(schieber)
+for o in wz + [platte, loecher]:
+    o.Visibility = False
+if App.GuiUp:
+    for o in wz + [platte, loecher]:
+        o.ViewObject.Visibility = False
+ 
+# --------------------------------------------------------------------------- Kaufteile
+K = "+ §Kopf_Pos"   # bewegte Teile
+GRAU, STAHL, DUNKEL, MESSING, ALU, BLAU = (0.6, 0.62, 0.65), (0.7, 0.72, 0.75), (0.2, 0.22, 0.25), (0.8, 0.65, 0.3), (0.78, 0.8, 0.82), (0.55, 0.75, 0.9)
+ 
+verbinden("K_Schiene", [quader("k_schiene", "§Schiene_L", "§Schiene_B", "§Schiene_H",
+                                "§Schiene_X0", "§Schiene_Y - §Schiene_B / 2", "§Grundplatte_OK")], STAHL, g_kauf)
+verbinden("K_Wagen", [quader("k_wagen", "§Wagen_L", "§Wagen_B", "§Wagen_H - §Wagen_H1",
+                             "§Wagen_X0 " + K, "§Schiene_Y - §Wagen_B / 2", "§Grundplatte_OK + §Wagen_H1")], DUNKEL, g_kauf)
+verbinden("K_Spindel", [zyl_x("k_spindel", "§Spindel_D / 2", "§Spindel_L", "§Spindel_X0", "§Spindel_Y", "§Spindel_Z")], STAHL, g_kauf)
+ 
+gx = "§Rad_gross_X0"
+verbinden("K_Rad_gross", [
+    zyl_x("k_rg_bord1", "§Rad_gross_Bord_D / 2", "§Rad_gross_Bord_T", gx, "§Spindel_Y", "§Spindel_Z"),
+    zyl_x("k_rg_zahn", "§Rad_gross_Zahn_D / 2", "§Rad_gross_Zahn_B", gx + " + §Rad_gross_Bord_T", "§Spindel_Y", "§Spindel_Z"),
+    zyl_x("k_rg_bord2", "§Rad_gross_Bord_D / 2", "§Rad_gross_Bord_T", gx + " + §Rad_gross_Bord_T + §Rad_gross_Zahn_B", "§Spindel_Y", "§Spindel_Z"),
+    zyl_x("k_rg_nabe", "§Rad_gross_Nabe_D / 2", "§Rad_gross_Nabe_L", gx + " + 2 * §Rad_gross_Bord_T + §Rad_gross_Zahn_B", "§Spindel_Y", "§Spindel_Z"),
+], ALU, g_kauf)
+ 
+kx = "(§Riemen_X - §Rad_klein_Zahn_B / 2 - §Rad_klein_Bord_T)"
+verbinden("K_Rad_klein", [
+    zyl_x("k_rk_bord1", "§Rad_klein_Bord_D / 2", "§Rad_klein_Bord_T", kx, "§Motor_Y", "§Motor_Z"),
+    zyl_x("k_rk_zahn", "§Rad_klein_Zahn_D / 2", "§Rad_klein_Zahn_B", kx + " + §Rad_klein_Bord_T", "§Motor_Y", "§Motor_Z"),
+    zyl_x("k_rk_bord2", "§Rad_klein_Bord_D / 2", "§Rad_klein_Bord_T", kx + " + §Rad_klein_Bord_T + §Rad_klein_Zahn_B", "§Motor_Y", "§Motor_Z"),
+    zyl_x("k_rk_nabe", "§Rad_klein_Nabe_D / 2", "§Rad_klein_Nabe_L", kx + " + 2 * §Rad_klein_Bord_T + §Rad_klein_Zahn_B", "§Motor_Y", "§Motor_Z"),
+], ALU, g_kauf)
+ 
+ 
+def flanschlager(name, x_flansch, flansch_links, y="§Spindel_Y", z="§Spindel_Z"):
+    koerper = "§Lager_B - §Lager_Flansch_T"
+    if flansch_links:
+        fx, kx_ = x_flansch, "%s + §Lager_Flansch_T" % x_flansch
+    else:
+        fx, kx_ = x_flansch, "%s - (%s)" % (x_flansch, koerper)
+    return verbinden(name, [
+        zyl_x(name.lower() + "_flansch", "§Lager_Flansch_D / 2", "§Lager_Flansch_T", fx, y, z),
+        zyl_x(name.lower() + "_koerper", "§Lager_D / 2", koerper, kx_, y, z),
+    ], STAHL, g_kauf)
+ 
+ 
+flanschlager("K_Festlager_links", "§Festlager_X0", True)
+flanschlager("K_Festlager_rechts", "§Festlagerbock_X0 + §Festlagerbock_B", False)
+flanschlager("K_Loslager", "§Loslager_X0", True)
+verbinden("K_Stellring", [zyl_x("k_stellring", "§Stellring_D / 2", "§Stellring_B", "§Stellring_X0", "§Spindel_Y", "§Spindel_Z")], STAHL, g_kauf)
+ 
+verbinden("K_Mutter", [
+    zyl_x("k_mutter_flansch", "§Mutter_Flansch_D / 2", "§Mutter_Flansch_T", "§Paket_X0 " + K, "§Spindel_Y", "§Spindel_Z"),
+    zyl_x("k_mutter_feder", "§Feder_D / 2", "§Mutter_Paket_L - §Mutter_Flansch_T - §Mutter2_Bund_T",
+          "§Paket_X0 + §Mutter_Flansch_T " + K, "§Spindel_Y", "§Spindel_Z"),
+    zyl_x("k_mutter_bund", "§Mutter2_Bund_D / 2", "§Mutter2_Bund_T",
+          "§Paket_X0 + §Mutter_Paket_L - §Mutter2_Bund_T " + K, "§Spindel_Y", "§Spindel_Z"),
+], DUNKEL, g_kauf)
+ 
+verbinden("K_Stange", [zyl_x("k_stange", "§Stange_D / 2", "§Stange_L", "§Stange_X0 " + K, "§Stange_Y", "§Stange_Z")], STAHL, g_kauf)
+verbinden("K_Buchse", [
+    zyl_x("k_buchse_bund", "§Buchse_Bund_D / 2", "§Buchse_Bund_T", "§Gehaeuse_L", "§Stange_Y", "§Stange_Z"),
+    zyl_x("k_buchse_koerper", "§Buchse_D / 2", "§Buchse_L - §Buchse_Bund_T", "§Gehaeuse_L - (§Buchse_L - §Buchse_Bund_T)", "§Stange_Y", "§Stange_Z"),
+], MESSING, g_kauf)
+ 
+verbinden("K_Motor", [
+    quader("k_motor_koerper", "§Motor_L", "§Motor_Kante", "§Motor_Kante",
+           "§Motor_X", "§Motor_Y - §Motor_Kante / 2", "§Motor_Z - §Motor_Kante / 2"),
+    zyl_x("k_motor_bund", "§Motor_Bund_D / 2", "§Motor_Bund_H", "§Motor_X - §Motor_Bund_H", "§Motor_Y", "§Motor_Z"),
+    zyl_x("k_motor_welle", "§Motor_Welle_D / 2", "§Motor_Welle_L", "§Motor_X - §Motor_Welle_L", "§Motor_Y", "§Motor_Z"),
+    quader("k_motor_stecker", "§Motor_Stecker_T", "§Motor_Stecker_B", "§Motor_Stecker_H",
+           "§Motor_X + §Motor_L - §Motor_Stecker_T - 1", "§Motor_Y - §Motor_Stecker_B / 2", "§Motor_Z + §Motor_Kante / 2"),
+], DUNKEL, g_kauf)
+ 
+verbinden("K_Waegezelle", [quader("k_zelle", "§Zelle_Q", "§Zelle_L", "§Zelle_Q", "§Zelle_X", "§Zelle_Y0", "§Zelle_Z")], ALU, g_kauf)
+ 
+verbinden("K_Spritze", [
+    zyl_x("k_spr_zylinder", "§Zylinder_D / 2", "§Zylinder_Lang", "§Flansch_X - §Zylinder_Lang", "§Achse_Y", "§Achse_Z"),
+    quader("k_spr_flansch", "§Flansch_T", "§Flansch_B", "§Flansch_H",
+           "§Flansch_X", "§Achse_Y - §Flansch_B / 2", "§Achse_Z - §Flansch_H / 2"),
+    zyl_x("k_spr_stopfen", "§Zylinder_Di / 2", "8", "§Flansch_X - §Zylinder_Lang + 2.5 " + K, "§Achse_Y", "§Achse_Z"),
+    zyl_x("k_spr_stange", "10", "§Flansch_T + §Kolben_Abstand_leer + §Zylinder_Lang - 10.5",
+          "§Flansch_X - §Zylinder_Lang + 10.5 " + K, "§Achse_Y", "§Achse_Z"),
+    zyl_x("k_spr_kolbenflansch", "§Kolbenflansch_D / 2", "§Kolbenflansch_T",
+          "§Flansch_X + §Flansch_T + §Kolben_Abstand_leer " + K, "§Achse_Y", "§Achse_Z"),
+], BLAU, g_kauf, transparenz=70)
+ 
+# --------------------------------------------------------------------------- D01 Grundplatte
+# Muttertaschen unten: Schiene, Festlagerbock, Zell- und Lagerbock (Schrauben von oben).
+# Muttertaschen oben: Befestigung in der Unterschale (Schrauben von unten, M3 x 6).
+# Langlöcher mit Mutterkanal unten: Motorhalter, zum Spannen des Riemens in Y verschiebbar.
+# Dome mit Gewindeeinsätzen: Trägerplatine.
+g_druck = gruppe("02_Druckteile")
+gp_wz = []
+gp_plus = []
+ 
+ 
+def loch(name, x, y, oben):
+    c = teil("Part::Cylinder", name)
+    c.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    ausdruck(c, "Radius", "§M3_D / 2")
+    ausdruck(c, "Height", "§Grundplatte_T + 2")
+    ausdruck(c, "Placement.Base.x", x)
+    ausdruck(c, "Placement.Base.y", y)
+    ausdruck(c, "Placement.Base.z", "§Grundplatte_Z - 1")
+    m = teil("Part::Prism", name + "_mutter")
+    m.Polygon = 6
+    m.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    ausdruck(m, "Circumradius", "(§M3_Mutter_SW + 2 * §Tol_Fest) / sqrt(3)")
+    ausdruck(m, "Height", "§Tasche_T + 1")
+    ausdruck(m, "Placement.Base.x", x)
+    ausdruck(m, "Placement.Base.y", y)
+    ausdruck(m, "Placement.Base.z", "§Grundplatte_OK - §Tasche_T" if oben else "§Grundplatte_Z - 1")
+    gp_wz.extend([c, m])
+ 
+ 
+for k in range(6):
+    loch("d01_schiene_%d" % k, "§Schiene_X0 + §Schiene_E + %d * §Schiene_Raster" % k, "§Schiene_Y", False)
+loch("d01_fl_1", "§FL_Schraube_X1", "§FL_Schraube_Y", False)
+loch("d01_fl_2", "§FL_Schraube_X2", "§FL_Schraube_Y", False)
+loch("d01_lb_1", "§LB_Schraube_X1", "§LB_Schraube_Y", False)
+loch("d01_lb_2", "§LB_Schraube_X2", "§LB_Schraube_Y", False)
+for k in range(1, 7):
+    loch("d01_befestigung_%d" % k, "§GP_S%d_X" % k, "§GP_S%d_Y" % k, True)
+ 
+for k, y in ((1, "§MH_Schlitz_Y1"), (2, "§MH_Schlitz_Y2")):
+    quer = quader("d01_schlitz_%d" % k, "§M3_D", "§MH_Schlitz_L", "§Grundplatte_T + 2",
+                  "§MH_Schlitz_X - §M3_D / 2", y + " - §MH_Schlitz_L / 2", "§Grundplatte_Z - 1")
+    enden = []
+    for e, vz in (("a", "-"), ("b", "+")):
+        c = teil("Part::Cylinder", "d01_schlitz_%d%s" % (k, e))
+        c.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+        ausdruck(c, "Radius", "§M3_D / 2")
+        ausdruck(c, "Height", "§Grundplatte_T + 2")
+        ausdruck(c, "Placement.Base.x", "§MH_Schlitz_X")
+        ausdruck(c, "Placement.Base.y", "%s %s §MH_Schlitz_L / 2" % (y, vz))
+        ausdruck(c, "Placement.Base.z", "§Grundplatte_Z - 1")
+        enden.append(c)
+    kanal = quader("d01_mutterkanal_%d" % k, "§M3_Mutter_SW + 2 * §Tol_Fest", "§MH_Schlitz_L + 6.5", "§Tasche_T + 1",
+                   "§MH_Schlitz_X - (§M3_Mutter_SW + 2 * §Tol_Fest) / 2", y + " - (§MH_Schlitz_L + 6.5) / 2", "§Grundplatte_Z - 1")
+    gp_wz.extend([quer, kanal] + enden)
+ 
+for k, (ex, ey) in enumerate((("§GP_X0 - 1", "§GP_Y0 - 1"), ("§GP_X1 - §GP_Ecke", "§GP_Y0 - 1"),
+                              ("§GP_X0 - 1", "§GP_Y1 - §GP_Ecke"), ("§GP_X1 - §GP_Ecke", "§GP_Y1 - §GP_Ecke"))):
+    gp_wz.append(quader("d01_ecke_%d" % k, "§GP_Ecke + 1", "§GP_Ecke + 1", "§Grundplatte_T + 2", ex, ey, "§Grundplatte_Z - 1"))
+ 
+for k, (dx, dy) in enumerate((("§Traeger_Rand", "§Traeger_Rand"), ("§Traeger_L - §Traeger_Rand", "§Traeger_Rand"),
+                              ("§Traeger_Rand", "§Traeger_B - §Traeger_Rand"), ("§Traeger_L - §Traeger_Rand", "§Traeger_B - §Traeger_Rand"))):
+    px, py = "§Traeger_X0 + " + dx, "§Traeger_Y0 + " + dy
+    dom = teil("Part::Cylinder", "d01_dom_%d" % k)
+    dom.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    ausdruck(dom, "Radius", "§Traeger_Dom_D / 2")
+    ausdruck(dom, "Height", "§Traeger_Hoehe")
+    for eig, t in (("Placement.Base.x", px), ("Placement.Base.y", py), ("Placement.Base.z", "§Grundplatte_OK")):
+        ausdruck(dom, eig, t)
+    gp_plus.append(dom)
+    ein = teil("Part::Cylinder", "d01_einsatz_%d" % k)
+    ein.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    ausdruck(ein, "Radius", "§Einsatz_D / 2")
+    ausdruck(ein, "Height", "§Einsatz_T + 1")
+    for eig, t in (("Placement.Base.x", px), ("Placement.Base.y", py),
+                   ("Placement.Base.z", "§Grundplatte_OK + §Traeger_Hoehe - §Einsatz_T")):
+        ausdruck(ein, eig, t)
+    gp_wz.append(ein)
+ 
+gp_roh = quader("d01_platte", "§GP_X1 - §GP_X0", "§GP_Y1 - §GP_Y0", "§Grundplatte_T", "§GP_X0", "§GP_Y0", "§Grundplatte_Z")
+gp_basis = teil("Part::MultiFuse", "d01_basis")
+gp_basis.Shapes = [gp_roh] + gp_plus
+gp_werkzeug = teil("Part::MultiFuse", "d01_werkzeuge")
+gp_werkzeug.Shapes = gp_wz
+gp = teil("Part::Cut", "D01_Grundplatte")
+gp.Base = gp_basis
+gp.Tool = gp_werkzeug
+gp.Label = "D01_Grundplatte"
+if gp not in g_druck.Group:
+    g_druck.addObject(gp)
+for o in gp_wz + gp_plus + [gp_roh, gp_basis, gp_werkzeug]:
+    o.Visibility = False
+if App.GuiUp:
+    for o in gp_wz + gp_plus + [gp_roh, gp_basis, gp_werkzeug]:
+        o.ViewObject.Visibility = False
+    try:
+        gp.ViewObject.ShapeColor = (0.95, 0.55, 0.2)
+    except Exception:
+        pass
+ 
+# --------------------------------------------------------------------------- D02 Festlagerbock
+# Druckrichtung: auf der linken Fläche (Flanschseite Lager 1) liegend, Lagerbohrung senkrecht.
+# Deshalb ragen Säule und Fuß nur nach rechts. Schrauben von oben durch den Fuß in die
+# Muttertaschen der Grundplatte.
+ 
+ 
+def kegel_x(name, r1, r2, h, x, y, z):
+    k = teil("Part::Cone", name)
+    k.Placement = App.Placement(App.Vector(0, 0, 0), ROT_X)
+    for eig, t in (("Radius1", r1), ("Radius2", r2), ("Height", h),
+                   ("Placement.Base.x", x), ("Placement.Base.y", y), ("Placement.Base.z", z)):
+        ausdruck(k, eig, t)
+    return k
+ 
+ 
+x0, xb = "§Festlagerbock_X0", "§Festlagerbock_B"
+fl_teile = [
+    quader("d02_gehaeuse", xb, "§FL_Y1 - §FL_Y0", "§FL_Z1 - §FL_Z0", x0, "§FL_Y0", "§FL_Z0"),
+    quader("d02_saeule", xb + " + §FL_Saeule_Zusatz", "§FL_Y1 - §FL_Saeule_Y0", "§FL_Z0 - §Grundplatte_OK",
+           x0, "§FL_Saeule_Y0", "§Grundplatte_OK"),
+    quader("d02_fuss", xb + " + §FL_Fuss_L", "§FL_Y1 - §FL_Saeule_Y0", "§FL_Fuss_T",
+           x0, "§FL_Saeule_Y0", "§Grundplatte_OK"),
+]
+r_sitz = "(§Lager_D + §Tol_Lager) / 2"
+fl_wz = [
+    zyl_x("d02_lagersitz", r_sitz, xb + " + 2", x0 + " - 1", "§Spindel_Y", "§Spindel_Z"),
+    kegel_x("d02_fase_links", r_sitz + " + §Fase_Fuss", r_sitz, "§Fase_Fuss", x0, "§Spindel_Y", "§Spindel_Z"),
+    kegel_x("d02_fase_rechts", r_sitz, r_sitz + " + §Fase_Fuss", "§Fase_Fuss",
+            x0 + " + " + xb + " - §Fase_Fuss", "§Spindel_Y", "§Spindel_Z"),
+]
+for k, xs in ((1, "§FL_Schraube_X1"), (2, "§FL_Schraube_X2")):
+    c = teil("Part::Cylinder", "d02_schraube_%d" % k)
+    c.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    for eig, t in (("Radius", "(§M3_D + §Loch_liegend) / 2"), ("Height", "§FL_Fuss_T + 2"),
+                   ("Placement.Base.x", xs), ("Placement.Base.y", "§FL_Schraube_Y"),
+                   ("Placement.Base.z", "§Grundplatte_OK - 1")):
+        ausdruck(c, eig, t)
+    fl_wz.append(c)
+ 
+fl_basis = teil("Part::MultiFuse", "d02_basis")
+fl_basis.Shapes = fl_teile
+fl_werkzeug = teil("Part::MultiFuse", "d02_werkzeuge")
+fl_werkzeug.Shapes = fl_wz
+fl = teil("Part::Cut", "D02_Festlagerbock")
+fl.Base = fl_basis
+fl.Tool = fl_werkzeug
+fl.Label = "D02_Festlagerbock"
+if fl not in g_druck.Group:
+    g_druck.addObject(fl)
+for o in fl_teile + fl_wz + [fl_basis, fl_werkzeug]:
+    o.Visibility = False
+if App.GuiUp:
+    for o in fl_teile + fl_wz + [fl_basis, fl_werkzeug]:
+        o.ViewObject.Visibility = False
+    try:
+        fl.ViewObject.ShapeColor = (0.95, 0.55, 0.2)
+    except Exception:
+        pass
+ 
+# --------------------------------------------------------------------------- D03 Motorhalter
+# Druckrichtung: auf der rechten Fläche (Motorseite) liegend. Zentrierbund und Motorlöcher
+# stehen dann senkrecht, Fuß und Rippen wachsen nach oben. Die Fußlöcher liegen im Druck.
+mx, mt = "§Motor_X", "§Motorhalter_T"
+mh_teile = [
+    quader("d03_platte", mt, "§Motor_Kante", "§Motor_Z + §Motor_Kante / 2 - §Grundplatte_OK",
+           mx + " - " + mt, "§Motor_Y - §Motor_Kante / 2", "§Grundplatte_OK"),
+    quader("d03_fuss", "§MH_Fuss_L + " + mt, "§MH_Fuss_B", "§MH_Fuss_T",
+           mx + " - " + mt + " - §MH_Fuss_L", "§Motor_Y - §MH_Fuss_B / 2", "§Grundplatte_OK"),
+]
+for k, vz in ((1, "-"), (2, "+")):
+    y = "§Motor_Y - §MH_Rippe_Y - §MH_Rippe_T" if vz == "-" else "§Motor_Y + §MH_Rippe_Y"
+    mh_teile.append(quader("d03_rippe_%d" % k, "§MH_Fuss_L - 4", "§MH_Rippe_T", "§MH_Rippe_H",
+                           mx + " - " + mt + " - §MH_Fuss_L + 4", y, "§Grundplatte_OK + §MH_Fuss_T"))
+mh_wz = [zyl_x("d03_bund", "(§Motor_Bund_D + 2 * §Tol_Gleit) / 2", mt + " + 2", mx + " - " + mt + " - 1",
+               "§Motor_Y", "§Motor_Z")]
+for k, (dy, dz) in enumerate((("-", "-"), ("+", "-"), ("-", "+"), ("+", "+"))):
+    mh_wz.append(zyl_x("d03_motorloch_%d" % k, "§M3_D / 2", mt + " + 2", mx + " - " + mt + " - 1",
+                       "§Motor_Y %s §Motor_Loch / 2" % dy, "§Motor_Z %s §Motor_Loch / 2" % dz))
+for k, ys in ((1, "§MH_Schlitz_Y1"), (2, "§MH_Schlitz_Y2")):
+    c = teil("Part::Cylinder", "d03_fussloch_%d" % k)
+    c.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    for eig, t in (("Radius", "(§M3_D + §Loch_liegend) / 2"), ("Height", "§MH_Fuss_T + 2"),
+                   ("Placement.Base.x", "§MH_Schlitz_X"), ("Placement.Base.y", ys),
+                   ("Placement.Base.z", "§Grundplatte_OK - 1")):
+        ausdruck(c, eig, t)
+    mh_wz.append(c)
+ 
+mh_basis = teil("Part::MultiFuse", "d03_basis")
+mh_basis.Shapes = mh_teile
+mh_werkzeug = teil("Part::MultiFuse", "d03_werkzeuge")
+mh_werkzeug.Shapes = mh_wz
+mh = teil("Part::Cut", "D03_Motorhalter")
+mh.Base = mh_basis
+mh.Tool = mh_werkzeug
+mh.Label = "D03_Motorhalter"
+if mh not in g_druck.Group:
+    g_druck.addObject(mh)
+for o in mh_teile + mh_wz + [mh_basis, mh_werkzeug]:
+    o.Visibility = False
+if App.GuiUp:
+    for o in mh_teile + mh_wz + [mh_basis, mh_werkzeug]:
+        o.ViewObject.Visibility = False
+    try:
+        mh.ViewObject.ShapeColor = (0.95, 0.55, 0.2)
+    except Exception:
+        pass
+ 
+doc.recompute()
+if App.GuiUp:
+    import FreeCADGui as Gui
+    Gui.SendMsgToActiveView("ViewFit")
+ 
+ 
+def wert(alias):
+    try:
+        return float(sh.get(alias))
+    except Exception:
+        return float("nan")
+ 
+ 
+App.Console.PrintMessage(
+    "Spritzenpumpe Makro 5 fertig. Gehäuselänge %.1f mm, Spindel %.1f mm, Stange %.1f mm, "
+    "Achsabstand Riemen %.1f mm, Hub %.1f mm.\n" % (
+        wert("Gehaeuse_L"), wert("Spindel_L"), wert("Stange_L"), wert("Achsabstand"), wert("Hub")))

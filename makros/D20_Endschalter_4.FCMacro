@@ -1,0 +1,516 @@
+# -*- coding: utf-8 -*-
+# D20_Endschalter_4.FCMacro – Endschalter mit dem kleinen Hebelschalter (Typ Flanschschalter D07), Gehäuse Flachpult
+# (FreeCAD 1.1)
+#
+# Stand 10 (14.10.2026): Seit Layout_Flachpult liegt der Antrieb 8 mm tiefer (Spindel Z 32). Der große Schalter mit
+#   Rollenhebel (20 x 6,5 x 9,5) passt links nicht mehr unter das Festlager (über dem Fuß von D02 bleiben dort 14 mm),
+#   rechts läge sein Stößel unter der Fahne. Beide Endschalter sind jetzt derselbe Mikroschalter wie der
+#   Flanschschalter in D07 (12,85 x 5,8 x 6,05 mit flachem Metallhebel, Maße Schalter_* aus D07, gemessen).
+#   - Beide stehen (Länge senkrecht), die Hebelseite zeigt zur Fahne (Platte des Mitnehmers D05). Der Hebel ist unten
+#     angelenkt, die Spitze liegt oben; die Fahne drückt die Spitze an.
+#   - Das Gehäuse liegt ES_Spalt hinter der Fahne am harten Anschlag: Dort liegt der Hebel flach (Blech ES_Hebel_T),
+#     das Gehäuse bekommt keine Kraft. Der Schalter meldet, sobald die Spitze nur noch ES_Hebel_Schalt über dem
+#     Gehäuse steht, also ES_Hebel_Schalt - ES_Spalt (Vorgabe 1,3 mm) vor dem harten Anschlag.
+#   - Zu messen (Platzhalter): ES_Hebel_Frei, ES_Hebel_Schalt, ES_Hebel_T.
+#
+# Links (leere Spritze, Sicherheit): rechts neben dem Stellring, unter der Bahn des Mutterflanschs, hinter dem Wagen.
+#   Der Schalter steht in einer Tasche im Fuß von D02 vor einer Wand (Säule nach rechts verlängert, d02_es_lasche),
+#   vorn liegt die Klemmplatte D20_Klemmplatte mit den Kernlöchern. 2 x M2 x 10 mit flachem Kopf von hinten durch
+#   Langlöcher in der Wand, die Köpfe stehen ES_L_Kopf_Ueber hinten über (Nut im Unterteil, D11_D12_Flachpult).
+#   Die Langlöcher reichen nur nach links (ES_L_Stell, später schalten): In der Nennlage liegt das Gehäuse schon am
+#   Spalt zum harten Anschlag. Anschlüsse links, Kabel durch ein Fenster unten in der Säule nach links.
+#   EINBAU: D02 festschrauben, Mitnehmer ganz nach rechts. Kabel anlöten und durch das Fenster fädeln. Schalter (Hebel
+#   nach rechts, Spitze oben) und Klemmplatte etwas rechts von ihrem Platz von oben in die Tasche setzen (über dem
+#   linken Rand steht der Stellring) und nach links an die Wand schieben. Schrauben von hinten eindrehen.
+#   Einstellen: Kopf auf die gewünschte Schaltstellung fahren, Schalter nach links schieben, bis er gerade klickt,
+#   festziehen. Nachstellen bei abgehobenem Unterteil.
+# Rechts (Referenz, maximaler Hub): in der hinteren Wand von D04 unter Mutter und Feder, zum Tunnel offen, wie bisher.
+#   2 x M2 x 8 mit flachem Kopf von vorn (Tunnelseite) durch den Schalter in Kernlöcher der Wand. Kabel nach unten und
+#   in der Nut an der Unterkante von D04 nach links. Feineinstellung mit Beilagen hinter dem Schalter (ES_Beilage).
+# Fußschrauben von D02: M3 x 10 Senkkopf (ISO 10642), Kopf 1 mm unter der Oberseite des Fußes (FL_Senk_Z), Spitze
+#   bündig mit der Unterseite der Grundplatte (Mutter dort in der Tasche).
+#
+# Ersetzt D20_Endschalter_3 (Stand 9, großer Schalter mit Rolle und Stößel; Archiv makros/alt/Stand_2026-10-14_vor_Flachpult).
+# Ändert:
+#   - D02_Festlagerbock: Tasche, Fenster, Langlöcher, Senkungen der Fußschrauben (Werkzeuge), Wand (Basis). Die Teile
+#     von Stand 9 und von D02_Korrektur_1 Stand 1 (Einschubgasse, Hebelgang, Fußrippen) werden entfernt.
+#   - D04_Zell_Lagerbock: Tasche, Kabelweg, Kernlöcher (Werkzeuge).
+#   - K_Endschalter_links / K_Endschalter_rechts (Kaufteile), D20_Klemmplatte (Druckteil).
+#   Das Basis-Makro bzw. D04 setzen das zurück, danach dieses Makro wieder ausführen.
+# Druck D20_Klemmplatte: flach liegend, PETG.
+# Reihenfolge: nach D04, D05 (mit D05_Korrektur_3), D07 (Schalter_*) und Kaufteile_Elektronik, vor D02_Korrektur_1.
+import sys, importlib, math
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+d02_wz = doc.getObject("d02_werkzeuge")
+d02_b = doc.getObject("d02_basis")
+d04_obj = None
+for o in doc.Objects:
+    if o.Label == "D04_Zell_Lagerbock":
+        d04_obj = o
+if d02_wz is None or d02_b is None or d04_obj is None or H._zelle("ZM_Y1") is None:
+    raise RuntimeError("D02, D04 oder D05 fehlt. Erst Basis-Makro, D04 und D05 ausführen.")
+if H._zelle("Schalter_L") is None or H._zelle("FG_Kopf_T") is None:
+    raise RuntimeError("Erst D07_Flanschgabel_4 ausführen (Maße des Schalters, Schalter_*).")
+d04_wz = d04_obj.Tool
+
+# --------------------------------------------------------------------------- Tabelle
+F = {
+    "ES_L_KP_T": "2.5",
+    "ES_L_Y": "=Schiene_Y + Wagen_B / 2 + ES_L_KP_Abst + ES_L_KP_T + Schalter_B / 2",
+    "ES_L_X1": "=Mitnehmer_X - X_Puffer - ES_Spalt",
+    "ES_L_Z0": "=ES_L_Z1 - Schalter_L",
+    "ES_L_Boden": "=ES_L_Z0 - ES_Luft",
+    "ES_L_KP_Z0": "=ES_L_Z0",
+    "ES_L_KP_Z1": "=Spindel_Z - sqrt((Mutter_Flansch_D / 2) ^ 2 - (ES_L_Y - Schalter_B / 2 - ES_L_KP_T - Spindel_Y) ^ 2)"
+                  " - ES_L_Luft_Oben",
+    "ES_L_Stell": "2",
+    "ES_R_Y": "=ZM_Basis_Y1 + ES_R_Kopf_Luft + FG_Kopf_T + Schalter_B / 2",
+    "ES_R_X1": "=Mitnehmer_X + Mitnehmer_T + Hub + X_Puffer + ES_Spalt",
+    "ES_R_Z0": "=ES_R_Z1 - Schalter_L",
+}
+T = {
+    "ES_L_KP_T": "Links: Klemmplatte, Dicke (Y)",
+    "ES_L_Y": "Links: Schaltermitte Y (hinter Wagen und Klemmplatte)",
+    "ES_L_X1": "Links: Gehäuseoberseite (Hebelseite) X, ES_Spalt vor der Fahne am harten Anschlag",
+    "ES_L_Z0": "Links: Unterkante des Schalters",
+    "ES_L_Boden": "Links: Boden der Tasche im Fuß von D02",
+    "ES_L_KP_Z0": "Links: Klemmplatte, Unterkante",
+    "ES_L_KP_Z1": "Links: Klemmplatte, Oberkante (ES_L_Luft_Oben unter dem Mutterflansch)",
+    "ES_L_Stell": "Links: Stellweg nach links (später schalten), Langlöcher in der Wand",
+    "ES_R_Y": "Rechts: Schaltermitte Y (Schraubenköpfe vorn hinter der Mitnehmer-Grundplatte)",
+    "ES_R_X1": "Rechts: Gehäuseoberseite (Hebelseite) X, ES_Spalt hinter der Fahne am harten Anschlag",
+    "ES_R_Z0": "Rechts: Unterkante des Schalters",
+}
+alt = H.wert("ES_Version") if H._zelle("ES_Version") else 0.0
+if alt != alt:
+    alt = 0.0
+ueber = {"ES_Version": "10"}
+if alt < 10:
+    # Stand 10: kleiner Hebelschalter statt großem Schalter mit Rolle (Antrieb 8 mm tiefer, Layout_Flachpult)
+    ueber.update(F)
+H.param_ergaenzen("Endschalter D20 (Stand 10)", [
+    ("ES_Version", "10", "", "Stand des Makros D20", "fest"),
+    ("ES_Hebel_T", "0.3", "mm", "Endschalter (wie Flanschschalter): Blechdicke des Hebels (messen)", "Platzhalter"),
+    ("ES_Hebel_Frei", "3", "mm", "Endschalter: Hebelspitze frei über der Gehäuseoberseite (messen)", "Platzhalter"),
+    ("ES_Hebel_Schalt", "1.8", "mm", "Endschalter: Hebelspitze im Schaltpunkt über der Gehäuseoberseite (messen)", "Platzhalter"),
+    ("ES_Spalt", "=ES_Hebel_T + 0.2", "mm", "Gehäuseoberseite bis Fahne am harten Anschlag (Hebel flach, 0,2 Luft)", "Formel"),
+    ("ES_Luft", "0.15", "mm", "Luft in den Taschen (je Seite)", "Annahme"),
+    ("ES_Beilage", "0", "mm", "Rechts: Platz hinter dem Schalter für Beilagen (0 bei Verschraubung)", "Annahme"),
+    ("ES_M2_Durch", "2.4", "mm", "M2 Durchgangsloch", "Annahme"),
+    ("ES_M2_Kern", "1.6", "mm", "M2 Kernloch (Schraube schneidet selbst)", "Annahme"),
+    ("ES_M3_Senk_D", "6.2", "mm", "Fußschrauben M3 Senkkopf: Senkungsdurchmesser (Kopf DIN 7991 Ø6,0 + Luft)", "Annahme"),
+    ("FL_Senk_Z", "=Grundplatte_Z + 10", "mm", "Fußschrauben D02 (M3 x 10 Senkkopf): Oberkante Kopf, Spitze bündig mit "
+     "der Unterseite der Grundplatte", "Formel"),
+    # links
+    ("ES_L_KP_Abst", "0.8", "mm", "Links: Klemmplatte bis Wagen (Y)", "Annahme"),
+    ("ES_L_KP_T", F["ES_L_KP_T"], "mm", T["ES_L_KP_T"], "Annahme"),
+    ("ES_L_KP_Luft", "0.2", "mm", "Links: Klemmplatte, Luft in der Tasche (je Seite)", "Annahme"),
+    ("ES_L_Luft_Oben", "0.5", "mm", "Links: Luft zwischen Schalter bzw. Klemmplatte und Mutterflansch", "Annahme"),
+    ("ES_L_Taschen_Luft", "0.3", "mm", "Links: Spiel der Tasche je Seite", "Annahme"),
+    ("ES_L_Y", F["ES_L_Y"], "mm", T["ES_L_Y"], "Formel"),
+    ("ES_L_X1", F["ES_L_X1"], "mm", T["ES_L_X1"], "Formel"),
+    ("ES_L_Z1", "=Spindel_Z - sqrt((Mutter_Flansch_D / 2) ^ 2 - (ES_L_Y - Schalter_B / 2 - Spindel_Y) ^ 2) - ES_L_Luft_Oben"
+     " - Schalter_Hebel_Ueber", "mm", "Links: Oberkante des Schalters (Hebelspitze ES_L_Luft_Oben unter dem Mutterflansch)",
+     "Formel"),
+    ("ES_L_Z0", F["ES_L_Z0"], "mm", T["ES_L_Z0"], "Formel"),
+    ("ES_L_Boden", F["ES_L_Boden"], "mm", T["ES_L_Boden"], "Formel"),
+    ("ES_L_Gasse", "3.5", "mm", "Links: Tasche reicht so weit rechts über den Schalter (Einsetzen neben dem Stellring)", "Annahme"),
+    ("ES_L_Wand_Y0", "=ES_L_Y + Schalter_B / 2 + ES_L_Taschen_Luft", "mm", "Links: Vorderseite der Wand hinter dem Schalter", "Formel"),
+    ("ES_L_Loch_X", "=ES_L_X1 - Schalter_Loch_Oben", "mm", "Links: Befestigungslöcher X (Nennlage)", "Formel"),
+    ("ES_L_Stell", F["ES_L_Stell"], "mm", T["ES_L_Stell"], "Annahme"),
+    ("ES_L_Schraube_L", "10", "mm", "Links: M2 mit flachem Kopf (wie am Flanschschalter), Länge unter Kopf", "Annahme"),
+    ("ES_L_Kopf_D", "=FG_Kopf_D + 0.4", "mm", "Links: Kopfsenkung für den flachen M2-Kopf, Durchmesser", "Formel"),
+    ("ES_L_Kopf_T", "=FG_Kopf_T", "mm", "Links: flacher M2-Kopf, Höhe", "Formel"),
+    ("ES_L_Kopf_Ueber", "=ES_L_Kopf_T - 0.3", "mm", "Links: flacher Kopf steht so weit hinten aus D02 (0,3 in der Senkung, "
+     "Rest in der Nut des Unterteils)", "Formel"),
+    ("ES_L_Nut_T", "=FL_Y1 + ES_L_Kopf_Ueber + 0.2 - (Gehaeuse_T - Wand)", "mm",
+     "Links: Nut innen in der Rückwand des Unterteils für die M2-Köpfe, Tiefe (0,2 Luft)", "Formel"),
+    ("ES_L_KP_Z0", F["ES_L_KP_Z0"], "mm", T["ES_L_KP_Z0"], "Formel"),
+    ("ES_L_KP_Z1", F["ES_L_KP_Z1"], "mm", T["ES_L_KP_Z1"], "Formel"),
+    # rechts
+    ("ES_R_Kopf_Luft", "0.8", "mm", "Rechts: Schraubenköpfe vor dem Schalter bis Mitnehmer-Grundplatte (Y)", "Annahme"),
+    ("ES_R_Y", F["ES_R_Y"], "mm", T["ES_R_Y"], "Formel"),
+    ("ES_R_X1", F["ES_R_X1"], "mm", T["ES_R_X1"], "Formel"),
+    ("ES_R_Z1", "=Spindel_Z - sqrt((max(Mutter2_Bund_D; Feder_D) / 2 + 0.5) ^ 2 - (ES_R_Y - Schalter_B / 2 - Spindel_Y) ^ 2)"
+     " - 0.5 - Schalter_Hebel_Ueber", "mm", "Rechts: Oberkante des Schalters (unter Mutterbund und Feder, 1 mm Luft)", "Formel"),
+    ("ES_R_Z0", F["ES_R_Z0"], "mm", T["ES_R_Z0"], "Formel"),
+    ("ES_R_Schraube_L", "8", "mm", "Rechts: M2 mit flachem Kopf, Länge unter Kopf", "Annahme"),
+], ueberschreiben=ueber)
+if alt < 10:
+    for a, t in T.items():
+        z = H._zelle(a)
+        if z:
+            sh.set("A%d" % H._zeile(z), t)
+doc.recompute()
+w = H.wert
+
+
+def objekt(label):
+    for o in doc.Objects:
+        if o.Label == label:
+            return o
+    return None
+
+
+def weg(namen):
+    """Hilfsobjekte entfernen, sobald sie nirgends mehr benutzt werden (auch Kinder von Booleschen Objekten)."""
+    for _ in range(4):
+        for n in list(namen):
+            o = doc.getObject(n)
+            if o is None or o.InList:
+                continue
+            kinder = list(getattr(o, "Shapes", None) or []) + [getattr(o, a, None) for a in ("Base", "Tool")]
+            doc.removeObject(n)
+            for k in kinder:
+                if k is not None and doc.getObject(k.Name) is not None and k.Name not in namen:
+                    namen = list(namen) + [k.Name]
+
+
+# Alte Platzhalter aus Kaufteile_Elektronik (K_Endschalter_Min/Max) entfernen
+for o in list(doc.Objects):
+    if doc.getObject(o.Name) is None:
+        continue
+    if o.Label.startswith(("K_Endschalter_Min", "K_Endschalter_Max")):
+        for g in list(o.InList):
+            if g.isDerivedFrom("App::DocumentObjectGroup"):
+                g.removeObject(o)
+        weg([o.Name])
+weg([o.Name for o in doc.Objects if o.Name.startswith(("k_es_min", "k_es_max"))])
+doc.recompute()
+
+# Anschlagfläche von D04 rechts messen (Fahne trifft die hintere Wand)
+y_m, z_m = w("ES_R_Y"), w("ES_R_Z0") + w("Schalter_L") / 2
+strahl = Part.LineSegment(App.Vector(w("Mitnehmer_X"), y_m, z_m), App.Vector(w("Gehaeuse_L"), y_m, z_m)).toShape()
+schnitt = d04_obj.Base.Shape.common(strahl)
+if not schnitt.Edges:
+    raise RuntimeError("Hintere Wand von D04 nicht gefunden (Y %.1f, Z %.1f)." % (y_m, z_m))
+x_d04 = min(e.BoundBox.XMin for e in schnitt.Edges)
+H.param_ergaenzen("Endschalter D20 (Stand 10)", [("ES_R_X0", "%.3f" % x_d04, "mm", "Rechts: Anschlagfläche von D04 (gemessen)",
+                                                   "D04 gemessen")], ueberschreiben={"ES_R_X0": "%.3f" % x_d04})
+doc.recompute()
+
+EB, EH, EL = "§Schalter_B", "§Schalter_H", "§Schalter_L"
+LU, TL, SL = "§ES_Luft", "§ES_L_Taschen_Luft", "§ES_L_Stell"
+SX1 = "(§Festlagerbock_X0 + §Festlagerbock_B + §FL_Saeule_Zusatz)"     # rechte Fläche der Säule von D02
+KPY0 = "(§ES_L_Y - %s / 2 - §ES_L_KP_T)" % EB                          # Vorderseite der Klemmplatte
+KZ = ["§ES_L_Z0 + %s / 2 %s §Schalter_Loch_Abstand / 2" % (EL, vz) for vz in ("-", "+")]
+XL = "§ES_L_Loch_X"
+KOPF_T = "(§ES_L_Kopf_T - §ES_L_Kopf_Ueber)"                           # so tief sitzt der flache Kopf in der Wand
+
+# --------------------------------------------------------------------------- links: D02
+TX0 = "(§ES_L_X1 - %s - %s - §Schalter_Pin_L - 0.5)" % (EH, SL)       # Tasche links: Anschlüsse bei vollem Stellweg
+d02_neu = [
+    # Tasche für Schalter und Klemmplatte im Fuß, nach oben offen, rechts ES_L_Gasse länger (Einsetzen)
+    H.quader("d02_es_tasche", "§ES_L_X1 + §ES_L_Gasse - %s" % TX0, "§ES_L_Wand_Y0 - (%s - §ES_L_KP_Luft)" % KPY0,
+             "§ES_L_Z1 + 6 - §ES_L_Boden", TX0, "%s - §ES_L_KP_Luft" % KPY0, "§ES_L_Boden"),
+    # Kabelweg unten durch die Säule nach links
+    H.quader("d02_es_fenster", "%s + 0.5 - (§Festlagerbock_X0 - 1)" % TX0, "%s - 1.2" % EB, "5",
+             "§Festlagerbock_X0 - 1", "§ES_L_Y - %s / 2 + 0.6" % EB, "§ES_L_Boden"),
+]
+
+
+def langloch(name, r, laenge, y0, z):
+    """Langloch in Y-Richtung von XL - Stellweg bis XL (nur nach links)."""
+    teile = [H.zyl_y(name + e, r, laenge, x, y0, z) for e, x in (("a", "%s - %s" % (XL, SL)), ("b", XL))]
+    teile.append(H.quader(name + "m", SL, laenge, "2 * %s" % r, "%s - %s" % (XL, SL), y0, "%s - %s" % (z, r)))
+    return teile
+
+
+for k, z in enumerate(KZ, 1):
+    # M2 x 10 mit flachem Kopf von hinten: Kopfsenkung und Durchgangs-Langloch in der Wand, Gewinde in der Klemmplatte
+    d02_neu += langloch("d02_es_m2_kopf_%d" % k, "§ES_L_Kopf_D / 2", "%s + 1" % KOPF_T, "§FL_Y1 - %s" % KOPF_T, z)
+    d02_neu += langloch("d02_es_m2_durch_%d" % k, "(§ES_M2_Durch + §Loch_liegend) / 2", "§FL_Y1 - §ES_L_Y + 1", "§ES_L_Y", z)
+
+
+def m3_senkung(k, x):
+    """90°-Senkung für die Fußschraube M3 x 10 Senkkopf, Kopf bei FL_Senk_Z (unter der Oberseite des Fußes)."""
+    c = H.teil("Part::Cone", "d02_es_m3_senk_%d" % k)
+    c.Placement = App.Placement()
+    r_loch = "(§M3_D + §Loch_liegend) / 2"
+    r_senk = "(§ES_M3_Senk_D + §Loch_liegend) / 2"
+    h = "(%s - %s)" % (r_senk, r_loch)
+    H.ausdruck(c, "Radius1", r_loch)
+    H.ausdruck(c, "Radius2", r_senk)
+    H.ausdruck(c, "Height", h)
+    H.ausdruck(c, "Placement.Base.x", x)
+    H.ausdruck(c, "Placement.Base.y", "§FL_Schraube_Y")
+    H.ausdruck(c, "Placement.Base.z", "§FL_Senk_Z - %s" % h)
+    z = H.zyl_z("d02_es_m3_kopf_%d" % k, r_senk, "§Grundplatte_OK + §FL_Fuss_T + 1 - §FL_Senk_Z", x, "§FL_Schraube_Y", "§FL_Senk_Z")
+    return [c, z]
+
+
+for k, xs in ((1, "§FL_Schraube_X1"), (2, "§FL_Schraube_X2")):
+    d02_neu += m3_senkung(k, xs)
+
+# Wand hinter dem Schalter: Säule nach rechts bis zur Gehäuseoberseite verlängert (hinter der Fahne, Y > ZM_Y1)
+lasche = H.quader("d02_es_lasche", "§ES_L_X1 - (%s - 1)" % SX1, "§FL_Y1 - §ES_L_Wand_Y0", "§ES_L_Z1 + 2 - §Grundplatte_OK",
+                  "%s - 1" % SX1, "§ES_L_Wand_Y0", "§Grundplatte_OK")
+# Teile von Stand 9 und von D02_Korrektur_1 Stand 1, die entfallen
+ALT_WZ = {"d02_es_gasse", "d02_es_kp_oeffnung", "d02_es_tasche_verl", "d02_hebelgang"}
+ALT_BASIS = {"d02_rippe_vorn", "d02_rippe_hinten"}
+neu_namen = {o.Name for o in d02_neu}
+d02_wz.Shapes = [o for o in d02_wz.Shapes if o.Name not in neu_namen and o.Name not in ALT_WZ] + d02_neu
+d02_b.Shapes = [o for o in d02_b.Shapes if o is not lasche and o.Name not in ALT_BASIS] + [lasche]
+H._verstecken(d02_neu + [lasche])
+doc.recompute()
+weg(sorted(ALT_WZ | ALT_BASIS))
+
+# --------------------------------------------------------------------------- links: Klemmplatte D20
+kp = H.bauteil("D20_Klemmplatte",
+               [H.quader("d20_kp_platte", EH, "§ES_L_KP_T", "§ES_L_KP_Z1 - §ES_L_KP_Z0", "§ES_L_X1 - %s" % EH, KPY0,
+                         "§ES_L_KP_Z0")],
+               [H.zyl_y("d20_kp_kern_%d" % (k + 1), "§ES_M2_Kern / 2", "§ES_L_KP_T + 2", XL, "%s - 1" % KPY0, z)
+                for k, z in enumerate(KZ)])
+
+# --------------------------------------------------------------------------- rechts: D04
+XR = "§ES_R_X1"
+XR_HINTEN = "(%s + %s + %s + §ES_Beilage)" % (XR, EH, LU)            # Rückseite der Tasche (Anschlussseite)
+d04_neu = [
+    # Tasche in der hinteren Wand, zur Fahne und zum Tunnel offen
+    H.quader("d04_es_tasche", "%s + %s + §ES_Beilage + 1" % (EH, LU), "%s + 2 * %s" % (EB, LU), "%s + 2 * %s" % (EL, LU),
+             "%s - 1" % XR, "§ES_R_Y - %s / 2 - %s" % (EB, LU), "§ES_R_Z0 - %s" % LU),
+    # Anschlüsse und Kabel nach unten bis zur Nut
+    H.quader("d04_es_anschluss", "§Schalter_Pin_L + 0.5", "§ZB_Y1 - 2 - (§ES_R_Y - 1.5)", "§ES_R_Z1 - 0.5 - (§Grundplatte_OK - 1)",
+             XR_HINTEN, "§ES_R_Y - 1.5", "§Grundplatte_OK - 1"),
+    # Kabelnut an der Unterkante hinten, nach links bis vor D04
+    H.quader("d04_es_nut", "%s + §Schalter_Pin_L + 0.5 - (§Zelle_X - §ZB_Fuss_L - 2)" % XR_HINTEN,
+             "3", "3.5", "§Zelle_X - §ZB_Fuss_L - 2", "§ZB_Y1 - 2.5", "§Grundplatte_OK - 1"),
+]
+XR_LOCH = "§ES_R_X1 + §Schalter_Loch_Oben"
+KZR = ["§ES_R_Z0 + %s / 2 %s §Schalter_Loch_Abstand / 2" % (EL, vz) for vz in ("-", "+")]
+for k, zr in enumerate(KZR, 1):
+    # M2 x 8 von vorn (Tunnelseite) durch den Schalter, Kernloch sackförmig in der hinteren Wand
+    d04_neu.append(H.zyl_y("d04_es_m2_kern_%d" % k, "§ES_M2_Kern / 2", "§ES_R_Schraube_L - %s + 0.2" % EB, XR_LOCH,
+                           "§ES_R_Y + %s / 2" % EB, zr))
+d04_wz.Shapes = [o for o in d04_wz.Shapes if o not in d04_neu] + d04_neu
+H._verstecken(d04_neu)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Kaufteile
+V = App.Vector
+
+
+def schalter(p, x1, s, y_m, z0):
+    """Schalter wie der Flanschschalter: Gehäuseoberseite (Hebelseite) bei x1, Hebel zeigt in Richtung s (+1/-1)."""
+    xo = "%s - %s" % (x1, EH) if s > 0 else x1                       # kleinste X des Gehäuses
+    koerper = H.quader(p + "_koerper", EH, EB, EL, xo, "%s - %s / 2" % (y_m, EB), z0)
+    x_loch = "%s %s §Schalter_Loch_Oben" % (x1, "-" if s > 0 else "+")
+    loecher = [H.zyl_y(p + "_loch_%d" % k, "1.1", "%s + 2" % EB, x_loch, "%s - %s / 2 - 1" % (y_m, EB),
+                       "%s + %s / 2 %s §Schalter_Loch_Abstand / 2" % (z0, EL, vz)) for k, vz in ((1, "-"), (2, "+"))]
+    k = H.teil("Part::Cut", p + "_gehaeuse")
+    w_ = H.teil("Part::MultiFuse", p + "_loecher")
+    w_.Shapes = loecher
+    k.Base, k.Tool = koerper, w_
+    H._verstecken([koerper, w_] + loecher)
+    teile = [k]
+    xa = "%s - %s - §Schalter_Pin_L" % (x1, EH) if s > 0 else "%s + %s" % (x1, EH)
+    for i, anteil in enumerate((0.15, 0.5, 0.85)):
+        teile.append(H.quader(p + "_anschluss_%d" % (i + 1), "§Schalter_Pin_L", "0.5", "2", xa,
+                              "%s - 0.25" % y_m, "%s + %s * %s - 1" % (z0, EL, anteil)))
+    return teile
+
+
+def hebel(name, x1, s, y_m, z0, z1):
+    """Metallhebel in freier Lage: unten angelenkt, Spitze ES_Hebel_Frei vor der Gehäuseoberseite (Part::Feature)."""
+    p0 = V(x1 + s * 0.3, y_m, z0 + 1.0)
+    p1 = V(x1 + s * w("ES_Hebel_Frei"), y_m, z1 + w("Schalter_Hebel_Ueber"))
+    d = p1 - p0
+    hb, t = w("Schalter_Hebel_B"), w("ES_Hebel_T")
+    form = Part.makeBox(d.Length, hb, t, V(0, -hb / 2, -t / 2))
+    form.rotate(V(0, 0, 0), V(0, 1, 0), -math.degrees(math.atan2(d.z, d.x)))
+    form.translate(p0)
+    o = H.teil("Part::Feature", name)
+    o.Shape = form
+    return o
+
+
+links = schalter("k_esl", "§ES_L_X1", 1, "§ES_L_Y", "§ES_L_Z0")
+links.append(hebel("k_esl_hebel", w("ES_L_X1"), 1, w("ES_L_Y"), w("ES_L_Z0"), w("ES_L_Z1")))
+for k, z in enumerate(KZ, 1):
+    links.append(H.zyl_y("k_esl_schraube_%d" % k, "§FG_Kopf_D / 2", "§FG_Kopf_T", XL, "§FL_Y1 - %s" % KOPF_T, z))
+rechts = schalter("k_esr", "§ES_R_X1", -1, "§ES_R_Y", "§ES_R_Z0")
+rechts.append(hebel("k_esr_hebel", w("ES_R_X1"), -1, w("ES_R_Y"), w("ES_R_Z0"), w("ES_R_Z1")))
+for k, zr in enumerate(KZR, 1):
+    rechts.append(H.zyl_y("k_esr_schraube_%d" % k, "§FG_Kopf_D / 2", "§FG_Kopf_T", XR_LOCH,
+                          "§ES_R_Y - %s / 2 - §FG_Kopf_T" % EB, zr))
+H.kaufteil("K_Endschalter_links", links, H.DUNKEL)
+H.kaufteil("K_Endschalter_rechts", rechts, H.DUNKEL)
+doc.recompute()
+weg(["k_esl_rolle", "k_esr_stoessel", "k_es_links", "k_es_rechts"])
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-56s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-56s %6.2f mm\n" % (text, wert))
+
+
+def kreis_unten(r, y):
+    """Unterkante eines Kreises um die Spindelachse (Radius r) an der Stelle y."""
+    dy = abs(y - w("Spindel_Y"))
+    return w("Spindel_Z") - math.sqrt(r * r - dy * dy) if dy < r else 1e9
+
+
+App.Console.PrintMessage("\nD20 Endschalter (Stand 10), Prüfung:\n")
+B, L, Hs = w("Schalter_B"), w("Schalter_L"), w("Schalter_H")
+hb, ueb = w("Schalter_Hebel_B"), w("Schalter_Hebel_Ueber")
+x1l, yl, z0l, z1l = w("ES_L_X1"), w("ES_L_Y"), w("ES_L_Z0"), w("ES_L_Z1")
+x1r, yr, z0r, z1r = w("ES_R_X1"), w("ES_R_Y"), w("ES_R_Z0"), w("ES_R_Z1")
+wagen_y1 = w("Schiene_Y") + w("Wagen_B") / 2
+kpy0 = yl - B / 2 - w("ES_L_KP_T")
+fahne_l = w("Mitnehmer_X")                                       # linke Fläche der Fahne bei Kopf_Pos 0
+fahne_r = w("Mitnehmer_X") + w("Mitnehmer_T") + w("Hub")          # rechte Fläche bei voller Spritze
+pruefe("Hebel am harten Anschlag flach, Gehäuse ohne Kraft (Spalt - Blech)", w("ES_Spalt") - w("ES_Hebel_T"), 0.15)
+pruefe("Schaltpunkt vor dem harten Anschlag (Hebel_Schalt - Spalt)", w("ES_Hebel_Schalt") - w("ES_Spalt"), 0.5)
+App.Console.PrintMessage("  links:  Hebel berührt die Fahne bei Kopf_Pos %+.2f, schaltet bei %+.2f (Stellweg bis %+.2f), "
+                         "harter Anschlag bei %+.2f\n"
+                         % (x1l + w("ES_Hebel_Frei") - fahne_l, x1l + w("ES_Hebel_Schalt") - fahne_l,
+                            x1l - w("ES_L_Stell") + w("ES_Hebel_Schalt") - fahne_l, -w("X_Puffer")))
+App.Console.PrintMessage("  rechts: Hebel berührt die Fahne bei Hub %+.2f, schaltet bei Hub %+.2f, harter Anschlag bei "
+                         "Hub %+.2f\n" % (x1r - w("ES_Hebel_Frei") - fahne_r, x1r - w("ES_Hebel_Schalt") - fahne_r,
+                                          w("X_Puffer")))
+# links
+pruefe("links: Klemmplatte bis Wagen (Y)", kpy0 - wagen_y1, 0.8)
+pruefe("links: Hebel innerhalb der Fahne (Y)", w("ZM_Y1") - (yl + hb / 2), 0.3)
+pruefe("links: Wand hinter dem Schalter bis Fahne (Y)", w("ES_L_Wand_Y0") - w("ZM_Y1"), 0.4)
+kopf_t = w("ES_L_Kopf_T") - w("ES_L_Kopf_Ueber")
+pruefe("links: Wand unter der Kopfsenkung (Y)", w("FL_Y1") - kopf_t - w("ES_L_Wand_Y0"), 1.2)
+pruefe("links: Gehäuse unter dem Mutterflansch (Z)", kreis_unten(w("Mutter_Flansch_D") / 2, yl - B / 2) - z1l, 0.4)
+pruefe("links: Hebelspitze unter dem Mutterflansch (Z)", kreis_unten(w("Mutter_Flansch_D") / 2, yl - hb / 2) - (z1l + ueb), 0.4)
+pruefe("links: Klemmplatte unter dem Mutterflansch (Z)", kreis_unten(w("Mutter_Flansch_D") / 2, kpy0) - w("ES_L_KP_Z1"), 0.4)
+if x1l - Hs - w("ES_L_Stell") < w("Stellring_X0") + w("Stellring_B"):
+    pruefe("links: Schalter unter dem Stellring (Z)", kreis_unten(w("Stellring_D") / 2, yl - B / 2) - (z1l + ueb), 0.5)
+    pruefe("links: Klemmplatte unter dem Stellring (Z)", kreis_unten(w("Stellring_D") / 2, kpy0) - w("ES_L_KP_Z1"), 0.5)
+pruefe("links: Fahne deckt die Hebelspitze (Z)", z1l + ueb - 0.5 - w("ZM_Z0"), 1.5)
+pruefe("links: Boden der Tasche über der Grundplatte (Z)", w("ES_L_Boden") - w("Grundplatte_OK"), 1.5)
+spitze = w("FL_Y1") - kopf_t - w("ES_L_Schraube_L")
+pruefe("links: M2 x %.0f, Gewinde in der Klemmplatte (Y)" % w("ES_L_Schraube_L"), kpy0 + w("ES_L_KP_T") - max(spitze, kpy0), 1.8)
+pruefe("links: Schraubenspitze bis Wagen (Y)", spitze - wagen_y1, 0.5)
+pruefe("links: Kopfsenkung unter der Oberkante der Wand (Z)", z1l + 2 - (z0l + L / 2 + w("Schalter_Loch_Abstand") / 2
+                                                                         + w("ES_L_Kopf_D") / 2), 0.8)
+pruefe("links: Einsetzen: Tasche rechts vom Stellring frei (X)",
+       x1l + w("ES_L_Gasse") - Hs - (w("Stellring_X0") + w("Stellring_B")), 0.3)
+if H._zelle("FL_Schraube_Versatz_X"):
+    pruefe("links: Tasche bis Senkung der Fußschraube 1 (X)",
+           w("FL_Schraube_X1") - w("ES_M3_Senk_D") / 2 - (x1l + w("ES_L_Gasse")), 1.0)
+else:                                    # Neuaufbau: D02_Korrektur_1 versetzt die Fußschrauben erst danach (und prüft)
+    App.Console.PrintMessage("  Info      links: Fußschrauben noch an der alten Stelle, D02_Korrektur_1 versetzt und prüft sie\n")
+pruefe("Fußschrauben: Kopf unter der Oberseite des Fußes (Z)", w("Grundplatte_OK") + w("FL_Fuss_T") - w("FL_Senk_Z"), 0.5)
+pruefe("Fußschrauben: Senkung über der Grundplatte (Z)",
+       w("FL_Senk_Z") - (w("ES_M3_Senk_D") - w("M3_D")) / 2 - w("Grundplatte_OK"), 1.0)
+# rechts
+r_bund = max(w("Mutter2_Bund_D"), w("Feder_D")) / 2
+pruefe("rechts: Gehäuse unter Mutterbund und Feder (Z)", kreis_unten(r_bund, yr - B / 2) - z1r, 0.8)
+pruefe("rechts: Hebel innerhalb der Fahne (Y)", w("ZM_Y1") - (yr + hb / 2), 0.3)
+pruefe("rechts: Fahne deckt die Hebelspitze (Z)", z1r + ueb - 0.5 - w("ZM_Z0"), 1.5)
+pruefe("rechts: Schraubenköpfe bis Mitnehmer-Grundplatte (Y)", yr - B / 2 - w("FG_Kopf_T") - w("ZM_Basis_Y1"), 0.5)
+pruefe("rechts: M2 x %.0f, Spitze vor der Rückseite von D04 (Y)" % w("ES_R_Schraube_L"),
+       w("ZB_Y1") - (yr - B / 2 + w("ES_R_Schraube_L")), 0.2)
+pruefe("rechts: M2 x %.0f, Gewinde in der Wand (Y)" % w("ES_R_Schraube_L"),
+       yr - B / 2 + w("ES_R_Schraube_L") - (yr + B / 2 + w("ES_Luft") + w("ES_Beilage")), 1.5)
+pruefe("rechts: Anschlag D04 hinter der Endlage (X)", w("ES_R_X0") - fahne_r, 0.5)
+pruefe("rechts: Fahne am harten Anschlag vor D04 (X)", w("ES_R_X0") - (fahne_r + w("X_Puffer")), 0.3)
+for t in (objekt("D02_Festlagerbock"), d04_obj, kp):
+    if t is not None and (not t.Shape.isValid() or len(t.Shape.Solids) != 1):
+        App.Console.PrintWarning("  %s ist ungültig oder mehrteilig, bitte melden\n" % t.Label)
+
+# Stellweg links: Schalter und Klemmplatte ganz links im Langloch gegen D02
+esl, d02_o = objekt("K_Endschalter_links"), objekt("D02_Festlagerbock")
+if esl is not None and d02_o is not None:
+    v_ = []
+    for form_ in (esl.Shape, kp.Shape):
+        t_ = form_.copy()
+        t_.translate(V(-w("ES_L_Stell"), 0, 0))
+        try:
+            v_.append(t_.common(d02_o.Shape).Volume)
+        except Exception:
+            v_.append(-1.0)
+    if max(v_) > 0.05 or min(v_) < 0:
+        App.Console.PrintWarning("  ÜBERSCHNEIDUNG links am Ende des Stellwegs (-%.1f mm): Schalter %.2f, Klemmplatte %.2f mm³ "
+                                 "mit D02\n" % (w("ES_L_Stell"), v_[0], v_[1]))
+    else:
+        App.Console.PrintMessage("  ok        links: Stellweg -%.1f mm frei (Schalter und Klemmplatte)\n" % w("ES_L_Stell"))
+
+eigene = [objekt("K_Endschalter_links"), objekt("K_Endschalter_rechts"), objekt("D02_Festlagerbock"), d04_obj,
+          objekt("D05_Mitnehmer"), kp]
+alle = []
+for g in ("01_Kaufteile", "02_Druckteile"):
+    grp = objekt(g)
+    if grp is not None:
+        alle += [o for o in grp.Group if hasattr(o, "Shape")]
+erlaubt = {("D05_Mitnehmer", "K_Endschalter_rechts"), ("D05_Mitnehmer", "K_Endschalter_links"), ("D05_Mitnehmer", "K_Mutter"),
+           ("D05_Mitnehmer", "K_Wagen"), ("D05_Mitnehmer", "K_Stange"),
+           ("D02_Festlagerbock", "K_Festlager_links"), ("D02_Festlagerbock", "K_Festlager_rechts"),
+           ("D04_Zell_Lagerbock", "K_Loslager"), ("D04_Zell_Lagerbock", "K_Buchse"), ("D04_Zell_Lagerbock", "K_Waegezelle"),
+           ("D04_Zell_Lagerbock", "K_Spindel"), ("D02_Festlagerbock", "K_Spindel")}
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+gesehen = set()
+try:
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub"),
+                          ("rechter Anschlag", "=Hub + X_Puffer")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in eigene:
+            if a is None:
+                continue
+            for b in alle:
+                if b is a or (a.Label, b.Label) in erlaubt or (b.Label, a.Label) in erlaubt:
+                    continue
+                key = tuple(sorted((a.Label, b.Label))) + (stellung,)
+                if key in gesehen:
+                    continue
+                gesehen.add(key)
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 0.05:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.2f mm³\n" % (stellung, a.Label, b.Label, v))
+        # Gehäuse der Schalter dürfen die Fahne auch am harten Anschlag nicht berühren (nur der Hebel)
+        d05 = objekt("D05_Mitnehmer")
+        for p in ("k_esl_gehaeuse", "k_esr_gehaeuse"):
+            g_ = doc.getObject(p)
+            if d05 is not None and g_ is not None:
+                abst = g_.Shape.distToShape(d05.Shape)[0]
+                if abst < w("ES_Spalt") - 0.05:
+                    treffer += 1
+                    App.Console.PrintWarning("  ZU KNAPP  %s: Schaltergehäuse %s bis Fahne %.2f mm\n" % (stellung, p, abst))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Anschläge, leer, voll)\n")
+
+H.fertig("D20 fertig (Stand 10). Beide Endschalter wie der Flanschschalter (12,85 x 5,8 x 6,05, Hebel): links in D02 vor einer "
+         "Wand, Stellweg %.1f mm nach links (D20_Klemmplatte, 2 x M2 x %.0f flacher Kopf von hinten), rechts in D04 "
+         "(2 x M2 x %.0f von vorn). Fußschrauben D02: M3 x 10 Senkkopf. Danach D02_Korrektur_1."
+         % (w("ES_L_Stell"), w("ES_L_Schraube_L"), w("ES_R_Schraube_L")))

@@ -1,0 +1,294 @@
+# -*- coding: utf-8 -*-
+# D02_Korrektur_1.FCMacro – Festlagerbock D02: Fußschrauben, Stütze vorn (FreeCAD 1.1)
+#
+# Stand 2 (14.10.2026, Gehäuse Flachpult): Der linke Endschalter ist seit D20 Stand 10 der kleine Hebelschalter rechts
+#   neben dem Stellring (D20_Endschalter_4 baut Tasche und Wand selbst). Teil 1 von Stand 1 (Schalter mit Rollenhebel
+#   in der Säule: ES_L_Versatz_X, Hebelgang, Fußrippen, Hebel neu berechnen) entfällt. Das Dach der Stütze wird nicht
+#   mehr negativ, wenn das Lagergehäuse tiefer liegt als der Wagen hoch ist (Antrieb 8 mm tiefer).
+# Stand 3 (19.10.2026, Wunsch des Nutzers): Das Bein stand nur lose auf dem Sockel und wanderte unter dem Riemenzug
+#   Richtung Motor. Jetzt:
+#   - Bein 1 mm länger zum Motor hin (FL_Stuetze_Y0: Motor und Motorhalter dürfen zum Auflegen des Riemens nur noch
+#     FL_Motor_Weg_Hinten = 2 statt 3 mm nach hinten, dann bleiben 1,2 mm) und von unten verschraubt: M3 x 12 Senkkopf
+#     (ISO 10642) durch ein Senkkopfloch im Sockel D01 direkt in ein Kernloch im Bein (kein Gewindeeinsatz).
+#   - Saubere Portalform: Das Bein reicht vom Sockel bis ins Dach (vorher endete es 2 mm darunter und hing nur am
+#     Keil), der Keil sitzt auf dem Dach und steigt 45° zum Lagergehäuse (vorher lag seine Unterseite unter dem Dach;
+#     die Wagenbahn schnitt daraus ein 0,5-mm-Blatt neben dem Bein, eine Lasche über der Schiene und einen Splitter).
+#   - Alles bündig mit der linken Fläche des Lagergehäuses: Druck wie bisher auf der linken Fläche.
+#   (Ein Zwischenstand vom selben Tag mit Gewindeeinsatz und nach links verbreitertem Bein ist verworfen; das Makro
+#   räumt dessen Objekte ab.)
+#
+# 1. Fußschrauben (2 x M3 x 10 Senkkopf von oben in Muttern unter der Grundplatte, Senkung aus D20):
+#    FL_Schraube_X1 = Säule rechts + 3,25 + FL_Schraube_Versatz_X (Vorgabe 13,5): beide Schrauben liegen rechts neben
+#    dem Endschalter und sind von oben erreichbar (Mitnehmer dazu nach rechts fahren). Schraube 2 7 mm rechts davon,
+#    der Fuß ist entsprechend lang. Löcher und Muttertaschen in D01 wandern über ihre Ausdrücke mit.
+#
+# 2. Stabilität: Der Bock ist ein Portal über dem linken Schienenende (gegen den Riemenzug):
+#      - d02_stuetze_bein:  Bein vor der Schiene vom Sockel bis ins Dach (links vom Wagen, vor dem Schienenstopper D19,
+#                           hinter dem Motor), unten das Kernloch für die Schraube durch den Sockel.
+#      - d02_stuetze_dach:  Platte von der Vorderkante des Beins bis in die Säule, über Wagen und D19-Schraubenkopf,
+#                           mindestens FL_Dach_T dick (reicht bis unter das Lagergehäuse oder in es hinein).
+#      - d02_stuetze_keil:  45°-Keil auf dem Dach von der Vorderkante bis an die Vorderseite des Lagergehäuses.
+#    Montage: Schiene und D19_Stopper_links zuerst, dann D02 von oben über das Schienenende setzen. Die erste
+#    Schienenschraube liegt danach unter dem Dach (nur ohne D02 erreichbar). Erst die beiden Fußschrauben festziehen,
+#    dann M3 x 12 Senkkopf von unten durch den Sockel ins Bein (Bodenschale D27 vorher abnehmen; nicht überdrehen).
+#    Druck auf der linken Fläche (Lagersitze senkrecht), ohne Stützen. PETG: 4-5 Wände, 40 % Gyroid oder mehr.
+#
+# Reihenfolge: nach D20_Endschalter_4 (und D19). Das Basis-Makro setzt D02 zurück, danach D20 und dieses Makro wieder
+# ausführen.
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+d02_basis = doc.getObject("d02_basis")
+d02_wz = doc.getObject("d02_werkzeuge")
+if d02_basis is None or d02_wz is None:
+    raise RuntimeError("D02_Festlagerbock nicht gefunden. Erst Spritzenpumpe_Makro_5 ausführen.")
+if H._zelle("ES_Version") is None or H.wert("ES_Version") < 10 or H._zelle("ZM_Basis_X0") is None:
+    raise RuntimeError("Erst D05_Mitnehmer und D20_Endschalter_4 ausführen.")
+
+# Stand 3: Vorderkante 1,2 hinter dem Motor, wenn er FL_Motor_Weg_Hinten (2 mm) nach hinten geschoben ist (vorher der
+# ganze halbe Langlochweg MH_Schlitz_L / 2 = 3 mm)
+Y0_FORMEL = "=Motor_Y + Motor_Kante / 2 + FL_Motor_Weg_Hinten + 1.2"
+Y0_TEXT = "Stütze: Vorderkante (1,2 hinter dem Motor, wenn er FL_Motor_Weg_Hinten nach hinten steht)"
+H.param_ergaenzen("Festlagerbock D02, Korrektur 1", [
+    ("FL_Stuetze_Luft", "0.7", "mm", "Stütze: Luft zur Schiene (D19 liegt 0,2 davor)", "Annahme"),
+    ("FL_Motor_Weg_Hinten", "2", "mm", "Motorhalter: Weg nach hinten zum Auflegen des Riemens (davor die Stütze von D02)",
+     "Annahme"),
+    ("FL_Stuetze_Y0", Y0_FORMEL, "mm", Y0_TEXT, "Formel"),
+    ("FL_Stuetze_Y1", "=Schiene_Y - Schiene_B / 2 - FL_Stuetze_Luft", "mm", "Stütze: Hinterkante des Beins (vor der Schiene)", "Formel"),
+    ("FL_Stuetze_X1", "=Wagen_X0 - Luft_Axial - 1", "mm", "Stütze: rechte Kante des Beins (1 mm links vom Wagen am Anschlag)", "Formel"),
+    ("FL_Stuetze_S_X", "=(Festlagerbock_X0 + FL_Stuetze_X1) / 2", "mm", "Stütze: Schraube M3 von unten ins Bein, Mitte X",
+     "Formel"),
+    ("FL_Stuetze_S_Y", "=(FL_Stuetze_Y0 + FL_Stuetze_Y1) / 2", "mm", "Stütze: Schraube M3 von unten ins Bein, Mitte Y", "Formel"),
+    ("FL_Stuetze_Kern", "2.5", "mm", "Stütze: Kernloch M3 im Bein (Schraube schneidet selbst, wie D27 im Sockel)", "Annahme"),
+    ("FL_Stuetze_M3_L", "12", "mm", "Stütze: M3 Senkkopf (ISO 10642) von unten durch den Sockel ins Bein, Länge", "Annahme"),
+    ("FL_Stuetze_Senk_D", "6.5", "mm", "Stütze: Senkung M3 Senkkopf unten im Sockel (90°, wie GH_S_Senk_D)", "Norm"),
+    ("FL_Dach_Z0", "=Grundplatte_OK + Wagen_H + Luft_Axial", "mm", "Stütze: Unterkante Dach (1 mm über dem Wagen)", "Formel"),
+    ("FL_Dach_T", "3", "mm", "Stütze: Dach mindestens so dick (wenn das Lagergehäuse tiefer liegt als die Dachunterkante)", "Annahme"),
+    ("FL_Schraube_Versatz_X", "13.5", "mm", "Fußschrauben: Versatz in X (rechts neben dem Endschalter)", "Annahme"),
+], ueberschreiben={
+    "FL_Saeule_Zusatz": "5",   # 29.09.2026: Säule 5 mm breiter (Fuß und Schraubenlage hängen daran)
+    # Stand 2: ohne ES_L_Versatz_X (der Endschalter hängt nicht mehr an der Säule)
+    "FL_Schraube_X1": "=Festlagerbock_X0 + Festlagerbock_B + FL_Saeule_Zusatz + 3.25 + FL_Schraube_Versatz_X",
+    "FL_Fuss_L": "=FL_Saeule_Zusatz + 14 + FL_Schraube_Versatz_X",
+    "FL_Stuetze_Y0": Y0_FORMEL,  # Stand 3 (19.10.2026): Bein 1 mm zum Motor hin, Motorhalter 2 statt 3 mm nach hinten
+})
+for alias, text in (("FL_Schraube_X1", "Schraube 1 im Fuß des Festlagerbocks (mit FL_Schraube_Versatz_X)"),
+                    ("FL_Fuss_L", "Fuß ragt so weit rechts über das Lagergehäuse (wächst mit den Schrauben)"),
+                    ("FL_Stuetze_Y0", Y0_TEXT)):
+    z = H._zelle(alias)
+    if z:
+        sh.set("A%d" % H._zeile(z), text)
+doc.recompute()
+w = H.wert
+
+# --------------------------------------------------------------------------- Stütze
+x0, xb = "§Festlagerbock_X0", "§Festlagerbock_B"
+Y0, Y1, X1 = "§FL_Stuetze_Y0", "§FL_Stuetze_Y1", "§FL_Stuetze_X1"
+GOK, Z0 = "§Grundplatte_OK", "§FL_Z0"
+DT = "(§FL_Dach_Z0 + max(%s - §FL_Dach_Z0; §FL_Dach_T))" % Z0     # Oberseite des Dachs
+# Portal: Bein vom Sockel 1 mm ins Dach, Dach bis in die Säule, Keil auf dem Dach. Alles ab der linken Fläche x0.
+bein = H.quader("d02_stuetze_bein", "%s - %s" % (X1, x0), "%s - %s" % (Y1, Y0), "§FL_Dach_Z0 + 1 - %s" % GOK, x0, Y0, GOK)
+dach = H.quader("d02_stuetze_dach", xb, "§FL_Saeule_Y0 + 1 - %s" % Y0, "max(%s - §FL_Dach_Z0; §FL_Dach_T)" % Z0, x0, Y0,
+                "§FL_Dach_Z0")
+# Keil: Part::Wedge, Grundfläche bei Ymin (X x Z), Deckfläche bei Ymax (X2 x Z2). Profil in Y-Z konstant über die
+# Breite des Lagergehäuses: liegt 1 mm tief im Dach und steigt 45° von dessen Vorderkante bis 1 mm in das Lagergehäuse.
+keil = H.teil("Part::Wedge", "d02_stuetze_keil")
+keil.Placement = App.Placement()
+for eig, t in (("Xmin", x0), ("Xmax", "%s + %s" % (x0, xb)), ("X2min", x0), ("X2max", "%s + %s" % (x0, xb)),
+               ("Ymin", Y0), ("Ymax", "§FL_Y0 + 1"),
+               ("Zmin", "%s - 1" % DT), ("Zmax", DT),
+               ("Z2min", "%s - 1" % DT), ("Z2max", "%s + §FL_Y0 + 1 - %s" % (DT, Y0))):
+    H.ausdruck(keil, eig, t)
+neu = [bein, dach, keil]
+# Stand 1: Fußrippen und Hebelgang des großen Schalters entfallen (D20 Stand 10 räumt sie ebenfalls ab);
+# Zwischenstand 19.10.2026: Gewindeeinsatz im verbreiterten Bein (verworfen)
+ALT = {"d02_rippe_vorn", "d02_rippe_hinten", "d02_es_tasche_verl", "d02_hebelgang", "d02_stuetze_einsatz"}
+# Stand 3: Kernloch M3 von unten im Bein, Senkkopfloch im Sockel D01
+EX, EY = "§FL_Stuetze_S_X", "§FL_Stuetze_S_Y"
+kern = H.zyl_z("d02_stuetze_kern", "§FL_Stuetze_Kern / 2", "§FL_Stuetze_M3_L - §Grundplatte_T + 2", EX, EY, "%s - 1" % GOK)
+d02_basis.Shapes = [o for o in d02_basis.Shapes if o not in neu and o.Name not in ALT] + neu
+d02_wz.Shapes = [o for o in d02_wz.Shapes if o.Name not in ALT and o is not kern] + [kern]
+d01_wz = doc.getObject("d01_werkzeuge")
+d01_neu = []
+if d01_wz is None:
+    App.Console.PrintWarning("  Hinweis   d01_werkzeuge fehlt: Senkkopfloch der Stütze im Sockel nicht angelegt\n")
+else:
+    d01_neu.append(H.zyl_z("d01_d02_stuetze_loch", "§M3_D / 2", "§Grundplatte_T + 2", EX, EY, "§Grundplatte_Z - 1"))
+    k = H.teil("Part::Cone", "d01_d02_stuetze_senkung")
+    k.Placement = App.Placement()
+    H.ausdruck(k, "Placement.Base.x", EX)
+    H.ausdruck(k, "Placement.Base.y", EY)
+    H.ausdruck(k, "Placement.Base.z", "§Grundplatte_Z - 0.01")
+    H.ausdruck(k, "Radius1", "§FL_Stuetze_Senk_D / 2")
+    H.ausdruck(k, "Radius2", "§M3_D / 2")
+    H.ausdruck(k, "Height", "(§FL_Stuetze_Senk_D - §M3_D) / 2")
+    d01_neu.append(k)
+    d01_wz.Shapes = [o for o in d01_wz.Shapes if o not in d01_neu] + d01_neu
+H._verstecken(neu + [kern] + d01_neu)
+doc.recompute()
+for n in sorted(ALT):
+    o = doc.getObject(n)
+    if o is not None and not o.InList:
+        doc.removeObject(n)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-56s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-56s %6.2f mm\n" % (text, wert))
+
+
+def objekt(label):
+    for o in doc.Objects:
+        if o.Label == label:
+            return o
+    return None
+
+
+App.Console.PrintMessage("\nD02 Korrektur 1 (Stand 3), Prüfung:\n")
+anschlag = min(w("Paket_X0") - w("Stellring_X0") - w("Stellring_B"),       # Mutterflansch am Stellring
+               w("ZM_Motor_X") - w("Motor_X") - w("Motor_L"))              # Hülse am Motor
+# Fußschrauben
+s1, s2 = w("FL_Schraube_X1"), w("FL_Schraube_X2")
+App.Console.PrintMessage("  Fußschrauben: X %.2f und %.2f (Versatz %+.2f), Fuß bis X %.2f\n"
+                         % (s1, s2, w("FL_Schraube_Versatz_X"),
+                            w("Festlagerbock_X0") + w("Festlagerbock_B") + w("FL_Fuss_L")))
+pruefe("Fußschraube 1 rechts der Endschaltertasche (X)",
+       s1 - w("ES_M3_Senk_D") / 2 - (w("ES_L_X1") + w("ES_L_Gasse")), 1.0)
+pruefe("Fußschrauben unter der Fahne (Z)", w("ZM_Z0") - (w("Grundplatte_OK") + w("FL_Fuss_T")), 3.0)
+if H._zelle("GP_S4_Y") and abs(w("GP_S4_Y") - w("FL_Schraube_Y")) < 10:
+    pruefe("Fußende bis Befestigung 4 der Grundplatte (X)",
+           w("GP_S4_X") - (w("Festlagerbock_X0") + w("Festlagerbock_B") + w("FL_Fuss_L")) - w("M3_Mutter_SW") / 2, 2.0)
+App.Console.PrintMessage("  D01: Löcher und Muttertaschen der Fußschrauben bei X %.2f / %.2f\n" % (s1, s2))
+# Stütze
+pruefe("Stütze: Beindicke (Y)", w("FL_Stuetze_Y1") - w("FL_Stuetze_Y0"), 4.0)
+pruefe("Stütze: Beinbreite (X)", w("FL_Stuetze_X1") - w("Festlagerbock_X0"), 4.0)
+motor_hinten = w("Motor_Y") + w("Motor_Kante") / 2
+pruefe("Stütze: Bein bis Motor, Motor %.1f mm nach hinten (Y)" % w("FL_Motor_Weg_Hinten"),
+       w("FL_Stuetze_Y0") - (motor_hinten + w("FL_Motor_Weg_Hinten")), 1.0)
+pruefe("Stütze: Bein bis Motor, Motor ganz hinten im Langloch (Y, nur frei)",
+       w("FL_Stuetze_Y0") - (motor_hinten + w("MH_Schlitz_L") / 2), 0.1)
+# Schraube M3 von unten direkt ins Bein (Stand 3); Gewindewand = Wand um den Nenndurchmesser 3
+ex, ey, ml = w("FL_Stuetze_S_X"), w("FL_Stuetze_S_Y"), w("FL_Stuetze_M3_L")
+pruefe("Stütze: Gewinde M3, Wand links/rechts (X)", min(ex - w("Festlagerbock_X0"), w("FL_Stuetze_X1") - ex) - 1.5, 1.1)
+pruefe("Stütze: Gewinde M3, Wand vorn/hinten (Y)", min(ey - w("FL_Stuetze_Y0"), w("FL_Stuetze_Y1") - ey) - 1.5, 1.5)
+im_bein = ml - w("Grundplatte_T")
+pruefe("Stütze: M3 x %.0f Senkkopf, Gewinde im Bein (Z)" % ml, im_bein, 5.0)
+pruefe("Stütze: Schraubenspitze vor dem Grund des Kernlochs (Z)",
+       kern.Shape.BoundBox.ZMax - (w("Grundplatte_Z") + ml), 0.5)
+pruefe("Stütze: Kernloch unter dem Dach (Z)", w("FL_Dach_Z0") - (w("Grundplatte_OK") + im_bein + 1), 3.0)
+d01_wz = doc.getObject("d01_werkzeuge")
+if d01_wz is not None and doc.getObject("d01_d02_stuetze_senkung") is not None:
+    eig = [doc.getObject("d01_d02_stuetze_loch"), doc.getObject("d01_d02_stuetze_senkung")]
+    fremd = [t for t in d01_wz.Shapes if t not in eig and t.Shape.BoundBox.ZMin < w("Grundplatte_OK")]
+    d_ = min((e.Shape.distToShape(t.Shape)[0] for e in eig for t in fremd), default=99)
+    pruefe("Stütze: Senkkopfloch bis anderes Loch im Sockel", d_, 1.0)
+if H._zelle("GH_S_l2_X") and H._zelle("GH_Dom_D"):
+    pruefe("Stütze: Bein bis Dom l2 des Unterteils (X, Kabelweg)",
+           w("Festlagerbock_X0") - w("GH_S_l2_X") - w("GH_Dom_D") / 2, 3.0)
+else:
+    App.Console.PrintMessage("  Info      Dom l2 des Unterteils noch nicht angelegt (D01_Korrektur_3), Abstand dort prüfen\n")
+pruefe("Stütze: Bein bis Wagen am Anschlag (X)", w("Wagen_X0") - anschlag - w("FL_Stuetze_X1"), 0.8)
+pruefe("Stütze: Dach über dem Wagen (Z)", w("FL_Dach_Z0") - w("Grundplatte_OK") - w("Wagen_H"), 0.8)
+pruefe("Stütze: Dach bis Mitnehmer-Grundplatte am Anschlag (X)",
+       w("ZM_Basis_X0") - anschlag - w("Festlagerbock_X0") - w("Festlagerbock_B"), 0.8)
+if H._zelle("SA_Platte_T"):
+    kopf = w("Grundplatte_OK") + w("Schiene_H") + w("SA_Platte_T") + w("M3_Kopf_T")
+    pruefe("Stütze: Dach über dem Schraubenkopf von D19 (Z)", w("FL_Dach_Z0") - kopf, 0.5)
+    pruefe("Stütze: Bein vor D19 (Y)", w("Schiene_Y") - w("Schiene_B") / 2 - w("SA_Spiel") - w("FL_Stuetze_Y1"), 0.3)
+
+d02 = objekt("D02_Festlagerbock")
+if d02 is None or not d02.Shape.isValid() or len(d02.Shape.Solids) != 1:
+    App.Console.PrintWarning("  D02_Festlagerbock ist ungültig oder mehrteilig, bitte melden\n")
+else:
+    App.Console.PrintMessage("  D02 Volumen %.1f cm³\n" % (d02.Shape.Volume / 1000.0))
+    # Form der Stütze: keine Splitter oder dünnen Laschen (kleine Teilflächen im Bereich vor dem Lagergehäuse)
+    import Part
+    vorn = Part.makeBox(w("FL_Stuetze_X1") + 10 - w("Festlagerbock_X0") + 2, w("FL_Y0") + 2 - w("FL_Stuetze_Y0") + 2, 60,
+                        App.Vector(w("Festlagerbock_X0") - 1, w("FL_Stuetze_Y0") - 1, w("Grundplatte_OK") - 1))
+    klein = [f for f in d02.Shape.Faces if f.Area < 1.0 and vorn.isInside(f.CenterOfMass, 0.01, True)]
+    if klein:
+        for f in klein:
+            b = f.BoundBox
+            App.Console.PrintWarning("  ZU KNAPP  Stütze: kleine Teilfläche %.2f mm² bei X %.1f Y %.1f Z %.1f (Splitter?)\n"
+                                     % (f.Area, b.Center.x, b.Center.y, b.Center.z))
+    else:
+        App.Console.PrintMessage("  ok        Stütze: keine Teilflächen unter 1 mm² (keine Splitter)\n")
+    if abs(d02.Shape.BoundBox.XMin - w("Festlagerbock_X0")) > 0.01:
+        App.Console.PrintWarning("  ZU KNAPP  D02 ragt links über die Druckfläche X %.2f hinaus (X %.2f)\n"
+                                 % (w("Festlagerbock_X0"), d02.Shape.BoundBox.XMin))
+for o in doc.Objects:
+    if o.Label.startswith("D21"):
+        App.Console.PrintWarning("  %s gefunden: Die Stütze ist jetzt Teil von D02, %s aus dem Dokument entfernen\n"
+                                 % (o.Label, o.Label))
+
+# Überschneidungen am linken Anschlag, bei leerer und voller Spritze
+eigene = [d02, objekt("K_Endschalter_links"), objekt("D20_Klemmplatte")]
+alle = []
+for g in ("01_Kaufteile", "02_Druckteile"):
+    grp = objekt(g)
+    if grp is not None:
+        alle += [o for o in grp.Group if hasattr(o, "Shape")]
+erlaubt = {("D02_Festlagerbock", "K_Festlager_links"), ("D02_Festlagerbock", "K_Festlager_rechts"),
+           ("D02_Festlagerbock", "K_Spindel"), ("D05_Mitnehmer", "K_Endschalter_links")}
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+gesehen = set()
+try:
+    for stellung, pos in (("Anschlag links", "%g" % -anschlag), ("leerer Spritze", "0"), ("voller Spritze", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in eigene:
+            if a is None:
+                continue
+            for b in alle:
+                if b is a or (a.Label, b.Label) in erlaubt or (b.Label, a.Label) in erlaubt:
+                    continue
+                key = tuple(sorted((a.Label, b.Label))) + (stellung,)
+                if key in gesehen:
+                    continue
+                gesehen.add(key)
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    vol = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if vol > 0.05:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s: %s mit %s, %.2f mm³\n" % (stellung, a.Label, b.Label, vol))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+
+gp_ = objekt("D01_Grundplatte")
+if gp_ is not None and (not gp_.Shape.isValid() or len(gp_.Shape.Solids) != 1):
+    App.Console.PrintWarning("  D01_Grundplatte ist ungültig oder mehrteilig, bitte melden\n")
+H.fertig("D02 Korrektur 1 (Stand 3) fertig. Fußschrauben X %.2f / %.2f, Stütze vorn (Bein, Dach, Keil), Bein mit "
+         "M3 x %.0f Senkkopf von unten durch den Sockel bei X %.2f / Y %.2f (direkt ins Kernloch). Druck auf der linken "
+         "Fläche." % (s1, s2, ml, ex, ey))

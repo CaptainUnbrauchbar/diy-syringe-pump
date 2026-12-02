@@ -1,0 +1,123 @@
+# -*- coding: utf-8 -*-
+# D01_Korrektur_2.FCMacro – Dome rechts für die Trägerplatine v2 versetzen (FreeCAD 1.1)
+#
+# Problem (13.10.2026, Layout Platine v2): Der Pico sitzt gesteckt auf der Platine (USB an der rechten Stirnwand,
+#   X 113,9–164,9, Y 12,5–33,5). Seine Buchsenleisten liegen bei Y 14,1 und Y 31,9, Pinabstand 2,54 über X 115–163,5.
+#   - Dom hinten rechts (144,5 | 32,5): Loch Ø3,2 mitten in der hinteren Buchsenleiste, Schraubenkopf darunter.
+#   - Dom vorn rechts (144,5 | 9,5): Sperrfläche Ø7 reicht in die Pads der vorderen Leiste, Kopf 0,1 mm zur Leiste.
+#   Eine andere Pico-Lage hilft nicht (eine Reihe trifft immer ein Loch, oder USB nicht an der Wand).
+# Lösung: die beiden rechten Dome in Y versetzen, X bleibt 144,5.
+#   - hinten rechts -> Y GP_Dom_HR_Y = 22,5: zwischen den Buchsenreihen (je ≈ 8 mm), Schraube unter dem gesteckten Pico
+#     (≈ 7,5 mm Luft zwischen Platine und Pico mit 5-mm-Buchsenleisten). Zum Schrauben den Pico abziehen.
+#   - vorn rechts -> Y GP_Dom_VR_Y = 7,5: Sperrfläche Ø7 bis Y 11,0, 1,8 mm Luft zur vorderen Buchsenleiste,
+#     Dom 0,5 mm vom Band der Unterschale (wie die Platinenkante).
+#   Die Dome links (61,5 | 9,5) und (61,5 | 32,5) bleiben. Platine v2 und ihre DXF: Makro Platine_v2_DXF.
+#   D17 (v1, entfällt mit D18_Akkuhalter) nutzt noch die alten Lochlagen; das ist gewollt.
+# Montage: M3-Gewindeeinsätze wie bisher, Platine mit M3 von oben.
+# Reihenfolge: nach D01_Korrektur_1. Nach jedem Lauf des Basis-Makros wiederholen.
+# Rückweg: ZURUECK = True setzt die alten Ausdrücke wieder ein.
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+ZURUECK = False
+
+doc, sh = H.start()
+if doc.getObject("d01_dom_1") is None or doc.getObject("d01_einsatz_3") is None:
+    raise RuntimeError("Erst Spritzenpumpe_Makro_5 (D01 mit Domen) ausführen.")
+
+H.param_ergaenzen("Grundplatte D01, Korrektur 2 (Dome Platine v2)", [
+    ("GP_Dom_VR_Y", "7.5", "mm", "Dom vorn rechts (Platine v2): Mitte Y, X wie bisher 144,5", "fest"),
+    ("GP_Dom_HR_Y", "22.5", "mm", "Dom hinten rechts (Platine v2): Mitte Y zwischen den Pico-Buchsenreihen", "fest"),
+])
+
+ALT = {1: "§Traeger_Y0 + §Traeger_Rand", 3: "§Traeger_Y0 + §Traeger_B - §Traeger_Rand"}
+NEU = {1: "§GP_Dom_VR_Y", 3: "§GP_Dom_HR_Y"}
+for k in (1, 3):
+    for n in ("d01_dom_%d" % k, "d01_einsatz_%d" % k):
+        H.ausdruck(doc.getObject(n), "Placement.Base.y", (ALT if ZURUECK else NEU)[k])
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfungen
+gp = doc.getObject("D01_Grundplatte")
+App.Console.PrintMessage("Dome der Trägerplatine:\n")
+for k in range(4):
+    b = doc.getObject("d01_dom_%d" % k).Placement.Base
+    App.Console.PrintMessage("  dom_%d  X %.1f  Y %.1f\n" % (k, b.x, b.y))
+
+
+def pruefe(text, wert, minimum):
+    App.Console.PrintMessage("  %-48s %6.2f mm  %s\n" % (text, wert, "ok" if wert >= minimum else "ZU KNAPP"))
+
+
+if not ZURUECK:
+    # Lage zu den Pico-Buchsenleisten der Platine v2 (Pico Y 12,5–33,5, Reihen 1,61 mm vom Rand, Buchse 2,54 breit)
+    PICO_Y0, PICO_B = 12.5, 21.0
+    reihe_v, reihe_h = PICO_Y0 + 1.61, PICO_Y0 + PICO_B - 1.61
+    vr, hr = H.wert("GP_Dom_VR_Y"), H.wert("GP_Dom_HR_Y")
+    App.Console.PrintMessage("Abstände Platine v2 (Sperrfläche Ø7 um das Loch):\n")
+    pruefe("vorn rechts: Sperrfläche bis Buchse vorn", (reihe_v - 1.27) - (vr + 3.5), 1.0)
+    pruefe("hinten rechts: Sperrfläche bis Buchse vorn", (hr - 3.5) - (reihe_v + 1.27), 1.0)
+    pruefe("hinten rechts: Sperrfläche bis Buchse hinten", (reihe_h - 1.27) - (hr + 3.5), 1.0)
+
+    # Einsätze gegen die übrigen Werkzeuge der Grundplatte
+    wz = doc.getObject("d01_werkzeuge")
+    for k in (1, 3):
+        ein = doc.getObject("d01_einsatz_%d" % k)
+        best = min(((ein.Shape.distToShape(t.Shape)[0], t.Name) for t in wz.Shapes
+                    if t is not ein and not t.Name.startswith("d01_ecke")), default=(99, "-"))
+        pruefe("Einsatz %d bis %s" % (k, best[1]), best[0], 1.2)
+
+    # Dome gegen alle Teile (Unterschale, Lagerbock, Wagen …), ohne D01 selbst und die v1-Elektronik
+    V1 = ("D17", "HX711", "K_Pico", "Pico_Pi", "TMC2209")
+    alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+            if hasattr(o, "Shape") and o is not gp and not o.Label.startswith(V1) and o.Shape.Solids]
+    zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+    alt_pos = sh.getContents(zelle_pos)
+    treffer = 0
+    try:
+        for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+            sh.set(zelle_pos, pos)
+            doc.recompute()
+            for k in (1, 3):
+                dom = doc.getObject("d01_dom_%d" % k)
+                abst = []
+                for b in alle:
+                    try:
+                        d = dom.Shape.distToShape(b.Shape)[0]
+                    except Exception:
+                        continue
+                    if d < 0.4:
+                        treffer += 1
+                        App.Console.PrintWarning("  ÜBERSCHNEIDUNG/ZU KNAPP bei %s Spritze: dom_%d mit %s, %.2f mm\n"
+                                                 % (stellung, k, b.Label, d))
+                    abst.append((d, b.Label))
+                if stellung == "leer" and abst:
+                    d, l = min(abst)
+                    pruefe("dom_%d bis %s" % (k, l), d, 0.4)
+    finally:
+        sh.set(zelle_pos, alt_pos)
+        doc.recompute()
+    if not treffer:
+        App.Console.PrintMessage("  keine Überschneidungen der versetzten Dome\n")
+if not gp.Shape.isValid() or len(gp.Shape.Solids) != 1:
+    App.Console.PrintWarning("  Form von D01_Grundplatte ist ungültig oder mehrteilig, bitte melden\n")
+H.fertig("D01_Korrektur_2 %s: Dome rechts bei Y %.1f und %.1f." % (
+    "zurückgenommen" if ZURUECK else "fertig",
+    doc.getObject("d01_dom_1").Placement.Base.y, doc.getObject("d01_dom_3").Placement.Base.y))

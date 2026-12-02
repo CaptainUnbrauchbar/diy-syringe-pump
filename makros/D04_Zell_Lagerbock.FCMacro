@@ -1,0 +1,232 @@
+# -*- coding: utf-8 -*-
+# D04_Zell_Lagerbock.FCMacro – Teil 4 der Spritzenpumpe (FreeCAD 1.1)
+#
+# Zell- und Lagerbock rechts im Gehäuse. Er trägt
+#   - das Loslager F608ZZ (Presssitz, Flansch rechts in einer Senkung, von rechts einpressen),
+#   - die Bronzebuchse der Antriebsstange (Sitz mit Spiel, mit ausgerichteter Stange
+#     eingeklebt, Bund außerhalb der Stirnwand),
+#   - das feste (hintere) Ende der Wägezelle: Arm links der Zelle, die Zelle liegt in einem
+#     Schacht mit 1 mm Luft oben und unten, eingespannt nur auf den hinteren 25 mm.
+#
+# Aufbau als Portal: vorderes Bein vor dem Wagen, hintere Säule und Steg hinter Wagen und
+# Mutter. Der Schacht (Boden, Decke, Arm, Steg) liegt über Mutter und Mitnehmer.
+# Befestigung: 3 x M3 von oben in die Muttertaschen der Grundplatte (2 hinten links, 1 vorn).
+# Die Zellschrauben (M4 oder M5, je nach Zelle) kommen von links durch den Arm.
+#
+# Druck: auf der rechten Fläche liegend (Seite zur Stirnwand). Lagersitz, Buchsensitz und
+# Zellenlöcher stehen senkrecht, die Fußlöcher liegen. Keine Stützen: die Schachtdecke ist
+# eine Brücke von 14,7 mm, die Senkung eine Stufe von 1,7 mm.
+#
+# Ändert außerdem vorhandene Objekte:
+#   - D01: Ausklinkung hinten rechts entfällt (die Ecke gehört jetzt D04), Schrauben des
+#     Bocks verlegt, dritte Schraube vorn ergänzt.
+#   - K_Loslager: Flansch jetzt rechts.
+# Das Basis-Makro 5 würde diese Änderungen zurücksetzen. Danach dieses Makro erneut ausführen.
+import sys, importlib
+import FreeCAD as App
+import os
+# sp_helfer.py suchen: zuerst neben diesem Makro, dann im FreeCAD-Makroordner
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+
+H.param_ergaenzen("Zell- und Lagerbock D04", [
+    ("ZB_Wand", "3", "mm", "Wandstärke um Lager und Buchse", "Annahme"),
+    ("ZB_Y1", "=Gehaeuse_T - Wand - 0.5", "mm", "Hinterkante", "Formel"),
+    ("ZB_Lager_Y0", "=Spindel_Y - Lager_D / 2 - ZB_Wand", "mm", "Vorderkante Lagergehäuse", "Formel"),
+    ("ZB_Lager_Z0", "=Spindel_Z - Lager_D / 2 - ZB_Wand", "mm", "Unterkante Lagergehäuse, der Wagen fährt darunter durch", "Formel"),
+    ("ZB_Luft_Zelle", "1", "mm", "Luft über und unter der Zelle im Schacht", "Annahme"),
+    ("ZB_Platte_T", "4", "mm", "Dicke von Boden und Decke des Zellschachts", "Annahme"),
+    ("ZB_Boden_Z1", "=Zelle_Z - ZB_Luft_Zelle", "mm", "Oberkante Schachtboden", "Formel"),
+    ("ZB_Boden_Z0", "=ZB_Boden_Z1 - ZB_Platte_T", "mm", "Unterkante Schachtboden, über der Mutter", "Formel"),
+    ("ZB_Z1", "=Zelle_Z + Zelle_Q + ZB_Luft_Zelle + ZB_Platte_T", "mm", "Oberkante D04", "Formel"),
+    ("ZB_Y0", "=Zelle_Y0 + Zelle_L - 2 * Zelle_Loch_Rand - Zelle_Loch_Abstand", "mm", "Vorderkante Arm und Schacht = Beginn Einspannbereich der Zelle", "Formel"),
+    ("ZB_Arm_T", "6", "mm", "Dicke des Arms in X", "Annahme"),
+    ("ZB_Arm_Z0", "=ZB_Boden_Z1 - 1", "mm", "Unterkante Arm, darunter fährt der Mitnehmer", "Formel"),
+    ("ZB_Kabel_Raum", "5", "mm", "Platz hinter der Zelle für den Kabelabgang", "Annahme"),
+    ("ZB_Steg_Y0", "=Zelle_Y0 + Zelle_L + ZB_Kabel_Raum", "mm", "Vorderkante Steg (hinter der Mutter)", "Formel"),
+    ("ZB_Fuss_T", "5", "mm", "Dicke der Füße", "Annahme"),
+    ("ZB_Fuss_L", "22", "mm", "Hinterer Fuß ragt so weit links über die Zelle", "Annahme"),
+    ("ZB_Vorn_Y1", "=Schiene_Y - Wagen_B / 2 - Luft_Axial", "mm", "Hinterkante vorderes Bein (vor dem Wagen)", "Formel"),
+    ("ZB_Bein_B", "12.5", "mm", "Breite vorderes Bein in Y", "Annahme"),
+    ("ZB_Fuss_Vorn_L", "9", "mm", "Vorderer Fuß ragt so weit vor das Bein", "Annahme"),
+    ("ZB_Buchse_Spiel", "0.3", "mm", "Zugabe auf Buchse_D (Buchse gleitet ein, der Bund sitzt in der Stirnwand)", "Annahme"),
+    ("ZB_Nabe_X0", "=Loslager_X0", "mm", "Buchsennabe: linke Fläche (Hub_Korrektur_2 verlängert sie, bis sie die ganze Buchse trägt)", "Formel"),
+    ("ZB_Deckel_Y", "=ZB_Y1 - 5", "mm", "Gewindeeinsatz rechts für die Deckelbefestigung, Y", "Formel"),
+    ("ZB_Deckel_Z", "=ZB_Z1 - 6", "mm", "Gewindeeinsatz rechts für die Deckelbefestigung, Z", "Formel"),
+    ("LB_Schraube3_X", "=Loslager_X0 + Lager_B / 2", "mm", "Schraube 3 Zell- und Lagerbock (vorn)", "Formel"),
+    ("LB_Schraube3_Y", "=ZB_Vorn_Y1 - ZB_Bein_B - ZB_Fuss_Vorn_L + 4", "mm", "", "Formel"),
+], ueberschreiben={
+    # Schrauben 1 und 2 aus der Gehäuseecke in den hinteren Fuß links vom Arm verlegt
+    "LB_Schraube_X1": "=Zelle_X - ZB_Fuss_L + 4",
+    "LB_Schraube_X2": "=Zelle_X - ZB_Arm_T - 4",
+    "LB_Schraube_Y": "=(FL_Saeule_Y0 + ZB_Y1) / 2",
+})
+
+# --------------------------------------------------------------------------- Körper
+X0 = "§Loslager_X0"
+X1 = "(§Loslager_X0 + §Lager_B)"
+B = "§Lager_B"
+ZX = "§Zelle_X"
+GP = "§Grundplatte_OK"
+
+plus = [
+    # Lagerblock X0..X1: alles in diesem Bereich steht im Druck direkt auf dem Bett
+    H.quader("d04_lagergehaeuse", B, "§ZB_Y1 - §ZB_Lager_Y0", "§ZB_Z1 - §ZB_Lager_Z0",
+             X0, "§ZB_Lager_Y0", "§ZB_Lager_Z0"),
+    H.quader("d04_kopf", B, "§ZB_Y1 - §ZB_Y0", "§ZB_Z1 - §ZB_Boden_Z0",
+             X0, "§ZB_Y0", "§ZB_Boden_Z0"),
+    H.zyl_x("d04_buchsennabe", "§Buchse_D / 2 + §ZB_Wand", X1 + " - §ZB_Nabe_X0", "§ZB_Nabe_X0", "§Stange_Y", "§Stange_Z"),
+    # schließt den Zwickel zwischen Nabe, Lagergehäuse und Kopfteil
+    H.quader("d04_fuellung", B, "§ZB_Lager_Y0 - §Stange_Y + 1", "§ZB_Boden_Z0 - §Stange_Z + 1",
+             X0, "§Stange_Y", "§Stange_Z"),
+    H.quader("d04_saeule", B, "§ZB_Y1 - §FL_Saeule_Y0", "§ZB_Lager_Z0 - " + GP,
+             X0, "§FL_Saeule_Y0", GP),
+    H.quader("d04_bein", B, "§ZB_Bein_B", "§Stange_Z - " + GP,
+             X0, "§ZB_Vorn_Y1 - §ZB_Bein_B", GP),
+    H.quader("d04_fuss_vorn", B, "§ZB_Bein_B + §ZB_Fuss_Vorn_L", "§ZB_Fuss_T",
+             X0, "§ZB_Vorn_Y1 - §ZB_Bein_B - §ZB_Fuss_Vorn_L", GP),
+    # links vom Lagerblock: Schacht für die Zelle und hinterer Fuß
+    H.quader("d04_fuss_hinten", X1 + " - " + ZX + " + §ZB_Fuss_L", "§ZB_Y1 - §FL_Saeule_Y0", "§ZB_Fuss_T",
+             ZX + " - §ZB_Fuss_L", "§FL_Saeule_Y0", GP),
+    H.quader("d04_steg", X0 + " - " + ZX, "§ZB_Y1 - §ZB_Steg_Y0", "§ZB_Z1 - " + GP,
+             ZX, "§ZB_Steg_Y0", GP),
+    H.quader("d04_boden", X0 + " - " + ZX, "§ZB_Y1 - §ZB_Y0", "§ZB_Platte_T",
+             ZX, "§ZB_Y0", "§ZB_Boden_Z0"),
+    H.quader("d04_decke", X0 + " - " + ZX + " + §ZB_Arm_T", "§ZB_Y1 - §ZB_Y0", "§ZB_Platte_T",
+             ZX + " - §ZB_Arm_T", "§ZB_Y0", "§ZB_Z1 - §ZB_Platte_T"),
+    H.quader("d04_arm", "§ZB_Arm_T", "§ZB_Y1 - §ZB_Y0", "§ZB_Z1 - §ZB_Arm_Z0",
+             ZX + " - §ZB_Arm_T", "§ZB_Y0", "§ZB_Arm_Z0"),
+]
+
+# --------------------------------------------------------------------------- Werkzeuge
+r_lager = "(§Lager_D + §Tol_Lager) / 2"
+r_senk = "(§Lager_Flansch_D + 0.4) / 2"
+r_buchse = "(§Buchse_D + §ZB_Buchse_Spiel) / 2"
+minus = [
+    H.zyl_x("d04_lagersitz", r_lager, B + " + 2", X0 + " - 1", "§Spindel_Y", "§Spindel_Z"),
+    H.zyl_x("d04_senkung", r_senk, "§Lager_Flansch_T + §Tol_Z + 1",
+            X1 + " - §Lager_Flansch_T - §Tol_Z", "§Spindel_Y", "§Spindel_Z"),
+    H.kegel_x("d04_fase_senkung", r_senk, r_senk + " + §Fase_Fuss", "§Fase_Fuss",
+              X1 + " - §Fase_Fuss", "§Spindel_Y", "§Spindel_Z"),
+    H.zyl_x("d04_buchsensitz", r_buchse, X1 + " - §ZB_Nabe_X0 + 2", "§ZB_Nabe_X0 - 1", "§Stange_Y", "§Stange_Z"),
+    H.kegel_x("d04_fase_buchse", r_buchse, r_buchse + " + §Fase_Fuss", "§Fase_Fuss",
+              X1 + " - §Fase_Fuss", "§Stange_Y", "§Stange_Z"),
+    H.zyl_x("d04_einsatz_deckel", "§Einsatz_D / 2", "§Einsatz_T + 1",
+            X1 + " - §Einsatz_T", "§ZB_Deckel_Y", "§ZB_Deckel_Z"),
+]
+zl = "§Zelle_Y0 + §Zelle_L - §Zelle_Loch_Rand"
+for k, y in ((1, zl), (2, zl + " - §Zelle_Loch_Abstand")):
+    minus.append(H.zyl_x("d04_zellloch_%d" % k, "(§Zelle_Gewinde_D + 0.5) / 2", "§ZB_Arm_T + 2",
+                         ZX + " - §ZB_Arm_T - 1", y, "§Zelle_Z + §Zelle_Q / 2"))
+for k, (x, y) in enumerate((("§LB_Schraube_X1", "§LB_Schraube_Y"),
+                            ("§LB_Schraube_X2", "§LB_Schraube_Y"),
+                            ("§LB_Schraube3_X", "§LB_Schraube3_Y")), 1):
+    minus.append(H.m3_loch_z("d04_fussloch_%d" % k, x, y, GP + " - 1", "§ZB_Fuss_T + 2", liegend=True))
+
+d04 = H.bauteil("D04_Zell_Lagerbock", plus, minus)
+
+# --------------------------------------------------------------------------- D01 anpassen
+# Ecke hinten rechts nicht mehr ausklinken, dritte Schraube mit Muttertasche unten ergänzen.
+d01_wz = doc.getObject("d01_werkzeuge")
+if d01_wz is None:
+    App.Console.PrintWarning("d01_werkzeuge fehlt, D01 nicht angepasst (Basis-Makro ausführen)\n")
+else:
+    formen = [s for s in d01_wz.Shapes if s.Name != "d01_ecke_3"]
+    neu = [
+        H.m3_loch_z("d01_lb_3", "§LB_Schraube3_X", "§LB_Schraube3_Y", "§Grundplatte_Z - 1", "§Grundplatte_T + 2"),
+        H.sechskant_z("d01_lb_3_mutter", "§M3_Mutter_SW + 2 * §Tol_Fest", "§Tasche_T + 1",
+                      "§LB_Schraube3_X", "§LB_Schraube3_Y", "§Grundplatte_Z - 1"),
+    ]
+    for o in neu:
+        if o not in formen:
+            formen.append(o)
+        H._sichtbar(o, False)
+    d01_wz.Shapes = formen
+    if doc.getObject("d01_ecke_3") is not None:
+        doc.removeObject("d01_ecke_3")
+
+# --------------------------------------------------------------------------- K_Loslager drehen
+for name, x in (("k_loslager_flansch", "§Loslager_X0 + §Lager_B - §Lager_Flansch_T"),
+                ("k_loslager_koerper", "§Loslager_X0")):
+    o = doc.getObject(name)
+    if o is None:
+        App.Console.PrintWarning("%s fehlt, K_Loslager nicht gedreht\n" % name)
+    else:
+        H.ausdruck(o, "Placement.Base.x", x)
+
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-44s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-44s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("D04 Abstände:\n")
+mitnehmer_rechts = w("Mitnehmer_X") + w("Mitnehmer_T") + w("Hub")
+pruefe("Mitnehmer (voller Hub) bis Schacht/Steg, X", w("Zelle_X") - mitnehmer_rechts, 0.5)
+pruefe("Mutter bis Schachtboden, Z", w("ZB_Boden_Z0") - (w("Spindel_Z") + w("Mutter2_Bund_D") / 2), 1)
+pruefe("Mutter bis Steg, Y", w("ZB_Steg_Y0") - (w("Spindel_Y") + w("Mutter2_Bund_D") / 2), 0.8)
+pruefe("Stange bis Schachtboden, Z", w("ZB_Boden_Z0") - (w("Stange_Z") + w("Stange_D") / 2), 1)
+pruefe("Wagen bis vorderes Bein, Y", w("Schiene_Y") - w("Wagen_B") / 2 - w("ZB_Vorn_Y1"), 0.8)
+pruefe("Wagen bis hintere Säule, Y", w("FL_Saeule_Y0") - (w("Schiene_Y") + w("Wagen_B") / 2), 0.8)
+pruefe("Wagen bis Lagergehäuse, Z", w("ZB_Lager_Z0") - (w("Grundplatte_OK") + w("Wagen_H")), 1)
+pruefe("Wand Buchsensitz / Lagersitz", (w("Spindel_Y") - w("Lager_D") / 2)
+       - (w("Stange_Y") + (w("Buchse_D") + w("ZB_Buchse_Spiel")) / 2), 2)
+pruefe("Wand hinter dem Lagersitz", w("ZB_Y1") - (w("Spindel_Y") + w("Lager_D") / 2), 2)
+pruefe("Zylinderflansch bis Schacht, Y", w("ZB_Y0") - (w("Achse_Y") + w("Flansch_B") / 2), 1)
+pruefe("D04 bis rechte Gehäusewand, X", w("Gehaeuse_L") - w("Wand") - (w("Loslager_X0") + w("Lager_B")), 0.5)
+pruefe("D04 bis Deckel innen, Z", w("Gehaeuse_H") - w("Wand") - w("ZB_Z1"), 1)
+
+# Überschneidungen mit allen Kaufteilen und Druckteilen, bei leerer und voller Spritze
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+andere = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group if o is not d04]
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for o in andere:
+            try:
+                v = d04.Shape.common(o.Shape).Volume
+            except Exception:
+                continue
+            if v > 1.0:
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: D04 mit %s, %.1f mm³\n"
+                                         % (stellung, o.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+
+if not d04.Shape.isValid():
+    App.Console.PrintWarning("  Form von D04 ist ungültig, bitte melden\n")
+
+bb = d04.Shape.BoundBox
+App.Console.PrintMessage(
+    "Vorgaben für D05 Mitnehmer: rechte Fläche bei vollem Hub max. X %.1f; unter dem Arm "
+    "(ab X %.1f bei vollem Hub) Oberkante max. Z %.1f; hinter dem Wagen nicht unter Z %.1f.\n" % (
+        w("Zelle_X") - 0.5, w("Zelle_X") - w("ZB_Arm_T"), w("ZB_Arm_Z0") - w("Luft_Axial"),
+        w("Grundplatte_OK") + w("ZB_Fuss_T") + w("Luft_Axial")))
+H.fertig("D04 fertig. Druckmaße %.1f x %.1f mm, Höhe %.1f mm (auf der rechten Fläche liegend)."
+         % (bb.YLength, bb.ZLength, bb.XLength))

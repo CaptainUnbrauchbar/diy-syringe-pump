@@ -1,0 +1,419 @@
+# -*- coding: utf-8 -*-
+# D07_Flanschgabel_4.FCMacro – Teil 7 der Spritzenpumpe (FreeCAD 1.1), Stand 4
+#
+# Flanschgabel am freien (vorderen) Ende der Wägezelle. Sie fasst den Zylinderflansch der
+# Spritze von beiden Seiten und leitet Druck (Fördern) und Zug (Aufziehen) in die Zelle.
+#   - Anlagefläche nur auf den vorderen 25 mm der Zelle (Einspannbereich). Über dem
+#     Messbereich bleibt Luft, die Gabel berührt dort nichts.
+#   - Zwei Wände mit Schlitz Flansch_T + 2 x FG_Luft, Freischnitt für Zylinder und Kolbenstange.
+#     Die Wände ragen durch das Deckelfenster (FG_Z1 über dem Deckel).
+#   - 2 Schrauben M4 oder M5 x 12 (je nach Zelle) von rechts in die Zelle, Köpfe versenkt.
+#
+# Stand 3/4 (Druck in PETG):
+#   - Flanschschalter WK1-04A (gemessen: 12,85 x 5,8 x 6,05, Hebel 3,65 breit und mittig,
+#     Lochmitte 4,8 unter der Oberkante). Das Gehäuse sitzt direkt hinter Zellschraube 2, der
+#     Hebel zeigt mit der Spitze nach vorn zur Spritzenachse (Gelenk hinten).
+#     Schalter mit dem Hebelgelenk nach hinten von unten einsetzen.
+#   - Hebelgasse: Der Schlitz ist entlang des Hebels auf Hebelbreite + 2 x FG_Hebelgasse_Luft
+#     verbreitert (von der Bodenoberkante bis FG_Hebelgasse_H darüber), damit der Hebel frei
+#     schwenkt. Neben der Gasse liegt der Schalter oben an (Anschlag), die M2-Löcher beziehen
+#     sich auf diesen Anschlag.
+#   - Stand 4: Die Verstärkung der linken Wand aus Stand 3 ist wieder entfernt (Druck in PETG
+#     statt TPU). Das Makro löscht ihre Objekte aus dem Dokument.
+#   - Befestigung des Schalters wie Stand 2: 2 x M2 x 8 von rechts, gewindeformend.
+#   - Seit 25.10.2026 Kopfsenkung 1,0 mm tief (Ø 4,6 + Loch_liegend = 4,8 mm, FG_Kopf_Senk_D) in der rechten
+#     Wand von D07 (FG_Kopf_Ueberstand = FG_Kopf_T - 1 = 0,8 mm): Die M2x8-Köpfe (Sechskant / Innensechskant)
+#     sind 1,0 mm tief in D07 versenkt, stehen nur noch 0,8 mm über D07 hinaus (0,2 mm vor der Stirnwand,
+#     1,2 mm vor dem Grund der Deckelnut DK_FS_Nut_T = 1 mm) und drücken das Gehäuse nicht mehr nach außen.
+#     Das Gewinde greift auf der vollen linken Wandstärke (1,05 mm), die Schraubenspitze endet 0,6 mm vor der Wägezelle.
+#   - Einführhilfe (15.10.2026, wie bis 14.10. in Gehaeuse_Gestaltung, jetzt steiler): Einlauftrichter an den oberen
+#     Innenkanten des Schlitzes (FG_Einlauf breit, FG_Einlauf_H hoch), Fase FG_Fase an den übrigen oberen Kanten.
+#     Der Flansch findet den Schlitz mit bis zu 1,5 mm Versatz. Schlitzbreite, Schalter und Schrauben unverändert.
+#
+# Tausch des Schalters: Deckel ab, 2 Schrauben M2 von rechts lösen, Schalter nach unten
+# herausziehen (oder die beiden Zellschrauben lösen und die Gabel nach oben herausnehmen).
+#
+# Druck: auf der Unterseite, ohne Stützen. Über der Schaltertasche bleiben nur die schmalen
+# Anschläge neben der Hebelgasse. Die M2-Löcher liegen waagerecht (Zugabe Loch_liegend).
+import sys, importlib, math
+import FreeCAD as App
+import Part
+import os
+# sp_helfer.py suchen: zuerst neben diesem Makro, dann im FreeCAD-Makroordner
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+
+# Vorhandene Werte bleiben erhalten (die Tabelle ist maßgeblich).
+H.param_ergaenzen("Flanschgabel D07", [
+    ("FG_Luft", "0.15", "mm", "Spiel je Seite zwischen Flansch und Gabelwand", "Annahme"),
+    ("FG_X0", "=Zelle_X + Zelle_Q", "mm", "Anlagefläche an der Zelle", "Formel"),
+    ("FG_Wand_X0", "=FG_X0 + Spalt_Zelle", "mm", "Linke Fläche der Gabel (über dem Messbereich)", "Formel"),
+    ("FG_Schlitz_X0", "=Flansch_X - FG_Luft", "mm", "Schlitz links", "Formel"),
+    ("FG_Schlitz_X1", "=Flansch_X + Flansch_T + FG_Luft", "mm", "Schlitz rechts", "Formel"),
+    ("FG_Wand_X1", "=FG_Schlitz_X1 + Gabel_Wand_T", "mm", "Rechte Wand außen", "Formel"),
+    ("FG_X1", "=Gehaeuse_L - Wand - Luft_Wand", "mm", "Rechte Fläche des Gabelbodens, 1 mm vor der Stirnwand", "Formel"),
+    ("FG_Y0", "=Wand + Luft_Wand", "mm", "Vorderkante, 1 mm hinter der Frontwand", "Formel"),
+    ("FG_Y1", "=Achse_Y + Flansch_B / 2", "mm", "Hinterkante", "Formel"),
+    ("FG_Z0", "=Zelle_Z - 1", "mm", "Unterkante", "Formel"),
+    ("FG_Boden_Z1", "=Achse_Z - Flansch_H / 2 - 1.5", "mm", "Oberkante Gabelboden, 1,5 mm unter dem Flansch", "Formel"),
+    ("FG_Z1", "=Gehaeuse_H - Wand + 5", "mm", "Oberkante der Wände, ragen durch das Deckelfenster", "Formel"),
+    ("FG_Freischnitt_R", "=Zylinder_D / 2 + 0.5", "mm", "Freischnitt für Zylinder und Kolbenstange", "Formel"),
+    ("FG_Pad_Y1", "=Zelle_Y0 + 2 * Zelle_Loch_Rand + Zelle_Loch_Abstand", "mm", "Ende der Anlagefläche an der Zelle", "Formel"),
+    # Flanschschalter WK1-04A (gemessen 28.09.2026)
+    ("Schalter_L", "12.85", "mm", "Flanschschalter Länge (in Y)", "gemessen"),
+    ("Schalter_B", "5.8", "mm", "Flanschschalter Dicke (in X, Lochachse)", "gemessen"),
+    ("Schalter_H", "6.05", "mm", "Flanschschalter Gehäusehöhe ohne Hebel und Anschlüsse", "gemessen"),
+    ("Schalter_Pin_L", "3.55", "mm", "Flanschschalter: Anschlüsse unter dem Gehäuse (9,6 - 6,05)", "gemessen"),
+    ("Schalter_Loch_Abstand", "6.5", "mm", "Flanschschalter: Abstand der Befestigungslöcher (in Y, mittig)", "gemessen"),
+    ("Schalter_Loch_Oben", "4.8", "mm", "Flanschschalter: Lochmitte unter der Gehäuseoberkante", "gemessen"),
+    ("Schalter_Hebel_B", "3.65", "mm", "Flanschschalter: Breite des Metallhebels (mittig über dem Gehäuse)", "gemessen"),
+    ("Schalter_Hebel_Ueber", "0.5", "mm", "Flanschschalter: Hebelspitze steht vorn über das Gehäuse (gedrückt)", "Annahme"),
+    # Lage des Schalters
+    ("FG_Schalter_Spiel_X", "0.2", "mm", "Spiel je Seite der Schaltertasche in X", "Annahme"),
+    ("FG_Schalter_Spiel_Y", "0.2", "mm", "Spiel je Seite der Schaltertasche in Y", "Annahme"),
+    ("FG_Schalter_Steg", "0.8", "mm", "Steg zwischen Senkung von Zellschraube 2 und Schaltertasche", "Annahme"),
+    ("FG_Hebel_Vorlauf", "1.0", "mm", "Schaltertasche vorn länger, Platz für die Hebelspitze beim Einsetzen", "Annahme"),
+    ("FG_Schalter_dZ", "0", "mm", "Schalter höher (+) oder tiefer (-) als die Bodenoberkante, falls er nicht schaltet", "Annahme"),
+    ("FG_Schalter_X", "=(FG_Schlitz_X0 + FG_Schlitz_X1) / 2", "mm", "Mitte Flanschschalter X (Hebel mittig unter dem Flansch)", "Formel"),
+    ("FG_Schalter_Y", "=Zelle_Y0 + Zelle_Loch_Rand + Zelle_Loch_Abstand + (1.6 * Zelle_Gewinde_D + 1) / 2 + FG_Schalter_Steg + FG_Hebel_Vorlauf + FG_Schalter_Spiel_Y + Schalter_L / 2", "mm", "Mitte Flanschschalter Y (direkt hinter Zellschraube 2)", "Formel"),
+    ("FG_Schalter_Z1", "=FG_Boden_Z1 + FG_Schalter_dZ", "mm", "Oberkante Schaltergehäuse (Anschlag)", "Formel"),
+    ("FG_Hebelgasse_Luft", "0.5", "mm", "Hebelgasse: Luft je Seite neben dem Hebel", "Annahme"),
+    ("FG_Hebelgasse_H", "4", "mm", "Hebelgasse: Höhe über der Schalteroberkante", "Annahme"),
+    # Befestigung
+    ("M2_Kern", "1.6", "mm", "Kernloch M2 für gewindeformende Schraube", "Annahme"),
+    ("FG_Kopf_D", "3.5", "mm", "M2 flacher Kopf (Flanschschalter, Endschalter links): Kopf-Ø", "gemessen"),
+    ("FG_Kopf_T", "1.8", "mm", "M2 flacher Kopf (Flanschschalter, Endschalter links): Kopfhöhe", "gemessen"),
+    ("FG_Kopf_Senk_D", "4.6", "mm", "Kopfsenkung für die M2-Schrauben am Flanschschalter: Nenn-Ø (Sechskant-/Zylinderkopf)", "Annahme"),
+    ("FG_Kopf_Ueberstand", "=FG_Kopf_T - 1", "mm", "M2-Köpfe am Flanschschalter stehen so weit rechts aus der Gabel "
+     "(Kopfsenkung 1 mm tief)", "Formel"),
+    ("FG_Schalter_Schraube_L", "8", "mm", "Länge (unter Kopf) der beiden Schrauben M2 am Flanschschalter", "Annahme"),
+    ("FG_Schalter_Loch_Z", "=FG_Schalter_Z1 - Schalter_Loch_Oben", "mm", "Höhe der M2-Löcher (Schalter liegt oben am Anschlag)", "Formel"),
+    # Einführhilfe für den Flansch (15.10.2026)
+    ("FG_Einlauf", "1.4", "mm", "Einlauftrichter: Schräge an den oberen Innenkanten des Schlitzes, Breite je Seite (X)", "Annahme"),
+    ("FG_Einlauf_H", "2.8", "mm", "Einlauftrichter: Höhe der Schräge (Z), steiler als 45°, der Flansch rutscht hinein", "Annahme"),
+    ("FG_Fase", "0.5", "mm", "Flanschgabel: Fase 45° an den übrigen oberen Kanten der Wände", "Annahme"),
+], ueberschreiben={
+    "Zelle_X": "=Flansch_X - FG_Luft - Gabel_Wand_T - Spalt_Zelle - Zelle_Q",
+    # 25.10.2026: 1,0 mm tiefe Kopfsenkung (Ø 4,6 + Loch_liegend = 4,8 mm) in der rechten Wand von D07, damit die
+    # M2x8-Schraubenköpfe (Sechskant/Innensechskant) weit im Teil versenkt sind und nicht gegen den Deckel drücken.
+    "FG_Kopf_Ueberstand": "=FG_Kopf_T - 1",
+})
+
+
+def _setze_wenn(alias, bedingung, neu, text=None, quelle=None):
+    """Tabellenwert einmalig umstellen, wenn der alte Stand erkannt wird (eigene Werte bleiben)."""
+    z = H._zelle(alias)
+    if not z:
+        return
+    if bedingung(H._inhalt(z)):
+        sh.set(z, neu)
+        r = H._zeile(z)
+        if text:
+            sh.set("A%d" % r, text)
+        if quelle:
+            sh.set("D%d" % r, quelle)
+
+
+# Gemessene Schaltermaße statt der Platzhalter aus Stand 1/2
+_setze_wenn("Schalter_L", lambda c: c in ("12.8", "12,8"), "12.85", quelle="gemessen")
+_setze_wenn("Schalter_H", lambda c: c in ("6.5", "6,5"), "6.05",
+            "Flanschschalter Gehäusehöhe ohne Hebel und Anschlüsse", "gemessen")
+_setze_wenn("Schalter_Hebel_B", lambda c: c in ("3", "3.0"), "3.65",
+            "Flanschschalter: Breite des Metallhebels (mittig über dem Gehäuse)", "gemessen")
+# Neue Lage: X mittig unter dem Flansch, Y hinter Zellschraube 2, Löcher vom Anschlag aus
+_setze_wenn("FG_Schalter_X", lambda c: "FG_Schlitz_X0" not in c, "=(FG_Schlitz_X0 + FG_Schlitz_X1) / 2",
+            "Mitte Flanschschalter X (Hebel mittig unter dem Flansch)")
+_setze_wenn("FG_Schalter_Y", lambda c: "FG_Schalter_Steg" not in c,
+            "=Zelle_Y0 + Zelle_Loch_Rand + Zelle_Loch_Abstand + (1.6 * Zelle_Gewinde_D + 1) / 2"
+            " + FG_Schalter_Steg + FG_Hebel_Vorlauf + FG_Schalter_Spiel_Y + Schalter_L / 2",
+            "Mitte Flanschschalter Y (direkt hinter Zellschraube 2)")
+_setze_wenn("FG_Schalter_Loch_Z", lambda c: "Schalter_Loch_Oben" not in c, "=FG_Schalter_Z1 - Schalter_Loch_Oben",
+            "Höhe der M2-Löcher (Schalter liegt oben am Anschlag)")
+_setze_wenn("FG_Schalter_Schraube_L", lambda c: c == "10", "8",
+            "Länge (unter Kopf) der beiden Schrauben M2 am Flanschschalter")
+_setze_wenn("DK_FS_Nut_T", lambda c: "FG_Kopf_Ueberstand" in c, "1", quelle="Annahme")
+for _alias, _text in (("FG_Boden_Z1", "Oberkante Gabelboden, 1,5 mm unter dem Flansch"),
+                      ("FG_Z1", "Oberkante der Wände, ragen durch das Deckelfenster"),
+                      ("FG_Kopf_Ueberstand", "M2-Köpfe am Flanschschalter stehen so weit rechts aus der Gabel (Kopfsenkung 1 mm tief)")):
+    _z = H._zelle(_alias)
+    if _z:
+        _a = "A%d" % H._zeile(_z)
+        if H._inhalt(_a) != _text:
+            sh.set(_a, _text)
+doc.recompute()
+_alt = [a for a in ("FG_Schalter_Versatz_Y", "FG_Schalter_Hebel_Luft", "Schalter_Loch_Z", "M2_Senk_D",
+                     "FG_Verst_B", "FG_Verst_Luft", "FG_Verst_Z1", "FG_Verst_R") if H._zelle(a)]
+if _alt:
+    App.Console.PrintMessage("Nicht mehr verwendet (Zeilen dürfen gelöscht werden): %s\n" % ", ".join(_alt))
+
+# --------------------------------------------------------------------------- Körper
+plus = [
+    H.quader("d07_anlage", "§Spalt_Zelle", "§FG_Pad_Y1 - §Zelle_Y0", "§Zelle_Q",
+             "§FG_X0", "§Zelle_Y0", "§Zelle_Z"),
+    H.quader("d07_boden", "§FG_X1 - §FG_Wand_X0", "§FG_Y1 - §FG_Y0", "§FG_Boden_Z1 - §FG_Z0",
+             "§FG_Wand_X0", "§FG_Y0", "§FG_Z0"),
+    H.quader("d07_waende", "§FG_Wand_X1 - §FG_Wand_X0", "§FG_Y1 - §FG_Y0", "§FG_Z1 - §FG_Boden_Z1",
+             "§FG_Wand_X0", "§FG_Y0", "§FG_Boden_Z1"),
+]
+
+
+# --------------------------------------------------------------------------- Werkzeuge
+minus = [
+    H.quader("d07_schlitz", "§FG_Schlitz_X1 - §FG_Schlitz_X0", "§FG_Y1 - §FG_Y0 + 2", "§FG_Z1 - §FG_Boden_Z1 + 1",
+             "§FG_Schlitz_X0", "§FG_Y0 - 1", "§FG_Boden_Z1"),
+    H.zyl_x("d07_freischnitt", "§FG_Freischnitt_R", "§FG_X1 - §FG_X0 + 2", "§FG_X0 - 1",
+            "§Achse_Y", "§Achse_Z"),
+]
+
+# Zellschrauben von rechts, Köpfe versenkt (Kopf etwa 1,6 x d)
+d_zelle = "§Zelle_Gewinde_D"
+z_loch = "§Zelle_Z + §Zelle_Q / 2"
+y_loch = "§Zelle_Y0 + §Zelle_Loch_Rand"
+for k, y in ((1, y_loch), (2, y_loch + " + §Zelle_Loch_Abstand")):
+    minus.append(H.zyl_x("d07_zellloch_%d" % k, "(%s + 0.5 + §Loch_liegend) / 2" % d_zelle,
+                         "§FG_X1 - §FG_X0 + 2", "§FG_X0 - 1", y, z_loch))
+    minus.append(H.zyl_x("d07_senkung_%d" % k, "(1.6 * %s + 1) / 2" % d_zelle, "%s + 1.5" % d_zelle,
+                         "§FG_X1 - %s - 0.5" % d_zelle, y, z_loch))
+
+# Flanschschalter: Tasche von unten durch den ganzen Boden, vorn um FG_Hebel_Vorlauf länger
+# (Hebelspitze). Oben endet sie Tol_Z über dem Anschlag.
+sb = "(§Schalter_B + 2 * §FG_Schalter_Spiel_X)"
+sl = "(§Schalter_L + 2 * §FG_Schalter_Spiel_Y)"
+ty0 = "(§FG_Schalter_Y - %s / 2 - §FG_Hebel_Vorlauf)" % sl
+sl_ges = "(%s + §FG_Hebel_Vorlauf)" % sl
+hb = "(§Schalter_Hebel_B + 2 * §FG_Hebelgasse_Luft)"
+minus += [
+    H.quader("d07_schalter", sb, sl_ges, "§FG_Schalter_Z1 - §FG_Z0 + §Tol_Z + 1",
+             "§FG_Schalter_X - %s / 2" % sb, ty0, "§FG_Z0 - 1"),
+    # Einführfase unten (Elefantenfuß am Druckbett)
+    H.quader("d07_schalter_fase", "%s + 2 * §Fase_Fuss" % sb, "%s + 2 * §Fase_Fuss" % sl_ges, "§Fase_Fuss + 1",
+             "§FG_Schalter_X - %s / 2 - §Fase_Fuss" % sb, "%s - §Fase_Fuss" % ty0, "§FG_Z0 - 1"),
+    # Hebelgasse über dem Schalter, so lang wie die Tasche
+    H.quader("d07_hebelgasse", hb, sl_ges, "§FG_Hebelgasse_H + 1",
+             "§FG_Schalter_X - %s / 2" % hb, ty0, "§FG_Schalter_Z1 - 1"),
+]
+
+# M2-Schrauben waagerecht von rechts durch die Schalterlöcher: Kernloch durch beide Seiten,
+# zylindrische Kopfsenkung an der rechten Fläche, flacher Kopf steht FG_Kopf_Ueberstand heraus
+r_kern = "(§M2_Kern + §Loch_liegend) / 2"
+r_kopf = "(§FG_Kopf_Senk_D + §Loch_liegend) / 2"
+t_kopf = "(§FG_Kopf_T - §FG_Kopf_Ueberstand)"
+for k, vz in ((1, "-"), (2, "+")):
+    y = "§FG_Schalter_Y %s §Schalter_Loch_Abstand / 2" % vz
+    minus += [
+        H.zyl_x("d07_schalterloch_%d" % k, r_kern, "§FG_X1 - §FG_Wand_X0 + 2", "§FG_Wand_X0 - 1",
+                y, "§FG_Schalter_Loch_Z"),
+        H.zyl_x("d07_schalterkopf_%d" % k, r_kopf, "%s + 1" % t_kopf,
+                "§FG_X1 - %s" % t_kopf, y, "§FG_Schalter_Loch_Z"),
+    ]
+
+
+# Einführhilfe (15.10.2026): Einlauftrichter an den oberen Innenkanten des Schlitzes, FG_Einlauf breit und FG_Einlauf_H
+# hoch (steiler als 45°, der Flansch rutscht auch mit etwas Versatz in X hinein), Fase FG_Fase 45° an den übrigen
+# oberen Kanten. Die Trichter sind Part::Feature (Form beim Lauf), ihre Lage folgt über Ausdrücke dem Schlitz.
+
+
+def einlauf(name, seite, x_kante):
+    """Dreiecksprisma entlang Y an der oberen Schlitzkante. seite -1: linke Wand (Material bei X < Kante), +1: rechte."""
+    a, b = H.wert("FG_Einlauf"), H.wert("FG_Einlauf_H")
+    ly = H.wert("FG_Y1") - H.wert("FG_Y0") + 2
+    pts = [(-seite * 0.01, -b), (-seite * 0.01, 1.0), (seite * (a + a / b), 1.0)]
+    f = Part.Face(Part.makePolygon([App.Vector(x, 0, z) for x, z in pts + pts[:1]]))
+    o = doc.getObject(name) or doc.addObject("Part::Feature", name)
+    o.Shape = f.extrude(App.Vector(0, ly, 0))
+    o.Placement = App.Placement()
+    H.ausdruck(o, "Placement.Base.x", x_kante)
+    H.ausdruck(o, "Placement.Base.y", "§FG_Y0 - 1")
+    H.ausdruck(o, "Placement.Base.z", "§FG_Z1")
+    return o
+
+
+def raute(name, achse, a, b, c, start, laenge):
+    """Box mit quadratischem, um 45° gedrehtem Querschnitt (halbe Diagonale c), Mittellinie bei (a, b) entlang achse:
+    'x': (a, b) = (Y, Z), 'y': (a, b) = (X, Z). Auf einer Außenkante ergibt sie eine Fase mit Schenkel c."""
+    k = H.teil("Part::Box", name)
+    s = "(%s) * sqrt(2)" % c
+    if achse == "x":
+        H._lage(k, start, a, "(%s) - (%s)" % (b, c), App.Rotation(App.Vector(1, 0, 0), 45))
+        dims = (laenge, s, s)
+    else:
+        H._lage(k, "(%s) - (%s)" % (a, c), start, b, App.Rotation(App.Vector(0, 1, 0), 45))
+        dims = (s, laenge, s)
+    for eig, t in zip(("Length", "Width", "Height"), dims):
+        H.ausdruck(k, eig, t)
+    return k
+
+
+yg0, ylg = "§FG_Y0 - 1", "§FG_Y1 - §FG_Y0 + 2"
+xg0, xlg = "§FG_Wand_X0 - 1", "§FG_Wand_X1 - §FG_Wand_X0 + 2"
+minus += [
+    einlauf("d07_einlauf_l", -1, "§FG_Schlitz_X0"),
+    einlauf("d07_einlauf_r", 1, "§FG_Schlitz_X1"),
+    raute("d07_fase_l", "y", "§FG_Wand_X0", "§FG_Z1", "§FG_Fase", yg0, ylg),
+    raute("d07_fase_r", "y", "§FG_Wand_X1", "§FG_Z1", "§FG_Fase", yg0, ylg),
+    raute("d07_fase_v", "x", "§FG_Y0", "§FG_Z1", "§FG_Fase", xg0, xlg),
+    raute("d07_fase_h", "x", "§FG_Y1", "§FG_Z1", "§FG_Fase", xg0, xlg),
+]
+
+d07 = H.bauteil("D07_Flanschgabel", plus, minus)
+doc.recompute()
+
+# Objekte aus Stand 1-3, die nicht mehr verwendet werden (Verstärkung von oben nach unten,
+# damit jedes Objekt erst gelöscht wird, wenn nichts mehr darauf verweist)
+for _name in ("d07_schalter_kabel", "d07_schaltersenkung_1", "d07_schaltersenkung_2",
+              "d07_schaltersenkung_aussen_1", "d07_schaltersenkung_aussen_2",
+              "d07_verst", "d07_verst_roh", "d07_verst_frei", "d07_verst_mulde", "d07_verst_ecke",
+              "d07_verst_ecke_box", "d07_verst_ecke_zyl", "d07_verst_vorn", "d07_verst_steg",
+              "d07_verst_hinten"):
+    _o = doc.getObject(_name)
+    if _o is not None and not _o.InList:
+        doc.removeObject(_name)
+_rest = [n for n in ("d07_verst", "d07_verst_roh", "d07_verst_frei") if doc.getObject(n) is not None]
+if _rest:
+    App.Console.PrintWarning("Verstärkung nicht vollständig gelöscht (noch verwendet): %s\n" % ", ".join(_rest))
+
+# Platzhalter K_Flanschschalter an Stand 3 anpassen (Hebel vorn, gedrückt bis zum Flansch)
+if doc.getObject("k_fs_koerper") is not None and doc.getObject("k_fs_hebel") is not None:
+    H.quader("k_fs_koerper", "§Schalter_B", "§Schalter_L", "§Schalter_H",
+             "§FG_Schalter_X - §Schalter_B / 2", "§FG_Schalter_Y - §Schalter_L / 2",
+             "§FG_Schalter_Z1 - §Schalter_H")
+    H.quader("k_fs_hebel", "§Schalter_Hebel_B", "§Schalter_L + §Schalter_Hebel_Ueber - 1",
+             "§Achse_Z - §Flansch_H / 2 - §FG_Schalter_Z1 - 0.05",
+             "§FG_Schalter_X - §Schalter_Hebel_B / 2",
+             "§FG_Schalter_Y - §Schalter_L / 2 - §Schalter_Hebel_Ueber", "§FG_Schalter_Z1")
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+# Im Neuaufbau läuft D07 vor Hub_Korrektur_2 (legt X_Puffer an): Flansch, Stirnwand und Spritze liegen dann
+# noch im alten Layout. Die Prüfungen in X sind dort nur vorläufig und melden keinen Fehler.
+vorlaeufig = H._zelle("X_Puffer") is None
+if vorlaeufig:
+    App.Console.PrintMessage("  Hinweis: Layout vor Hub_Korrektur_2 (Neuaufbau). Prüfungen der M2-Schrauben in X und die "
+                             "Spritze gelten erst danach, sie sind hier nur Info.\n")
+
+
+def pruefe(text, wert, minimum, x_abhaengig=False):
+    if wert < minimum - 1e-6 and vorlaeufig and x_abhaengig:
+        App.Console.PrintMessage("  Info      %-46s %6.2f mm (vorläufig, min. %.1f)\n" % (text, wert, minimum))
+    elif wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-46s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-46s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("D07 Abstände:\n")
+pruefe("Gabel bis Schacht D04 (Y)", w("ZB_Y0") - w("FG_Y1"), 1)
+pruefe("Gabel bis Frontwand (Y)", w("FG_Y0") - w("Wand"), 0.8)
+pruefe("Gabel bis Stirnwand (X)", w("Gehaeuse_L") - w("Wand") - w("FG_X1"), 0.8)
+if H._zelle("DK_FF_X0") and H._zelle("DK_FF_Y1"):
+    pruefe("Wand links bis Deckelfenster (X)", w("FG_Wand_X0") - w("DK_FF_X0"), 0.8)
+    pruefe("Wand rechts bis Deckelfenster (X)", w("Gehaeuse_L") - w("Wand") - w("FG_Wand_X1"), 0.8)
+    pruefe("Gabel bis Deckelfenster hinten (Y)", w("DK_FF_Y1") - w("FG_Y1"), 0.8)
+if H._zelle("ZM_Huelse_Z1"):
+    pruefe("Gabel bis Stangenhülse D05 (Z)", w("FG_Z0") - w("ZM_Huelse_Z1"), 1)
+pruefe("Flansch vor der Frontwand (Y)", w("Achse_Y") - w("Flansch_B") / 2 - w("Wand"), 0)
+
+# Schaltertasche, Hebelgasse und M2-Schrauben
+sp_x, sp_y = w("FG_Schalter_Spiel_X"), w("FG_Schalter_Spiel_Y")
+tasche_x0 = w("FG_Schalter_X") - w("Schalter_B") / 2 - sp_x
+tasche_x1 = w("FG_Schalter_X") + w("Schalter_B") / 2 + sp_x
+tasche_y0 = w("FG_Schalter_Y") - w("Schalter_L") / 2 - sp_y - w("FG_Hebel_Vorlauf")
+tasche_y1 = w("FG_Schalter_Y") + w("Schalter_L") / 2 + sp_y
+gasse_h = w("Schalter_Hebel_B") / 2 + w("FG_Hebelgasse_Luft")
+t_kopf_w = w("FG_Kopf_T") - w("FG_Kopf_Ueberstand")
+spitze = w("FG_X1") - t_kopf_w - w("FG_Schalter_Schraube_L")
+gew_r = w("FG_X1") - t_kopf_w - tasche_x1
+gew_l = tasche_x0 - max(spitze, w("FG_Wand_X0"))
+y_zs = (w("Zelle_Y0") + w("Zelle_Loch_Rand"), w("Zelle_Y0") + w("Zelle_Loch_Rand") + w("Zelle_Loch_Abstand"))
+r_zs = (1.6 * w("Zelle_Gewinde_D") + 1) / 2
+y_m2 = (w("FG_Schalter_Y") - w("Schalter_Loch_Abstand") / 2, w("FG_Schalter_Y") + w("Schalter_Loch_Abstand") / 2)
+hebel_spitze = w("FG_Schalter_Y") - w("Schalter_L") / 2 - w("Schalter_Hebel_Ueber")
+hub = w("Achse_Z") - w("Flansch_H") / 2 - w("FG_Schalter_Z1")
+
+App.Console.PrintMessage("  Info      Hebelspitze bei Y %.1f, %.1f mm hinter der Spritzenachse\n"
+                         % (hebel_spitze, hebel_spitze - w("Achse_Y")))
+App.Console.PrintMessage("  Info      Flansch drückt den Hebel auf %.2f mm über dem Gehäuse\n" % hub)
+pruefe("Wand links neben der Schaltertasche (X)", tasche_x0 - w("FG_Wand_X0"), 1.0)
+pruefe("Tasche bis Senkung Zellschraube 2 (Y)", tasche_y0 - (y_zs[1] + r_zs), 0.6)
+pruefe("Anschlag links neben der Hebelgasse (X)", (w("FG_Schalter_X") - gasse_h) - tasche_x0, 0.5)
+pruefe("Anschlag rechts neben der Hebelgasse (X)", tasche_x1 - (w("FG_Schalter_X") + gasse_h), 0.5)
+pruefe("Hebel frei in der Gasse (X, Schalter verrutscht)", gasse_h - w("Schalter_Hebel_B") / 2 - sp_x, 0.2)
+pruefe("Wand links neben der Hebelgasse (X)", (w("FG_Schalter_X") - gasse_h) - w("FG_Wand_X0"), 1.5)
+pruefe("Wand rechts neben der Hebelgasse (X)", w("FG_Wand_X1") - (w("FG_Schalter_X") + gasse_h), 1.5)
+pruefe("M2 Steg rechts (nach der Kopfsenkung)", gew_r, 0.1, True)
+pruefe("M2 Gewinde links (Einschraubtiefe)", gew_l, 1.0, True)
+pruefe("M2 Gewinde gesamt", gew_r + max(gew_l, 0), 1.1, True)
+pruefe("M2 Spitze bis Wägezelle (X)", spitze - w("FG_X0"), 0.5, True)
+if H._zelle("DK_FS_Nut_T"):
+    pruefe("M2 Kopf bis Grund der Nut in der Stirnwand (X)", w("Gehaeuse_L") - w("Wand") + w("DK_FS_Nut_T")
+           - w("FG_X1") - w("FG_Kopf_Ueberstand"), 0.3)
+else:
+    App.Console.PrintMessage("  Info      M2-Köpfe reichen %.1f mm in die Stirnwand (Nut innen im Deckel: D12_Deckel_4)\n"
+                             % (w("FG_X1") + w("FG_Kopf_Ueberstand") - (w("Gehaeuse_L") - w("Wand"))))
+pruefe("M2 Loch unter der Schalteroberkante (Z)", w("FG_Schalter_Z1") - w("FG_Schalter_Loch_Z"), 1.5)
+pruefe("M2 Loch bis Tascheneingang unten (Z)", w("FG_Schalter_Loch_Z") - w("FG_Z0"), 3)
+pruefe("M2 Kopfsenkung bis Zellschrauben-Senkung (Y)",
+       min(abs(a - b) for a in y_m2 for b in y_zs) - r_zs - w("FG_Kopf_Senk_D") / 2, 1.0)
+pruefe("Schaltertasche bis Hinterkante Gabel (Y)", w("FG_Y1") - tasche_y1, 2.0)
+pruefe("Anschlüsse frei in der Tasche (bis Unterkante, Z)",
+       w("FG_Schalter_Z1") - w("Schalter_H") - w("Schalter_Pin_L") - w("FG_Z0"), 0)
+# Einführhilfe
+pruefe("Wand oben neben Einlauf und Fase (Rest)", w("Gabel_Wand_T") - w("FG_Einlauf") - w("FG_Fase"), 0.5)
+pruefe("Schlitz führt den Flansch unter dem Trichter (Z)",
+       w("FG_Z1") - w("FG_Einlauf_H") - (w("Achse_Z") - w("Flansch_H") / 2), 8)
+App.Console.PrintMessage("  Info      Einlauftrichter oben %.1f mm breit (Schlitz %.2f, Flansch %.1f): Flansch findet den "
+                         "Schlitz mit bis zu %.1f mm Versatz, Flanke %.0f° steil\n"
+                         % (w("FG_Schlitz_X1") - w("FG_Schlitz_X0") + 2 * w("FG_Einlauf"),
+                            w("FG_Schlitz_X1") - w("FG_Schlitz_X0"), w("Flansch_T"),
+                            w("FG_Einlauf") + w("FG_Luft"), math.degrees(math.atan2(w("FG_Einlauf_H"), w("FG_Einlauf")))))
+
+# Überschneidungen mit allen Kauf- und Druckteilen, bei leerer und voller Spritze
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o is not d07 and o not in alle and hasattr(o, "Shape") and not (vorlaeufig and o.Label == "K_Spritze"):
+        alle.append(o)
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for o in alle:
+            try:
+                v = d07.Shape.common(o.Shape).Volume
+            except Exception:
+                continue
+            if v > 1.0:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: D07 mit %s, %.1f mm³\n"
+                                         % (stellung, o.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+if not d07.Shape.isValid():
+    App.Console.PrintWarning("  Form von D07 ist ungültig, bitte melden\n")
+
+bb = d07.Shape.BoundBox
+H.fertig("D07 fertig (Stand 4). Druckmaße %.1f x %.1f mm, Höhe %.1f mm (auf der Unterseite). "
+         "Flanschschalter: 2 x M2 x %.0f mit flachem Kopf (%.1f mm hoch) von rechts, Hebelgelenk hinten."
+         % (bb.XLength, bb.YLength, bb.ZLength, w("FG_Schalter_Schraube_L"), w("FG_Kopf_T")))

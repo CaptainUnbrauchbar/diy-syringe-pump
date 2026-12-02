@@ -1,0 +1,141 @@
+# -*- coding: utf-8 -*-
+# D05_Korrektur_3.FCMacro – Freischnitte für den 8 mm tieferen Antrieb (Gehäuse Flachpult, FreeCAD 1.1)
+#
+# Problem (14.10.2026, Layout_Flachpult: Spindel und Stange Z 40 -> 32):
+#   - Der Mutterflansch (Ø Mutter_Flansch_D) und der Stellring laufen links der Mitnehmerplatte durch die
+#     Grundplatte des Mitnehmers (sie liegt auf dem Wagen, Oberkante Z 25). Rechts der Platte streifen Feder und
+#     Bund der zweiten Mutter die Grundplatte.
+#   - Die Lagergehäuse von D02 (Festlager) und D04 (Loslager) reichen jetzt bis Z 18; der Wagen (Oberkante Z 19)
+#     fährt an den Anschlägen darunter.
+#
+# Neu:
+#   - D05: Grundplatte links der Platte hinter dem Mutterflansch entfernt (die hintere linke Wagenschraube entfällt,
+#     es bleiben vorn links und hinten rechts). Rechts der Platte eine Rinne um die Spindelachse (Radius
+#     ZM_Rinne_R); die Senkung der hinteren rechten Wagenschraube so tief, dass der Kopf ZM_Rinne_Luft unter der
+#     Rinne liegt.
+#   - D02 und D04: Die Bahn des Wagens (über den ganzen Weg samt Puffern, 0,5 mm Luft, bis 1 mm über den Wagen)
+#     wird freigeschnitten. Unter den Lagern bleibt mindestens LB_Rest_Min Wand.
+#
+# Montage: Mitnehmer mit 2 x M3 x 6 Zylinderkopf auf den Wagen (vorn links, hinten rechts).
+# Reihenfolge: nach D05_Korrektur_2. Nach jedem Lauf von D05_Mitnehmer, des Basis-Makros (D02) oder von D04
+# wiederholen.
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+d05 = doc.getObject("D05_Mitnehmer")
+wz05 = doc.getObject("d05_mitnehmer_werkzeuge")
+wz02 = doc.getObject("d02_werkzeuge")
+wz04 = doc.getObject("d04_zell_lagerbock_werkzeuge")
+if None in (d05, wz05, wz02, wz04) or H._zelle("ZM_Unten_Z") is None:
+    raise RuntimeError("Erst Basis-Makro, D04, D05_Mitnehmer und D05_Korrektur_1/2 ausführen.")
+
+H.param_ergaenzen("Mitnehmer D05, Korrektur 3 (Antrieb tiefer)", [
+    ("ZM_Rinne_R", "=max(Mutter2_Bund_D; Feder_D) / 2 + 0.5", "mm", "Rinne rechts der Platte um die Spindelachse: Radius", "Formel"),
+    ("ZM_Rinne_Luft", "0.5", "mm", "Kopf der hinteren rechten Wagenschraube unter der Rinne", "Annahme"),
+    ("LB_Rest_Min", "0.8", "mm", "Lagergehäuse D02/D04: Wand unter dem Lager mindestens", "Annahme"),
+])
+doc.recompute()
+w = H.wert
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    return "(%s)%s" % (ausdr, K)
+
+
+# --------------------------------------------------------------------------- D05
+links = H.quader("d05k3_links_frei", "§Mitnehmer_X - §ZM_Basis_X0 + 1",
+                 "§ZM_Basis_Y1 + 1 - (§Spindel_Y - §Mutter_Flansch_D / 2 - 1)", "§ZM_Basis_T + 1.01",
+                 x("§ZM_Basis_X0 - 1"), "§Spindel_Y - §Mutter_Flansch_D / 2 - 1", "§ZM_Z0 - 1")
+rinne = H.zyl_x("d05k3_rinne", "§ZM_Rinne_R", "§ZM_Basis_X1 + 1 - (§Mitnehmer_X + §Mitnehmer_T)",
+                x("§Mitnehmer_X + §Mitnehmer_T"), "§Spindel_Y", "§Spindel_Z")
+# hintere rechte Wagenschraube: Kopf unter die Rinne
+sx = "§Wagen_X0 + §Wagen_L / 2 + §Wagen_Loch_C / 2"
+sy = "§Schiene_Y + §Wagen_Loch_B / 2"
+rinne_unten = "§Spindel_Z - sqrt(§ZM_Rinne_R ^ 2 - (%s - §Spindel_Y) ^ 2)" % sy
+senk = H.zyl_z("d05k3_senkung_hr", "§M3_Kopf_D / 2", "§ZM_Basis_T + 2",
+               x(sx), sy, "%s - §ZM_Rinne_Luft - §M3_Kopf_T" % rinne_unten)
+neu05 = [links, rinne, senk]
+n05 = {o.Name for o in neu05}
+wz05.Shapes = [o for o in wz05.Shapes if o.Name not in n05] + neu05
+
+# --------------------------------------------------------------------------- D02 und D04: Bahn des Wagens
+bahn = H.quader("d05k3_wagenbahn",
+                "§Wagen_L + §Hub + 2 * §X_Puffer + 1", "§Wagen_B + 1", "§Wagen_H - 1.9",
+                "§Wagen_X0 - §X_Puffer - 0.5", "§Schiene_Y - §Wagen_B / 2 - 0.5", "§Grundplatte_OK + 2.9")
+for wz in (wz02, wz04):
+    if bahn not in wz.Shapes:
+        wz.Shapes = list(wz.Shapes) + [bahn]
+H._verstecken(neu05 + [bahn])
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("D05 Korrektur 3:\n")
+oben_bahn = w("Grundplatte_OK") + w("Wagen_H") + 1
+pruefe("Lager D02/D04: Wand unter dem Lager über der Wagenbahn", (w("Spindel_Z") - w("Lager_D") / 2) - oben_bahn,
+       w("LB_Rest_Min"))
+ru = w("Spindel_Z") - (w("ZM_Rinne_R") ** 2 - (w("Schiene_Y") + w("Wagen_Loch_B") / 2 - w("Spindel_Y")) ** 2) ** 0.5
+pruefe("Wagenschraube hinten rechts: Boden unter dem Kopf", ru - w("ZM_Rinne_Luft") - w("M3_Kopf_T") - w("ZM_Z0"), 1.5)
+pruefe("Mutterflansch über dem Wagen", w("Spindel_Z") - w("Mutter_Flansch_D") / 2 - (w("Grundplatte_OK") + w("Wagen_H")), 1.0)
+pruefe("Stellring über dem Wagen", w("Spindel_Z") - w("Stellring_D") / 2 - (w("Grundplatte_OK") + w("Wagen_H")), 1.0)
+
+BEWEGT = ("D05_Mitnehmer", "D05_Klemmdeckel", "K_Wagen", "K_Mutter", "K_Stange")
+ERLAUBT = {frozenset(p) for p in (("D05_Mitnehmer", "K_Stange"), ("D05_Klemmdeckel", "K_Stange"), ("K_Mutter", "K_Spindel"),
+                                  ("K_Wagen", "K_Schiene"), ("K_Stange", "K_Buchse"))}
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group if hasattr(o, "Shape")]
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub"), ("rechter Anschlag", "=Hub + X_Puffer")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in alle:
+            if a.Label not in BEWEGT:
+                continue
+            for b in alle:
+                if b is a or frozenset((a.Label, b.Label)) in ERLAUBT or (b.Label in BEWEGT and b.Label < a.Label):
+                    continue
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 1.0:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.1f mm³\n" % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Anschläge, leer, voll)\n")
+for t in (d05, doc.getObject("D02_Festlagerbock"), doc.getObject("D04_Zell_Lagerbock")):
+    if not t.Shape.isValid() or len(t.Shape.Solids) != 1:
+        App.Console.PrintWarning("  Form von %s ist ungültig oder mehrteilig, bitte melden\n" % t.Label)
+H.fertig("D05 Korrektur 3 fertig: Mitnehmer und Lagerböcke für den tieferen Antrieb freigeschnitten.")

@@ -1,0 +1,251 @@
+# -*- coding: utf-8 -*-
+# D01_Korrektur_3.FCMacro – Grundplatte als dunkler Sockel für das Gehäuse „Flachpult“ (FreeCAD 1.1)
+#
+# Zweck (14.10.2026, Variante 2b): Die Grundplatte trägt die ganze Mechanik und ist zugleich der sichtbare, dunkle
+# Sockel. Das weiße Gehäuse (Unterteil + Deckel, D11_D12_Flachpult) sitzt darauf.
+#   - Umriss: ringsum GH_Sockel_Einzug (3 mm) hinter der Gehäuseaußenseite, vorn bis GH_Front_Y0 + 3 (Y −17).
+#     Dicke 6 mm (Grundplatte_T), Oberseite Z 6 wie bisher. Die Ausklinkungen für die alten Gehäusedome und die
+#     Befestigungslöcher zur alten Unterschale entfallen.
+#   - Die Wände des Unterteils reichen bis auf die Oberseite des Sockels (GH_Wand_Z0, seit 14.10.2026 abends), die Dome
+#     stehen direkt auf der Grundplatte. Kein Rand, keine Auflagen (der Rand lag unter D02, D04 und den Endschaltern).
+#   - 8 Schrauben M3 x 12 Senkkopf (ISO 10642) von unten in Gewindeeinsätze in den Domen des Unterteils
+#     (GH_S_*_X/Y, auch für D11_D12_Flachpult), GH_S_Innen innerhalb der Sockelkante: Die Senkung streift den Rand
+#     nicht. Vorn liegen die Dome hinter dem Pult (GH_S_Vorn). Seit 14.10.2026 spät ohne v2 (der Dom unter dem
+#     Display nahm Platz auf der Platine), ohne Fußmulden: Die Füße kleben unter der Bodenschale D27, die den Sockel
+#     von unten abdeckt (D27_Bodenschale, auch die Kernlöcher für ihre Schrauben).
+#   - Dome der Trägerplatine v2 für M2 (Ø GP_Dom_D, Kernloch GP_M2_Kern), einer je Loch der Platine in KiCad. Die Lagen
+#     liest das Makro aus pcb/models/platine_v2_loecher.json (schreibt Platine_v2_STEP_Import aus dem STEP-Export der
+#     Platine; ohne die Datei gilt der Stand vom 19.10.2026 mit vier Löchern H1–H4, H5 entfiel mit dem Layout ALT).
+#     Das Basis-Makro legt vier Dome an, weitere legt dieses Makro an, überzählige entfernt es.
+#     Montage: H1 liegt unter der Akkuwanne, H4 unter dem Tastenträger des Pults, H2 unter der Wägezelle, H3 hinter
+#     der rechten Wand des Unterteils. Die Platine deshalb zuerst festschrauben (M2 flacher Kopf), dann Akkuwanne, Pult
+#     und Mechanik darüber montieren.
+#
+# Druck: Unterseite nach unten, dunkel (PETG oder PLA). Die Gummifüße sind Platzhalter (K_Fuesse).
+# Reihenfolge: nach D01_Korrektur_2, D04 und D20 (die D01 ebenfalls ändern). Nach jedem Lauf des Basis-Makros wiederholen.
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+gp = doc.getObject("D01_Grundplatte")
+basis = doc.getObject("d01_basis")
+werkzeuge = doc.getObject("d01_werkzeuge")
+if None in (gp, basis, werkzeuge) or H._zelle("GH_Sockel_H") is None:
+    raise RuntimeError("Erst Spritzenpumpe_Makro_5, Layout_Flachpult und D01_Korrektur_2 ausführen.")
+
+# Löcher der Platine v2 (CAD-Koordinaten). Quelle ist die Datei, die Platine_v2_STEP_Import aus dem STEP der bestückten
+# Platine schreibt (pcb/models/platine_v2_loecher.json); fehlt sie, gilt der Stand vom 16.10.2026. Die Werte werden bei
+# jedem Lauf übernommen (wie Messwerte): Maßgeblich sind die Löcher in KiCad, je Loch ein Dom.
+LOECHER_STANDARD = [(57.338, 27.267), (155.28, 45.708), (162.849, 7.913), (127.442, -11.899), (75.473, -11.493)]
+LOECHER_DATEI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(H.__file__))), "pcb", "models",
+                             "platine_v2_loecher.json")
+loecher, quelle = LOECHER_STANDARD, "Stand 16.10.2026 im Makro"
+if os.path.isfile(LOECHER_DATEI):
+    import json
+    with open(LOECHER_DATEI, encoding="utf-8") as _f:
+        _daten = json.load(_f)
+    loecher = [tuple(_p) for _p in _daten["loecher"]]
+    quelle = "%s, %s" % (os.path.basename(LOECHER_DATEI), _daten.get("stand", "?"))
+if not loecher:
+    raise RuntimeError("Keine Löcher der Platine gefunden (%s)." % quelle)
+# Die Datei steht im gedruckten Stand; seit 31.10.2026 wandert die Platine um PV2_DX (Hub_Reserve) nach rechts.
+_dx_pv2 = H.wert("PV2_DX") if H._zelle("PV2_DX") else 0.0
+loecher = [(_x + _dx_pv2, _y) for _x, _y in loecher]
+neu_loecher = {"GP_Loecher_N": str(len(loecher))}
+liste_loecher = [("GP_Loecher_N", str(len(loecher)), "Stk", "Platine v2: Zahl der Befestigungslöcher (je ein Dom)", "fest")]
+for _n, (_x, _y) in enumerate(loecher, 1):
+    for _a, _v in (("X", _x), ("Y", _y)):
+        neu_loecher["GP_H%d_%s" % (_n, _a)] = "%.3f" % _v
+        liste_loecher.append(("GP_H%d_%s" % (_n, _a), "%.3f" % _v, "mm", "Platine v2, Loch H%d (aus KiCad): %s" % (_n, _a),
+                              "fest"))
+
+H.param_ergaenzen("Grundplatte D01, Korrektur 3 (Sockel Flachpult)", [
+    ("GP_Dom_D", "6", "mm", "Dom der Trägerplatine (M2 direkt ins Plastik): Durchmesser", "Annahme"),
+    ("GP_M2_Kern", "1.8", "mm", "Kernloch M2 direkt ins Plastik", "Probe ok"),
+    ("GP_M2_Tief", "6", "mm", "Kernloch M2: Tiefe ab Domoberkante", "Annahme"),
+    # Löcher der Platine v2 (CAD-Koordinaten, siehe oben)
+] + liste_loecher + [
+    # Schrauben Sockel -> Unterteil (Mitte GH_Sockel_Einzug + GH_S_Innen vom Gehäuserand, vorn hinter dem Pult)
+    ("GH_S_Innen", "5", "mm", "Schrauben Sockel/Unterteil: Mitte so weit innerhalb der Sockelkante (Senkung frei vom Rand)", "Annahme"),
+    ("GH_S_Rand", "=GH_Sockel_Einzug + GH_S_Innen", "mm", "Schrauben Sockel/Unterteil: Mitte ab Gehäuseaußenseite", "Formel"),
+    ("GH_S_Vorn", "8", "mm", "Schrauben Sockel/Unterteil vorn: Mitte hinter der Front (Dom hinter dem Pult)", "Annahme"),
+    ("GH_S_Senk_D", "6.5", "mm", "Senkung M3 Senkkopf unten (90°)", "Norm"),
+    ("GH_Dom_D", "8", "mm", "Dome des Unterteils und Auflagen auf dem Sockel: Durchmesser", "Annahme"),
+    ("GH_S_v1_X", "=GH_S_Rand", "mm", "Schraube v1 (vorn links): X", "Formel"),
+    ("GH_S_v1_Y", "=GH_Front_Y0 + GH_S_Vorn", "mm", "Schraube v1: Y", "Formel"),
+    ("GH_S_v3_X", "=Gehaeuse_L - GH_S_Rand", "mm", "Schraube v3 (vorn rechts): X", "Formel"),
+    ("GH_S_v3_Y", "=GH_Front_Y0 + GH_S_Vorn", "mm", "Schraube v3: Y", "Formel"),
+    ("GH_S_h1_X", "=GH_S_Rand + 2.5", "mm", "Schraube h1 (hinten links, unter der Riemenscheibe): X", "Formel"),
+    ("GH_S_h1_Y", "=Gehaeuse_T - GH_S_Rand", "mm", "Schraube h1: Y", "Formel"),
+    ("GH_S_h2_X", "95", "mm", "Schraube h2 (hinten): X", "Annahme"),
+    ("GH_S_h2_Y", "=Gehaeuse_T - GH_S_Rand", "mm", "Schraube h2: Y", "Formel"),
+    ("GH_S_h3_X", "74", "mm", "Schraube h3 (hinten, zwischen D02 und der Teilung): X", "Annahme"),
+    ("GH_S_h3_Y", "=Gehaeuse_T - GH_S_Rand", "mm", "Schraube h3: Y", "Formel"),
+    ("GH_S_h4_X", "114", "mm", "Schraube h4 (hinten, links vor D04): X", "Annahme"),
+    ("GH_S_h4_Y", "=Gehaeuse_T - GH_S_Rand", "mm", "Schraube h4: Y", "Formel"),
+    ("GH_S_l1_X", "=GH_S_Rand", "mm", "Schraube l1 (links vorn): X", "Formel"),
+    ("GH_S_l1_Y", "5", "mm", "Schraube l1: Y", "Annahme"),
+    ("GH_S_l2_X", "=GH_S_Rand", "mm", "Schraube l2 (links hinten): X", "Formel"),
+    ("GH_S_l2_Y", "61", "mm", "Schraube l2: Y (vor dem Schienenstopper D19)", "Annahme"),
+    ("GH_Fuss_D", "12", "mm", "Gummifuß: Durchmesser", "Platzhalter"),
+    ("GH_Fuss_H", "4", "mm", "Gummifuß: Höhe", "Platzhalter"),
+], ueberschreiben=dict({
+    # 14.10.2026 abends: Schrauben weiter innen (die Senkung streifte die Sockelkante), l2 deshalb vor D19
+    "GH_S_Rand": "=GH_Sockel_Einzug + GH_S_Innen",
+    "GH_S_l2_Y": "61",
+    "GP_X0": "=GH_Sockel_Einzug",
+    "GP_X1": "=Gehaeuse_L - GH_Sockel_Einzug",
+    "GP_Y0": "=GH_Front_Y0 + GH_Sockel_Einzug",
+    "GP_Y1": "=Gehaeuse_T - GH_Sockel_Einzug",
+    "Traeger_Dom_D": "=GP_Dom_D",
+}, **neu_loecher))
+doc.recompute()
+w = H.wert
+
+# Lage der Schrauben (X, Y): 8 Stück in beiden Varianten (bei 4 Teilen hat jede Hälfte des Unterteils eigene)
+R = "§GH_S_Rand"
+SCHRAUBEN = [(n, "§GH_S_%s_X" % n, "§GH_S_%s_Y" % n) for n in ("v1", "v3", "h1", "h2", "h3", "h4", "l1", "l2")]
+
+# --------------------------------------------------------------------------- Werkzeuge umbauen
+ALT = {"d01_ecke_%d" % k for k in range(4)}
+ALT |= {"d01_befestigung_%d" % k for k in range(1, 7)} | {"d01_befestigung_%d_mutter" % k for k in range(1, 7)}
+# 14.10.2026 spät: Schraube v2 (unter dem Display) und die Fußmulden entfallen
+ALT |= {"d01k3_schraube_v2", "d01k3_senkung_v2"} | {"d01k3_fussmulde_%d" % k for k in range(4)}
+neu_wz = []
+for name, x, y in SCHRAUBEN:
+    neu_wz.append(H.zyl_z("d01k3_schraube_%s" % name, "§M3_D / 2", "§GH_Sockel_H + 2", x, y, "-1"))
+    k = H.teil("Part::Cone", "d01k3_senkung_%s" % name)
+    k.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    H.ausdruck(k, "Placement.Base.x", x)
+    H.ausdruck(k, "Placement.Base.y", y)
+    H.ausdruck(k, "Placement.Base.z", "-0.01")
+    H.ausdruck(k, "Radius1", "§GH_S_Senk_D / 2")
+    H.ausdruck(k, "Radius2", "§M3_D / 2")
+    H.ausdruck(k, "Height", "(§GH_S_Senk_D - §M3_D) / 2")
+    neu_wz.append(k)
+# Dome M2: Kernloch statt Gewindeeinsatz, ein Dom je Loch. Das Basis-Makro legt vier an, weitere legt dieses Makro an;
+# überzählige (Loch in KiCad entfernt) nimmt es aus Basis und Werkzeugen heraus.
+N = len(loecher)
+
+
+def _nr(o, praefix):
+    rest = o.Name[len(praefix):]
+    return int(rest) if o.Name.startswith(praefix) and rest.isdigit() else None
+
+
+kerne = []
+for k in range(N):
+    dom = doc.getObject("d01_dom_%d" % k)
+    if dom is None:
+        dom = H.teil("Part::Cylinder", "d01_dom_%d" % k)
+        dom.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+        H.ausdruck(dom, "Radius", "§Traeger_Dom_D / 2")
+        H.ausdruck(dom, "Height", "§Traeger_Hoehe")
+        H.ausdruck(dom, "Placement.Base.z", "§Grundplatte_OK")
+    if dom not in basis.Shapes:
+        basis.Shapes = list(basis.Shapes) + [dom]
+    ein = doc.getObject("d01_einsatz_%d" % k)
+    if ein is None:
+        ein = H.teil("Part::Cylinder", "d01_einsatz_%d" % k)
+        ein.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    for o in (dom, ein):
+        H.ausdruck(o, "Placement.Base.x", "§GP_H%d_X" % (k + 1))
+        H.ausdruck(o, "Placement.Base.y", "§GP_H%d_Y" % (k + 1))
+    H.ausdruck(ein, "Radius", "§GP_M2_Kern / 2")
+    H.ausdruck(ein, "Height", "§GP_M2_Tief + 1")
+    H.ausdruck(ein, "Placement.Base.z", "§Grundplatte_OK + §Traeger_Hoehe - §GP_M2_Tief")
+    H._verstecken([dom, ein])
+    kerne.append(ein)
+basis.Shapes = [o for o in basis.Shapes if not ((_nr(o, "d01_dom_") is not None) and _nr(o, "d01_dom_") >= N)]
+namen = {o.Name for o in neu_wz} | {o.Name for o in kerne}
+werkzeuge.Shapes = [o for o in werkzeuge.Shapes if o.Name not in ALT and o.Name not in namen
+                    and not ((_nr(o, "d01_einsatz_") is not None) and _nr(o, "d01_einsatz_") >= N)] + neu_wz + kerne
+
+# Seit 14.10.2026 abends reichen die Wände des Unterteils bis auf die Oberseite des Sockels (GH_Wand_Z0), die Dome
+# stehen direkt auf der Grundplatte: kein Rand und keine Auflagen mehr (Stand mittags: Auflagen Ø GH_Dom_D bis Z 7,4).
+ALT_PLUS = {"d01k3_rand"} | {"d01k3_auflage_%s" % n for n, _x, _y in SCHRAUBEN}
+basis.Shapes = [o for o in basis.Shapes if o.Name not in ALT_PLUS]
+H._verstecken(neu_wz)
+doc.recompute()
+for name in (sorted(ALT) + ["d01k3_rand", "d01k3_rand_aussen", "d01k3_rand_innen", "d01k3_umriss"]
+             + sorted("d01k3_auflage_%s" % n for n, _x, _y in SCHRAUBEN)
+             + sorted("d01k3_auflage_z_%s" % n for n, _x, _y in SCHRAUBEN)):
+    o = doc.getObject(name)
+    if o is not None and not o.InList:
+        doc.removeObject(name)
+for k in range(N, 30):                           # Dome entfernter Löcher
+    for name in ("d01_dom_%d" % k, "d01_einsatz_%d" % k):
+        o = doc.getObject(name)
+        if o is not None and not o.InList:
+            doc.removeObject(name)
+
+# Gummifüße (K_Fuesse) setzt seit 14.10.2026 spät D27_Bodenschale unter die Bodenschale.
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("D01 Korrektur 3 (Sockel):\n")
+App.Console.PrintMessage("  Info      %d Dome der Platine v2 nach den Löchern aus %s\n" % (N, quelle))
+bb = gp.Shape.BoundBox
+App.Console.PrintMessage("  Grundplatte X %.1f–%.1f, Y %.1f–%.1f, Z %.1f–%.1f\n" % (bb.XMin, bb.XMax, bb.YMin, bb.YMax, bb.ZMin, bb.ZMax))
+pruefe("Grundplatte bis Motor (Y vorn frei)", w("Motor_Y") - w("Motor_Kante") / 2 - w("GP_Y0"), 5)
+pruefe("Senkung der Gehäuseschrauben bis Sockelkante", w("GH_S_Innen") - w("GH_S_Senk_D") / 2, 1.5)
+pruefe("Senkung vorn bis Sockelkante", w("GH_S_Vorn") - w("GH_Sockel_Einzug") - w("GH_S_Senk_D") / 2, 1.5)
+pruefe("Dom-Kernloch bis Unterseite (Boden bleibt)", w("Grundplatte_OK") + w("Traeger_Hoehe") - w("GP_M2_Tief") - w("Grundplatte_Z"), 2)
+# Werkzeuge der Grundplatte gegeneinander (Schrauben des Gehäuses gegen Schienen-, Lager- und Motorlöcher)
+eigene = [doc.getObject("d01k3_schraube_%s" % n) for n, _x, _y in SCHRAUBEN]
+fremde = [t for t in werkzeuge.Shapes if not t.Name.startswith("d01k3_")]
+for s in eigene:
+    d = min((s.Shape.distToShape(t.Shape)[0] for t in fremde), default=99)
+    pruefe("Schraube %s bis anderes Loch der Grundplatte" % s.Name[-2:], d, 1.0)
+# Dome der Platine: Kernloch bis zu anderen Löchern der Grundplatte, Abstand der Dome untereinander
+for k, e in enumerate(kerne):
+    d = min((e.Shape.distToShape(t.Shape)[0] for t in werkzeuge.Shapes
+             if t not in kerne and t.Shape.BoundBox.ZMax > w("Grundplatte_Z") + 0.1), default=99)
+    pruefe("Dom H%d: Kernloch bis anderes Loch der Grundplatte" % (k + 1), d, 1.0)
+lagen = [(w("GP_H%d_X" % k), w("GP_H%d_Y" % k)) for k in range(1, N + 1)]
+if N > 1:
+    pruefe("Dome der Platine untereinander (Mitte zu Mitte minus Ø)",
+           min(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for i, a in enumerate(lagen) for b in lagen[i + 1:])
+           - w("GP_Dom_D"), 2.0)
+if not gp.Shape.isValid() or len(gp.Shape.Solids) != 1:
+    App.Console.PrintWarning("  Form der Grundplatte ist ungültig oder mehrteilig, bitte melden\n")
+# Auflagen und Grundplatte gegen alle Teile (Füße von D02/D04, Endschalter, Platine ...)
+treffer = 0
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o is gp or not hasattr(o, "Shape") or not o.Shape.Solids or o.Label.startswith(("D11", "D12", "K_Fuesse")):
+        continue
+    try:
+        if o.Shape.BoundBox.intersect(gp.Shape.BoundBox):
+            v = o.Shape.common(gp.Shape).Volume
+            if v > 0.5:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG Grundplatte mit %s, %.1f mm³\n" % (o.Label, v))
+    except Exception:
+        pass
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen der Grundplatte (Kopf_Pos %.1f)\n" % w("Kopf_Pos"))
+H.fertig("D01 Korrektur 3 fertig: Sockel %.0f x %.0f mm, %d Schrauben zum Unterteil, %d Dome der Platine v2. "
+         "Danach D27_Bodenschale." % (bb.XLength, bb.YLength, len(SCHRAUBEN), N))

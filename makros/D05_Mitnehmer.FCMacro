@@ -1,0 +1,260 @@
+# -*- coding: utf-8 -*-
+# D05_Mitnehmer.FCMacro – Teil 5 der Spritzenpumpe (FreeCAD 1.1)
+#
+# Mitnehmer auf dem Wagen der MGN12H. Er verbindet Spindelmutter und Antriebsstange.
+#   - Grundplatte auf dem Wagen: 3 x M3 x 6 mit Zylinderkopf in Senkungen. Das vierte
+#     Wagenloch (vorn rechts) liegt unter der Stangenhülse und bleibt frei.
+#   - Platte (Mitnehmer_T dick): Mutterflansch links angeschraubt, Mutterkörper geht durch.
+#     4 x M3 x 8 Senkkopf (ISO 10642) von links in Gewindeeinsätze (von links eingeschmolzen).
+#     Keine Muttern: auf Lochkreis 16 lägen M3-Muttern nur 0,15 mm neben dem Mutterkörper.
+#     Dafür die 4 Flanschlöcher der Mutter mit einem 90°-Senker auf etwa Ø6,5 ansenken:
+#     links bleibt zum Stellring nur Luft_Axial, für Zylinderköpfe ist dort kein Platz.
+#   - Stangenklemme rechts neben dem Motor: Die Stange liegt an einer Schulter an (Druck beim
+#     Fördern geht über die Schulter). Ein waagerechter Schlitz vor der Stange trennt eine
+#     obere Klemmbacke ab. 2 x M3 x 20 von oben ziehen sie gegen Muttern, die von vorn in
+#     Taschen geschoben werden. Das hält die Stange gegen Zug und Verdrehen, lösbar.
+#   - Servokabel: aus der Stange durch die Schulter in eine Kammer und vorn heraus
+#     (rechts neben dem Motor), von dort in die Kabelschlaufe.
+#   - Der hintere Teil der Platte (hinter dem Wagen) dient mit seinen Seitenflächen als
+#     Schaltfahne für die Endschalter links (an D02) und rechts (an D04).
+#
+# Die Form folgt Kopf_Pos und fährt mit Wagen, Mutter und Stange.
+#
+# Ändert außerdem:
+#   - Stange_X0: Stange beginnt erst rechts neben dem Motor (vorher 0,75 mm Überschneidung).
+#   - K_Mutter: Mutterkörper (Mutter_Koerper_D) und Feder getrennt dargestellt.
+#
+# Druck: auf der Unterseite (Wagenseite), ohne Stützen. Alle Bohrungen in X liegen im Druck.
+import sys, importlib
+import FreeCAD as App
+import os
+# sp_helfer.py suchen: zuerst neben diesem Makro, dann im FreeCAD-Makroordner
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+if H._zelle("ZB_Arm_Z0") is None:
+    raise RuntimeError("Erst D04_Zell_Lagerbock ausführen.")
+
+H.param_ergaenzen("Mitnehmer D05", [
+    ("ZM_Z0", "=Grundplatte_OK + Wagen_H", "mm", "Unterkante = Wagenoberkante", "Formel"),
+    ("ZM_Z1", "=ZB_Arm_Z0 - Luft_Axial", "mm", "Oberkante, fährt unter dem Arm von D04 durch", "Formel"),
+    ("ZM_Basis_T", "6", "mm", "Dicke der Grundplatte auf dem Wagen", "Annahme"),
+    ("ZM_Basis_X0", "=Wagen_X0 + Wagen_L / 2 - Wagen_Loch_C / 2 - 5", "mm", "Linke Kante Grundplatte bei leerer Spritze", "Formel"),
+    ("ZM_Basis_X1", "=Wagen_X0 + Wagen_L / 2 + Wagen_Loch_C / 2 + 5", "mm", "Rechte Kante Grundplatte bei leerer Spritze", "Formel"),
+    ("ZM_Basis_Y1", "=FL_Saeule_Y0 - 0.5", "mm", "Hinterkante Grundplatte, vor der Säule von D02", "Formel"),
+    ("ZM_Y0", "=Motor_Y + Motor_Kante / 2 + Luft_Axial", "mm", "Vorderkante neben dem Motor", "Formel"),
+    ("ZM_Y1", "=Spindel_Y + Mutter_Flansch_D / 2", "mm", "Hinterkante", "Formel"),
+    ("ZM_Motor_X", "=Motor_X + Motor_L + Luft_Axial", "mm", "Ab hier ist bei leerer Spritze der Motor vorbei", "Formel"),
+    ("ZM_Wand", "3", "mm", "Wand um die Stange, vorn und hinten", "Annahme"),
+    ("ZM_Huelse_X1", "=Loslager_X0 - Hub - Luft_Axial", "mm", "Ende der Stangenhülse bei leerer Spritze", "Formel"),
+    ("ZM_Huelse_Z1", "=ZB_Boden_Z0 - Luft_Axial", "mm", "Oberkante Stangenhülse, fährt unter dem Schachtboden von D04 durch", "Formel"),
+    ("ZM_Schulter_T", "2", "mm", "Schulter, an der die Stange anliegt", "Annahme"),
+    ("ZM_Kabel_D", "8", "mm", "Kabeldurchgang in der Schulter", "Annahme"),
+    ("ZM_Kabel_H", "8", "mm", "Höhe von Kabelkammer und Kabelausgang", "Annahme"),
+    ("ZM_Klemm_Y0", "=Stange_Y - Stange_D / 2 - 11", "mm", "Vorderkante der Stangenklemme", "Formel"),
+    ("ZM_Klemm_Y1", "=ZB_Y0 - 3", "mm", "Hinterkante der hohen Klemmbacke, vor dem Schacht von D04", "Formel"),
+    ("ZM_Klemm_Schlitz", "1", "mm", "Klemmschlitz vor der Stange", "Annahme"),
+    ("ZM_Klemm_Schraube_Y", "=Stange_Y - Stange_D / 2 - 5.5", "mm", "Klemmschrauben vor der Stange (Y)", "Formel"),
+    ("ZM_Klemm_Schraube_L", "20", "mm", "Länge der Klemmschrauben M3", "Annahme"),
+    ("ZM_Klemm_Mutter_Z", "=ZM_Z1 - M3_Kopf_T - ZM_Klemm_Schraube_L - 0.2", "mm", "Unterkante der Muttertaschen", "Formel"),
+], ueberschreiben={
+    "Stange_X0": "=Mitnehmer_X + Mitnehmer_T + ZM_Schulter_T - 1",
+})
+
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    """X-Ausdruck für ein bewegtes Teil."""
+    return "(%s)%s" % (ausdr, K)
+
+
+MX, MT = "§Mitnehmer_X", "§Mitnehmer_T"
+
+# --------------------------------------------------------------------------- Körper
+plus = [
+    H.quader("d05_basis", "§ZM_Basis_X1 - §ZM_Basis_X0", "§ZM_Basis_Y1 - §ZM_Y0", "§ZM_Basis_T",
+             x("§ZM_Basis_X0"), "§ZM_Y0", "§ZM_Z0"),
+    H.quader("d05_platte", MT, "§ZM_Y1 - §ZM_Y0", "§ZM_Z1 - §ZM_Z0",
+             x(MX), "§ZM_Y0", "§ZM_Z0"),
+    H.quader("d05_huelse", "§ZM_Huelse_X1 - §ZM_Motor_X", "§Stange_D + 2 * §ZM_Wand", "§ZM_Huelse_Z1 - §ZM_Z0",
+             x("§ZM_Motor_X"), "§Stange_Y - §Stange_D / 2 - §ZM_Wand", "§ZM_Z0"),
+    H.quader("d05_klemmbacke", "§ZM_Huelse_X1 - §ZM_Motor_X", "§ZM_Klemm_Y1 - §ZM_Klemm_Y0", "§ZM_Z1 - §ZM_Z0",
+             x("§ZM_Motor_X"), "§ZM_Klemm_Y0", "§ZM_Z0"),
+]
+
+# --------------------------------------------------------------------------- Werkzeuge
+r_mutter = "(§Mutter_Koerper_D + 2 * §Tol_Gleit + §Loch_liegend) / 2"
+minus = [H.zyl_x("d05_mutterbohrung", r_mutter, MT + " + 2", x(MX + " - 1"), "§Spindel_Y", "§Spindel_Z")]
+
+# Flanschlöcher schräg (45°): Gewindeeinsätze von links, dahinter Freiraum für die Schraubenspitze
+lk = "§Mutter_Lochkreis / 2 / sqrt(2)"
+for k, (vy, vz) in enumerate((("+", "+"), ("-", "+"), ("-", "-"), ("+", "-")), 1):
+    py = "§Spindel_Y %s %s" % (vy, lk)
+    pz = "§Spindel_Z %s %s" % (vz, lk)
+    minus.append(H.zyl_x("d05_flanschloch_%d" % k, "(§M3_D + §Loch_liegend) / 2", MT + " + 2",
+                         x(MX + " - 1"), py, pz))
+    minus.append(H.zyl_x("d05_einsatz_%d" % k, "(§Einsatz_D + §Loch_liegend) / 2", "§Einsatz_T + 1",
+                         x(MX + " - 1"), py, pz))
+
+# Wagenschrauben mit Senkung von oben (vorn rechts entfällt, liegt unter der Hülse)
+cx = "§Wagen_X0 + §Wagen_L / 2"
+for k, (dx, dy) in enumerate((("-", "-"), ("-", "+"), ("+", "+")), 1):
+    px = x("%s %s §Wagen_Loch_C / 2" % (cx, dx))
+    py = "§Schiene_Y %s §Wagen_Loch_B / 2" % dy
+    minus.append(H.m3_loch_z("d05_wagenloch_%d" % k, px, py, "§ZM_Z0 - 1", "§ZM_Basis_T + 2"))
+    minus.append(H.zyl_z("d05_senkung_%d" % k, "§M3_Kopf_D / 2", "§M3_Kopf_T + 1", px, py,
+                         "§ZM_Z0 + §ZM_Basis_T - §M3_Kopf_T"))
+
+# Stangensitz, Schulter mit Kabeldurchgang, Kabelkammer und Kabelausgang nach vorn
+schulter_x0 = "§Stange_X0 - §ZM_Schulter_T"
+minus += [
+    H.zyl_x("d05_stangensitz", "(§Stange_D + 2 * §Tol_Gleit + §Loch_liegend) / 2",
+            "§ZM_Huelse_X1 - §Stange_X0 + 1", x("§Stange_X0"), "§Stange_Y", "§Stange_Z"),
+    H.zyl_x("d05_kabel_schulter", "§ZM_Kabel_D / 2", "§ZM_Schulter_T + 2",
+            x(schulter_x0 + " - 1"), "§Stange_Y", "§Stange_Z"),
+    H.quader("d05_kabel_kammer", schulter_x0 + " - " + MX + " - 3",
+             "§Stange_Y + §ZM_Kabel_D / 2 - §ZM_Y0 - 1.5", "§ZM_Kabel_H",
+             x(MX + " + 3"), "§ZM_Y0 + 1.5", "§Stange_Z - §ZM_Kabel_H / 2"),
+    H.quader("d05_kabel_ausgang", schulter_x0 + " - §ZM_Motor_X", "§Stange_Y - §ZM_Klemm_Y0 + 2", "§ZM_Kabel_H",
+             x("§ZM_Motor_X"), "§ZM_Klemm_Y0 - 1", "§Stange_Z - §ZM_Kabel_H / 2"),
+]
+
+# Stangenklemme: waagerechter Schlitz von vorn bis zur Stangenachse, Entlastungsschnitt an der
+# Schulter (damit die Backe über die ganze Länge federt), 2 Schrauben mit Muttertaschen
+klemm_l = "§ZM_Huelse_X1 - §Stange_X0 + 1"
+minus += [
+    H.quader("d05_klemmschlitz", klemm_l, "§Stange_Y - §ZM_Klemm_Y0 + 1", "§ZM_Klemm_Schlitz",
+             x("§Stange_X0"), "§ZM_Klemm_Y0 - 1", "§Stange_Z - §ZM_Klemm_Schlitz / 2"),
+    H.quader("d05_klemm_entlastung", "1", "§Stange_Y - §Stange_D / 2 - 1 - §ZM_Klemm_Y0 + 1",
+             "§ZM_Z1 - §Stange_Z - §ZM_Klemm_Schlitz / 2 + 1",
+             x("§Stange_X0"), "§ZM_Klemm_Y0 - 1", "§Stange_Z + §ZM_Klemm_Schlitz / 2"),
+]
+mb = "(§M3_Mutter_SW + 2 * §Tol_Fest)"
+for k, px in enumerate(("§Stange_X0 + 4.5", "§ZM_Huelse_X1 - 4.5"), 1):
+    minus += [
+        H.m3_loch_z("d05_klemmloch_%d" % k, x(px), "§ZM_Klemm_Schraube_Y", "§ZM_Z0 - 1", "§ZM_Z1 - §ZM_Z0 + 2"),
+        H.zyl_z("d05_klemmsenkung_%d" % k, "§M3_Kopf_D / 2", "§M3_Kopf_T + 1", x(px), "§ZM_Klemm_Schraube_Y",
+                "§ZM_Z1 - §M3_Kopf_T"),
+        H.quader("d05_klemmmutter_%d" % k, mb, "§ZM_Klemm_Schraube_Y - §ZM_Klemm_Y0 + 1 + %s / sqrt(3)" % mb,
+                 "§Tasche_T", x("%s - %s / 2" % (px, mb)), "§ZM_Klemm_Y0 - 1", "§ZM_Klemm_Mutter_Z"),
+    ]
+
+d05 = H.bauteil("D05_Mitnehmer", plus, minus)
+for k in range(1, 5):
+    alt = doc.getObject("d05_mutter_%d" % k)
+    if alt is not None and not alt.InList:
+        doc.removeObject(alt.Name)
+
+# --------------------------------------------------------------------------- K_Mutter verfeinern
+km = doc.getObject("K_Mutter")
+if km is None:
+    App.Console.PrintWarning("K_Mutter fehlt, Platzhalter nicht verfeinert\n")
+else:
+    koerper = H.zyl_x("k_mutter_koerper", "§Mutter_Koerper_D / 2", "§Mutter_Laenge - §Mutter_Flansch_T",
+                      x("§Paket_X0 + §Mutter_Flansch_T"), "§Spindel_Y", "§Spindel_Z")
+    H.zyl_x("k_mutter_feder", "§Feder_D / 2", "§Mutter_Paket_L - §Mutter_Laenge - §Mutter2_Bund_T",
+            x("§Paket_X0 + §Mutter_Laenge"), "§Spindel_Y", "§Spindel_Z")
+    if koerper not in km.Shapes:
+        km.Shapes = list(km.Shapes) + [koerper]
+    H._sichtbar(koerper, False)
+
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-44s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-44s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("D05 Abstände:\n")
+pruefe("Platte bis Motor, Y", w("ZM_Y0") - (w("Motor_Y") + w("Motor_Kante") / 2), 0.8)
+pruefe("Hülse bis Motor, X", w("ZM_Motor_X") - (w("Motor_X") + w("Motor_L")), 0.8)
+pruefe("Hülse (voller Hub) bis D04, X", w("Loslager_X0") - (w("ZM_Huelse_X1") + w("Hub")), 0.8)
+pruefe("Hülse bis Schachtboden D04, Z", w("ZB_Boden_Z0") - w("ZM_Huelse_Z1"), 0.8)
+pruefe("Platte bis Arm D04, Z", w("ZB_Arm_Z0") - w("ZM_Z1"), 0.8)
+pruefe("Platte (voller Hub) bis Steg D04, X",
+       w("Zelle_X") - (w("Mitnehmer_X") + w("Mitnehmer_T") + w("Hub")), 0.5)
+pruefe("Klemmbacke bis Schacht D04, Y", w("ZB_Y0") - w("ZM_Klemm_Y1"), 2)
+if H._zelle("FG_Z0"):
+    pruefe("Klemmbacke bis Flanschgabel D07, Z", w("FG_Z0") - w("ZM_Z1"), 1)
+pruefe("Klemmschraube bis Stangenbohrung, Y", w("Stange_Y") - (w("Stange_D") + 2 * w("Tol_Gleit")
+       + w("Loch_liegend")) / 2 - w("ZM_Klemm_Schraube_Y") - w("M3_D") / 2, 1.5)
+pruefe("Muttertasche unter der Stangenbohrung, Z", w("Stange_Z") - (w("Stange_D") + 2 * w("Tol_Gleit")
+       + w("Loch_liegend")) / 2 - (w("ZM_Klemm_Mutter_Z") + w("Tasche_T")), 1)
+pruefe("Wand über der Stange", w("ZM_Huelse_Z1") - w("Stange_Z")
+       - (w("Stange_D") + 2 * w("Tol_Gleit") + w("Loch_liegend")) / 2, 1.5)
+pruefe("Hülse bis Mutterfeder, Y", w("Spindel_Y") - w("Mutter2_Bund_D") / 2
+       - (w("Stange_Y") + w("Stange_D") / 2 + w("ZM_Wand")), 1)
+pruefe("Wand Einsatzloch bis Mutterbohrung (radial)", w("Mutter_Lochkreis") / 2
+       - (w("Einsatz_D") + w("Loch_liegend")) / 2
+       - (w("Mutter_Koerper_D") + 2 * w("Tol_Gleit") + w("Loch_liegend")) / 2, 0.5)
+pruefe("Wagensenkung bis Hinterkante Grundplatte", w("ZM_Basis_Y1")
+       - (w("Schiene_Y") + w("Wagen_Loch_B") / 2 + w("M3_Kopf_D") / 2), 0.8)
+
+# Überschneidungen der bewegten Teile mit allem anderen, bei leerer und voller Spritze
+BEWEGT = ("D05_Mitnehmer", "K_Stange", "K_Mutter", "K_Wagen")
+ERLAUBT = {frozenset(p) for p in (("K_Mutter", "K_Spindel"), ("K_Wagen", "K_Schiene"),
+                                  ("K_Stange", "K_Buchse"))}
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o not in alle and hasattr(o, "Shape"):
+        alle.append(o)
+paare = []
+for a in alle:
+    if a.Label not in BEWEGT:
+        continue
+    for b in alle:
+        if b is a or frozenset((a.Label, b.Label)) in ERLAUBT:
+            continue
+        if b.Label in BEWEGT and (b, a) in paare:
+            continue
+        paare.append((a, b))
+
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a, b in paare:
+            try:
+                v = a.Shape.common(b.Shape).Volume
+            except Exception:
+                continue
+            if v > 1.0:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: %s mit %s, %.1f mm³\n"
+                                         % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen der bewegten Teile\n")
+if not d05.Shape.isValid():
+    App.Console.PrintWarning("  Form von D05 ist ungültig, bitte melden\n")
+
+bb = d05.Shape.BoundBox
+H.fertig("D05 fertig. Druckmaße %.1f x %.1f mm, Höhe %.1f mm. Stange jetzt %.1f mm lang."
+         % (bb.XLength, bb.YLength, bb.ZLength, w("Stange_L")))

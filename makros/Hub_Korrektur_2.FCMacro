@@ -1,0 +1,231 @@
+# -*- coding: utf-8 -*-
+# Hub_Korrektur_2.FCMacro – Weg in X mit Puffer an beiden Enden (FreeCAD 1.1), ersetzt Hub_Korrektur_1
+#
+# Stand 31.10.2026: Hub = Spritzenweg für 50 ml + Hub_Reserve (5 mm, Gehäuse 174 statt 169 mm). Am Muster
+#   (Hub 80,8) schaltete der rechte Endschalter schon 80,2 mm hinter der leeren Spritze: die Firmware maß nur
+#   48,2 ml, eine gefüllte 50-ml-Spritze ließ sich knapp einlegen (Kalibrierung 6,04 ml/cm: 50 ml = 82,8 mm).
+#   Mit der Reserve schaltet er etwa 85 mm dahinter (Schalthebel wie am Muster), rund 51,5 ml.
+#   Hub_Reserve steht in Layout_Flachpult (dort auch, was mitwandert: Platine, Akku, Pult). 0 = gedruckter Stand
+#   (Gehäuse 169 mm). Antriebsrohr und Gewindestange werden um die Reserve länger. Die 150er-Schiene bleibt und rückt
+#   um die Reserve nach rechts; ihr erstes Loch liegt dann unter dem Wagen, deshalb ist der linke Stopper D19 mit
+#   einer eigenen Schraube im Sockel befestigt (SA_Versatz).
+#
+# Stand 29.09.2026, „Paket 3“ (Fahrplan Phase 1):
+#   - Hub = Spritzenweg für 50 ml (Spritze_Hub_50ml, gemessen 80,8). Dazu an beiden Enden der gleiche
+#     Puffer X_Puffer bis zum harten Anschlag: links Mutterflansch am Stellring, rechts Mutterpaket am
+#     Loslager, Mitnehmerplatte vor D04 und Stangenhülse vor der Bronzebuchse. Kopf_Pos 0 = leer,
+#     Kopf_Pos = Hub = voll; die Anschläge liegen bei -X_Puffer und Hub + X_Puffer.
+#   - Gewindestange: beginnt in der Nabe des großen Rads (Madenschrauben dort) statt im Zahnbereich.
+#     Die 200er Stange wird auf Spindel_L gekürzt (bei X_Puffer 3,1: 152 mm).
+#   - Mitnehmerplatte 8 statt 10 mm (Gewindeeinsätze für den Mutterflansch passen weiter).
+#   - Antriebsrohr: das vorhandene 159er Rohr steckt weniger tief: im Kopf 22,5 statt 24 mm (die
+#     Schulter dahinter wird 1,5 mm dicker, D08 bleibt außen gleich), im Mitnehmer 1 mm weniger.
+#     Achtung: Beim Fördern steht das Rohr unter Zug; diese Kraft halten nur die beiden Klemmen.
+#   - Spritze so nah an der Stirnwand, wie D07 es erlaubt (Flansch_Abstand_Ende als Formel).
+#   - Bronzebuchse: Bund in einer Tasche der Stirnwand (BU_Wand_Vorn davor), nicht eingeklebt. Der
+#     Buchsenkörper ist länger als der Lagersitz in D04; die Nabe von D04 trägt ihn ganz
+#     (ZB_Nabe_X0), die Stangenhülse von D05 endet entsprechend früher.
+#   - Linearschiene so verschoben, dass der Wagen an beiden Anschlägen auf der Schiene bleibt.
+#   - Stütze von D02 und Motorfreigang von D05 folgen dem Puffer.
+#
+# Prüft am Ende die Wege, Schnittmaße und alle Teile paarweise an vier Stellungen: linker Anschlag,
+# leer, voll, rechter Anschlag.
+#
+# Reihenfolge: nach D07_Flanschgabel_4 (braucht D04, D05, D07). Das Basis-Makro setzt die Kette
+# zurück; danach dieses Makro erneut ausführen.
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+for _alias in ("ZB_Nabe_X0", "ZM_Huelse_X1", "FG_Luft", "Spritze_Hub_50ml", "Hub_Reserve"):
+    if H._zelle(_alias) is None:
+        raise RuntimeError("Erst Messwerte, Layout_Flachpult, D04, D05 und D07 ausführen (%s fehlt)." % _alias)
+
+w = H.wert
+alt = {a: w(a) for a in ("Hub", "Gehaeuse_L", "Spindel_L", "Stange_L")}
+
+KETTE = {
+    "Hub": "=Spritze_Hub_50ml + Hub_Reserve",
+    "Paket_X0": "=Stellring_X0 + Stellring_B + X_Puffer",
+    "Loslager_X0": "=Paket_X0 + Mutter_Paket_L + Hub + X_Puffer",
+    "Spindel_X0": "=Festlager_X0 - Scheibe_T - Rad_gross_Nabe_L",
+    "Mitnehmer_T": "8",
+    "Stange_X0": "=Mitnehmer_X + Mitnehmer_T + ZM_Schulter_T",
+    "Stange_Kopf_Tiefe": "22.5",
+    "FK_Schulter_T": "3.5",
+    "Flansch_Abstand_Ende": "=Flansch_T + FG_Luft + Gabel_Wand_T + Luft_Wand + Wand + 0.05",
+    # 27.11.2026: 29 = Länge des ersten Motors. Der Motor ist seit 29.10.2026 nur 23 mm lang (Motor_L); der Mitnehmer
+    # D05 bleibt trotzdem wie gedruckt und hat links jetzt 6 mm mehr Luft.
+    "ZM_Motor_X": "=Motor_X + 29 + X_Puffer + 0.5",
+    "BU_X0": "=Gehaeuse_L - BU_Wand_Vorn - BU_Bund_Z - Buchse_Bund_T",
+    "ZB_Nabe_X0": ("=Loslager_X0 < BU_X0 - Buchse_L + Buchse_Bund_T ? Loslager_X0 : "
+                   "BU_X0 - Buchse_L + Buchse_Bund_T"),
+    "ZM_Huelse_X1": "=ZB_Nabe_X0 - Hub - X_Puffer",
+    "Schiene_X0": "=Wagen_X0 + Hub + X_Puffer + Wagen_L + 0.5 - Schiene_L",
+    "FL_Stuetze_X1": "=Wagen_X0 - X_Puffer - 1",
+}
+H.param_ergaenzen("Hub und Weg in X, Korrektur 2", [
+    ("X_Puffer", "3.1", "mm", "Puffer je Seite über den Spritzenweg hinaus bis zum harten Anschlag", "Annahme"),
+    ("FK_Schulter_T", "3.5", "mm", "Schulter hinter dem Stangenende im Kopf", "Annahme"),
+    ("BU_Wand_Vorn", "1.2", "mm", "Stirnwand vor dem Bund der Bronzebuchse (hält ihn axial)", "Annahme"),
+    ("BU_Bund_Z", "=Tol_Z", "mm", "Tasche für den Bund: Luft axial vor der Stirnfläche des Bundes", "Formel"),
+    ("BU_X0", KETTE["BU_X0"], "mm", "Bund der Bronzebuchse: linke Fläche (Bund in einer Tasche der Stirnwand)", "Formel"),
+    ("FL_Stuetze_X1", KETTE["FL_Stuetze_X1"], "mm", "Stütze D02: rechte Kante des Beins (1 mm links vom Wagen am Anschlag)", "Formel"),
+], ueberschreiben=KETTE)
+
+TEXTE = {
+    "Hub": ("Hub = Spritzenweg für 50 ml + Hub_Reserve (Anschläge je X_Puffer dahinter)", "Formel"),
+    "Paket_X0": ("Mutterflansch bei leerer Spritze (X_Puffer rechts vom Stellring)", "Formel"),
+    "Loslager_X0": ("Flansch Loslager (Mutterpaket bei voller Spritze + X_Puffer)", "Formel"),
+    "Spindel_X0": ("Linkes Spindelende: Anfang der Nabe des großen Rads (Madenschrauben)", "Formel"),
+    "Spindel_L": ("Schnittmaß Gewindestange (aus der 200er)", "Formel"),
+    "Mitnehmer_T": ("Dicke Mitnehmerplatte in X", "Annahme"),
+    "Stange_X0": ("Inneres Stangenende bei leerer Spritze (an der Schulter im Mitnehmer)", "Formel"),
+    "Stange_Kopf_Tiefe": ("Stange steckt so tief im Antriebskopf", "Annahme"),
+    "Flansch_Abstand_Ende": ("Linke Fläche Zylinderflansch bis rechtes Gehäuseende (so nah, wie D07 erlaubt)", "Formel"),
+    "ZM_Motor_X": ("Mitnehmer links bei leerer Spritze (hinter dem 29-mm-Motor + X_Puffer, wie gedruckt)", "Formel"),
+    "ZB_Nabe_X0": ("Buchsennabe D04: linke Fläche, trägt den ganzen Buchsenkörper", "Formel"),
+    "ZM_Huelse_X1": ("Ende der Stangenhülse bei leerer Spritze (X_Puffer vor der Buchsennabe bei vollem Hub)", "Formel"),
+    "Schiene_X0": ("Linkes Schienenende (Wagen am rechten Anschlag 0,5 mm vor dem Schienenende)", "Formel"),
+}
+for alias, (text, quelle) in TEXTE.items():
+    z = H._zelle(alias)
+    if z is not None:
+        r = H._zeile(z)
+        sh.set("A%d" % r, "'" + text)
+        sh.set("D%d" % r, "'" + quelle)
+doc.recompute()
+
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f mm\n" % (text, wert))
+
+
+P, HUB = w("X_Puffer"), w("Hub")
+App.Console.PrintMessage("Reserve über 50 ml: %.1f mm.\n" % w("Hub_Reserve"))
+App.Console.PrintMessage("Hub %.1f mm (vorher %.1f), Puffer je Seite %.1f mm, Gehäuselänge %.1f mm (vorher %.1f).\n"
+                         % (HUB, alt["Hub"], P, w("Gehaeuse_L"), alt["Gehaeuse_L"]))
+App.Console.PrintMessage("Anschläge (Abstand bei leerer bzw. voller Spritze, Soll = X_Puffer):\n")
+pruefe("links: Mutterflansch bis Stellring", w("Paket_X0") - w("Stellring_X0") - w("Stellring_B"), P)
+pruefe("links: Mitnehmer bis Motor", w("ZM_Motor_X") - w("Motor_X") - w("Motor_L"), P)
+pruefe("rechts: Mutterpaket bis Loslager", w("Loslager_X0") - (w("Paket_X0") + w("Mutter_Paket_L") + HUB), P)
+pruefe("rechts: Mitnehmerplatte bis D04 (Zelle)", w("Zelle_X") - (w("Mitnehmer_X") + w("Mitnehmer_T") + HUB), P)
+pruefe("rechts: Stangenhülse bis Buchsennabe", w("ZB_Nabe_X0") - (w("ZM_Huelse_X1") + HUB), P)
+App.Console.PrintMessage("Schnittmaße und Klemmungen:\n")
+pruefe("Gewindestange: Rest der %g-mm-Stange" % w("Spindel_Kauf_L"), w("Spindel_Kauf_L") - w("Spindel_L"), 0)
+pruefe("Gewindestange deckt die Madenschraube ab (X)",
+       w("Festlager_X0") - w("Rad_gross_Schraube_A") - 2 - w("Spindel_X0"), 1)
+pruefe("Antriebsrohr: vorhandenes %g-mm-Rohr minus Bedarf" % w("Stange_Kauf_L"), w("Stange_Kauf_L") - w("Stange_L"), 0)
+pruefe("Klemmlänge Rohr im Mitnehmer", w("ZM_Huelse_X1") - w("Stange_X0"), 10)
+pruefe("Klemmlänge Rohr im Kopf", w("Stange_Kopf_Tiefe") - w("FK_Polster_T") if H._zelle("FK_Polster_T")
+       else w("Stange_Kopf_Tiefe"), 15)
+pruefe("D07: Gabel bis Stirnwand (X)", w("Gehaeuse_L") - w("Wand") - w("Luft_Wand")
+       - (w("Flansch_X") + w("Flansch_T") + w("FG_Luft") + w("Gabel_Wand_T")), 0)
+# D07 prüft seine M2-Schrauben im Neuaufbau noch im alten Layout (läuft vor diesem Makro), deshalb hier
+# noch einmal mit dem neuen Layout (gleiche Rechnung wie in D07_Flanschgabel_4)
+if H._zelle("FG_Kopf_T") and H._zelle("FG_Schalter_X"):
+    _t_kopf = w("FG_Kopf_T") - w("FG_Kopf_Ueberstand")
+    _tasche_x0 = w("FG_Schalter_X") - w("Schalter_B") / 2 - w("FG_Schalter_Spiel_X")
+    _tasche_x1 = w("FG_Schalter_X") + w("Schalter_B") / 2 + w("FG_Schalter_Spiel_X")
+    _spitze = w("FG_X1") - _t_kopf - w("FG_Schalter_Schraube_L")
+    _gew_r = w("FG_X1") - _t_kopf - _tasche_x1
+    _gew_l = _tasche_x0 - max(_spitze, w("FG_Wand_X0"))
+    pruefe("D07: M2 am Flanschschalter, Steg rechts", _gew_r, 0.1)
+    pruefe("D07: M2 am Flanschschalter, Gewinde gesamt", _gew_r + max(_gew_l, 0), 1.1)
+    pruefe("D07: M2 am Flanschschalter, Spitze bis Wägezelle (X)", _spitze - w("FG_X0"), 0.5)
+    if H._zelle("DK_FS_Nut_T"):                   # Köpfe reichen in eine Nut innen im Deckel (D12_Deckel_4)
+        pruefe("D07: M2-Kopf bis Grund der Nut in der Stirnwand (X)", w("Gehaeuse_L") - w("Wand") + w("DK_FS_Nut_T")
+               - w("FG_X1") - w("FG_Kopf_Ueberstand"), 0.3)
+pruefe("Buchsenbund: Stirnwand davor", w("Gehaeuse_L") - w("BU_X0") - w("Buchse_Bund_T") - w("BU_Bund_Z"), 1.2)
+pruefe("Wagen am linken Anschlag bis Schienenende", w("Wagen_X0") - P - w("Schiene_X0"), 0.5)
+pruefe("Wagen am rechten Anschlag bis Schienenende",
+       w("Schiene_X0") + w("Schiene_L") - (w("Wagen_X0") + HUB + P + w("Wagen_L")), 0.5)
+pruefe("Gehäuselänge bis Druckbett 256 mm", 256 - w("Gehaeuse_L"), 10)
+
+# Alle Teile paarweise an den vier Stellungen (Ärmchen geschlossen).
+ERLAUBT = {frozenset(p) for p in (
+    ("K_Spindel", "K_Rad_gross"), ("K_Spindel", "K_Festlager_links"), ("K_Spindel", "K_Festlager_rechts"),
+    ("K_Spindel", "K_Loslager"), ("K_Spindel", "K_Stellring"), ("K_Spindel", "K_Mutter"),
+    ("K_Wagen", "K_Schiene"), ("K_Stange", "K_Buchse"), ("K_Motor", "K_Rad_klein"),
+    ("K_Servo_vorn", "D09_Arm_vorn"), ("K_Servo_hinten", "D09_Arm_hinten"),
+    ("Pico_Pi", "K_Pico_Stecker"),                  # Stecker sitzen auf den Stiftleisten
+    ("ST7789V2", "D14_Displayhalter"),              # Halter drückt die Displayplatine 0,2 mm an (gewollt)
+)}
+
+
+def ausgenommen(a, b):
+    la, lb = a.Label, b.Label
+    if frozenset((la, lb)) in ERLAUBT:
+        return True
+    if (la.startswith(("D10_", "K_NH_")) and lb.startswith(("D10_", "K_NH_"))):
+        return True
+    # Endschalter werden von der Fahne des Mitnehmers betätigt (Hebel im Modell nicht ausgelenkt)
+    if "Endschalter" in la + lb and ("D05_Mitnehmer" in (la, lb)):
+        return True
+    return False
+
+
+teile = []
+for g in doc.Objects:                           # Kaufteile, Druckteile und die Hälften D11/D12
+    if g.isDerivedFrom("App::DocumentObjectGroup") and g.Label.startswith(("01_", "02_")):
+        teile += [o for o in g.Group if hasattr(o, "Shape") and o not in teile]
+if any(o.Label in ("D11_B", "D12_B") for o in teile):  # gedruckt werden die Hälften, nicht die ganzen Teile
+    teile = [o for o in teile if o.Label not in ("D11_Unterschale", "D12_Deckel")]
+App.Console.PrintMessage("Überschneidungen (%d Teile, 4 Stellungen):\n" % len(teile))
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+zelle_gw = sh.getCellFromAlias("Greifer_Winkel") if H._zelle("Greifer_Winkel") else None
+alt_pos = sh.getContents(zelle_pos)
+alt_gw = sh.getContents(zelle_gw) if zelle_gw else None
+treffer = 0
+try:
+    if zelle_gw:
+        sh.set(zelle_gw, "0")
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer + 0.05"), ("leer", "0"), ("voll", "=Hub"),
+                          ("rechter Anschlag", "=Hub + X_Puffer - 0.05")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for i, a in enumerate(teile):
+            for b in teile[i + 1:]:
+                if ausgenommen(a, b):
+                    continue
+                try:
+                    if a.Shape.isNull() or b.Shape.isNull() or not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 1.0:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.1f mm³\n" % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    if zelle_gw:
+        sh.set(zelle_gw, alt_gw)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine\n")
+
+H.fertig("Weg in X: Hub %.1f + 2 x %.1f Puffer. Gehäuse %.1f mm. Schnittmaße: Gewindestange %.1f mm, "
+         "Antriebsrohr %.1f mm (vorhanden %g)." % (HUB, P, w("Gehaeuse_L"), w("Spindel_L"), w("Stange_L"),
+                                                   w("Stange_Kauf_L")))

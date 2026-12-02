@@ -1,0 +1,364 @@
+# -*- coding: utf-8 -*-
+# D05_Korrektur_4.FCMacro – Stangenklemme des Mitnehmers: Prismensitz, TPU-Polster, drei Schrauben, größerer Spalt
+#                            (FreeCAD 1.1)
+#
+# Problem (21.10.2026): Dreht man den Antriebskopf mit etwas Kraft von Hand, verdreht sich das Rohr in der Klemme
+# des Mitnehmers. Die Klemme (D05_Korrektur_1) hält nur durch Reibung Edelstahl auf Kunststoff (µ ≈ 0,2), mit zwei
+# M3 und 11,2 mm Klemmlänge. Der Spalt zwischen Mitnehmer und Deckel war nach dem Anziehen fast zu: Ab dann geht
+# die Schraubenkraft in die Fuge statt ins Rohr. Das Rohr soll unbearbeitet bleiben (kein Loch, keine Kerbe), der
+# Querstift aus D05_Korrektur_1 ist nie eingebaut worden.
+#
+# Neu (Haltemoment grob das 2,3-Fache ohne Polster, mit Polster etwa das 6-Fache):
+#   - Spalt ZM_Spalt 1,0 statt 0,5. Die Oberkante des Mitnehmers bleibt (Stange_Z - ZM_Deckel_Spalt / 2), der Deckel
+#     sitzt 0,5 höher. So bleibt der Boden unter dem vorderen Einsatz (Zone C der Platine) unverändert.
+#   - Prismensitz statt runder Rinne: Sechskant mit Schlüsselweite Stange_D, Spitzen an der Trennfuge. Das Rohr
+#     liegt in jeder Hälfte an zwei Schrägen an, 60° gegen die Klemmrichtung. Keilwirkung: Die Schrägen drücken
+#     mit der doppelten Schraubenkraft aufs Rohr (runde Rinne 1,27-fach). Außen begrenzt auf ZM_Prisma_R (sonst
+#     würde die Spitze an der Fuge zu nah an die Einsätze kommen), oben und unten ZM_Scheitel_Luft, damit das Rohr
+#     dort nicht aufliegt.
+#   - TPU-Polster (ZM_Polster = 1): in jeder Schräge eine Tasche mit einem Streifen TPU 95A (ZM_Polster_L x _B x _T),
+#     der ZM_Polster_Ueber über die Schräge steht. Höhere Reibung (µ ≈ 0,5–0,7) und Federweg: Setzt sich der
+#     Kunststoff mit der Zeit, bleibt die Klemmkraft weitgehend erhalten. Die Taschen sind ZM_Polster_Press
+#     schmaler, damit die Streifen beim Aufsetzen des Deckels nicht herausfallen. ZM_Polster = 0: reiner
+#     Prismensitz ohne Taschen (Wert ändern, Makro erneut ausführen).
+#   - Drei Klemmschrauben statt zwei: eine vorn (Mitte der Klemmlänge), zwei hinten. Vorn links ist der
+#     Kabelausgang, deshalb hinten zwei. Dafür reicht der Deckel hinter dem Kabelraum bis ZM_Deckel_Xh0 nach links
+#     (die Mitnehmerplatte ist dort entsprechend niedriger). M3 x 10 statt M3 x 12: Mit dem höheren Deckel stieße
+#     die 12er bei geschlossenem Spalt am Lochgrund an.
+#   - Der Querstift entfällt (Kernloch im Mitnehmer, Senkung im Deckel).
+#   Beim Fördern hält die Klemme den Zug weiterhin durch Reibung. Die TPU-Streifen geben dabei etwas nach
+#   (grob 15 µm bei 20 N), das ist ein einmaliger Versatz beim Anlaufen, kein laufender Fehler.
+#
+# Montage:
+#   1. 3 Gewindeeinsätze M3 von oben in den Mitnehmer einschmelzen, danach die Polstertaschen kontrollieren
+#      (zwischen Einsatz und Tasche bleibt knapp 1 mm, aufgequollenen Kunststoff entfernen).
+#   2. Die vier TPU-Streifen in die Taschen drücken (zwei im Mitnehmer, zwei im Deckel).
+#   3. Rohr bis an die Schulter einlegen, Kabel wie bisher von oben in den Kanal legen.
+#   4. Deckel aufsetzen, 3 x M3 x 10 Zylinderkopf (ISO 4762) gleichmäßig reihum anziehen. Mit Polstern liegt der
+#      Deckel beim Aufsetzen etwa 2,2 mm über dem Mitnehmer; fest anziehen, der Spalt soll dabei überall gleich und
+#      nicht unter 1 mm sein. Ohne Polster fest anziehen, bis das Rohr hält (Spalt bleibt offen).
+#   5. Köpfe mit einem Strich markieren, nach einem Tag nachziehen und nach einer Woche prüfen.
+#
+# Druck: Mitnehmer und Klemmdeckel in PETG (der Mitnehmer sitzt direkt neben dem warmen Motor, PLA kriecht ab
+# ≈ 40 °C deutlich). Mitnehmer auf der Unterseite (vorderer Block mit Stützen wie bisher), Deckel auf der
+# Trennfläche (die Schrägen sind dann 30° gegen die Senkrechte, ohne Stützen). Polster D05_Polster_* aus TPU 95A
+# flach, 100 % Füllung; die vier STL-Dateien sind gleich, ein paar Ersatzstreifen mitdrucken.
+#
+# Reihenfolge: nach D05_Korrektur_3. Nach jedem Lauf von D05_Mitnehmer oder D05_Korrektur_1 wiederholen.
+import sys, importlib, math
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+d05 = doc.getObject("D05_Mitnehmer")
+werkzeuge = doc.getObject("d05_mitnehmer_werkzeuge")
+d_basis = doc.getObject("d05_klemmdeckel_basis")
+d_werkzeuge = doc.getObject("d05_klemmdeckel_werkzeuge")
+if None in (d05, werkzeuge, d_basis, d_werkzeuge) or H._zelle("ZM_Rinne_R") is None:
+    raise RuntimeError("Erst D05_Mitnehmer und D05_Korrektur_1 bis D05_Korrektur_3 ausführen.")
+
+H.param_ergaenzen("Mitnehmer D05, Korrektur 4 (Prismensitz, TPU-Polster, drei Klemmschrauben)", [
+    ("ZM_Spalt", "1", "mm", "Spalt Mitnehmer - Klemmdeckel (Korrektur 4); Mitnehmer-Oberkante bleibt bei "
+     "Stange_Z - ZM_Deckel_Spalt / 2, der Deckel sitzt höher", "Annahme"),
+    ("ZM_Prisma_R", "6.5", "mm", "Prismensitz: Sechskant SW Stange_D (Anlage 60° gegen die Klemmrichtung), außen auf "
+     "diesen Radius begrenzt", "Annahme"),
+    ("ZM_Scheitel_Luft", "0.2", "mm", "Prismensitz: Luft am Scheitel oben und unten (Rohr liegt nur an den Schrägen)",
+     "Annahme"),
+    ("ZM_Scheitel_B", "4", "mm", "Prismensitz: Breite der Scheitelluft (Y)", "Annahme"),
+    ("ZM_Schraube_Xv", "=(Stange_X0 + ZM_Huelse_X1) / 2", "mm", "Klemmschraube vorn (X, leer), Mitte der Klemmlänge",
+     "Formel"),
+    ("ZM_Schraube_Xh2", "=ZM_Huelse_X1 - M3_Kopf_D / 2 - ZM_Deckel_Rand", "mm",
+     "Klemmschraube hinten rechts (X, leer)", "Formel"),
+    ("ZM_Schraube_Xh1", "=ZM_Schraube_Xh2 - M3_Kopf_D - ZM_Deckel_Rand", "mm", "Klemmschraube hinten links (X, leer)",
+     "Formel"),
+    ("ZM_Deckel_Xh0", "=ZM_Schraube_Xh1 - M3_Kopf_D / 2 - ZM_Deckel_Rand", "mm",
+     "Linke Kante des Klemmdeckels hinter dem Kabelraum (X, leer)", "Formel"),
+    ("ZM_Polster", "1", "", "TPU-Polster im Prismensitz: 1 = vier Taschen und Streifen, 0 = ohne (danach "
+     "D05_Korrektur_4 erneut ausführen)", "Annahme"),
+    ("ZM_Polster_L", "9.5", "mm", "TPU-Polster: Länge (X)", "Annahme"),
+    ("ZM_Polster_B", "3", "mm", "TPU-Polster: Breite (quer zur Stange, in der Schräge)", "Annahme"),
+    ("ZM_Polster_T", "1", "mm", "TPU-Polster: Dicke", "Annahme"),
+    ("ZM_Polster_Ueber", "0.3", "mm", "TPU-Polster: Überstand über die Schräge (wird beim Klemmen zusammengedrückt)",
+     "Annahme"),
+    ("ZM_Polster_Press", "0.1", "mm", "TPU-Polster: Tasche so viel schmaler als der Streifen (hält ihn)", "Annahme"),
+], ueberschreiben={
+    "ZM_Deckel_Schraube_L": "10",   # 21.10.2026: Deckel 0,5 höher, M3 x 12 stieße bei geschlossenem Spalt am Lochgrund an
+})
+zelle = H._zelle("ZM_Deckel_Spalt")
+if zelle is not None:
+    sh.set("A%d" % H._zeile(zelle), "Lage der Trennfuge: Mitnehmer-Oberkante = Stange_Z - ZM_Deckel_Spalt / 2 "
+           "(Spalt selbst seit D05_Korrektur_4: ZM_Spalt)")
+zelle = H._zelle("ZM_Deckel_Schraube_X")
+if zelle is not None:
+    sh.set("A%d" % H._zeile(zelle), "nur D05_Korrektur_1 (zwei Klemmschrauben), seit D05_Korrektur_4: "
+           "ZM_Schraube_Xv/Xh1/Xh2")
+for alias in ("ZM_Querstift_L", "ZM_Querstift_Tiefe", "ZM_Querstift_Kern", "ZM_Querstift_dZ", "ZM_Querstift_X"):
+    zelle = H._zelle(alias)
+    if zelle is not None:
+        text = sh.getContents("A%d" % H._zeile(zelle)).lstrip("'")
+        if not text.startswith("entfällt"):
+            sh.set("A%d" % H._zeile(zelle), "entfällt seit D05_Korrektur_4 (Querstift nie eingebaut): " + text)
+doc.recompute()
+w = H.wert
+POLSTER = w("ZM_Polster") > 0.5
+
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    """X-Ausdruck für ein bewegtes Teil."""
+    return "(%s)%s" % (ausdr, K)
+
+
+X0, X1 = "§ZM_Motor_X", "§ZM_Huelse_X1"
+SX = "§Stange_X0"
+ZS, YS = "§Stange_Z", "§Stange_Y"
+Z_TU = "%s - §ZM_Deckel_Spalt / 2" % ZS          # Oberkante Mitnehmer (wie D05_Korrektur_1)
+Z_TO = "(%s) + §ZM_Spalt" % Z_TU                  # Unterkante Deckel
+ZOBEN = "§ZM_Z1 + 1"
+Y_HINTEN = "§Stange_Y + §Stange_Di / 2 - 2"        # Deckelverlängerung hinten ab hier (Kabelraum schneidet bis Di/2)
+SCHRAUBEN = (("v", "§ZM_Schraube_Xv", "§Stange_Y - §ZM_Deckel_Schraube_Y"),
+             ("h1", "§ZM_Schraube_Xh1", "§Stange_Y + §ZM_Deckel_Schraube_Y"),
+             ("h2", "§ZM_Schraube_Xh2", "§Stange_Y + §ZM_Deckel_Schraube_Y"))
+# Polster: Richtung der Anlage (Winkel von +Z, positiv nach hinten = +Y). Sechskant: Anlage 60° gegen die Senkrechte.
+POLSTER_LAGE = (("vo", -60.0), ("ho", 60.0), ("vu", -120.0), ("hu", 120.0))
+
+
+def schraeg(name, phi, laenge, breite, r0, dicke, x0):
+    """Quader in der Schräge des Prismensitzes: Dicke entlang der Anlagerichtung phi (Grad von +Z) ab Radius r0 um
+    die Stangenachse, Breite quer dazu (mittig), Länge in X ab x0."""
+    s, c = math.sin(math.radians(phi)), math.cos(math.radians(phi))
+    b = H.teil("Part::Box", name)
+    b.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation(App.Vector(1, 0, 0), -phi))
+    H.ausdruck(b, "Placement.Base.x", x0)
+    H.ausdruck(b, "Placement.Base.y", "%s - (%s) / 2 * (%.7f) + (%s) * (%.7f)" % (YS, breite, c, r0, s))
+    H.ausdruck(b, "Placement.Base.z", "%s + (%s) / 2 * (%.7f) + (%s) * (%.7f)" % (ZS, breite, s, r0, c))
+    H.ausdruck(b, "Length", laenge)
+    H.ausdruck(b, "Width", breite)
+    H.ausdruck(b, "Height", dicke)
+    return b
+
+
+# --------------------------------------------------------------------------- Prismensitz (beide Hälften)
+SITZ_L = "%s - %s + 1" % (X1, SX)
+sk = H.teil("Part::Prism", "d05k4_sechskant")
+sk.Polygon = 6
+# Prisma entlang +X; um 30° gedreht, damit die Spitzen an der Trennfuge liegen (Flächen oben und unten)
+sk.Placement = App.Placement(App.Vector(0, 0, 0), H.ROT_X.multiply(App.Rotation(App.Vector(0, 0, 1), 30)))
+H.ausdruck(sk, "Placement.Base.x", x(SX))
+H.ausdruck(sk, "Placement.Base.y", YS)
+H.ausdruck(sk, "Placement.Base.z", ZS)
+H.ausdruck(sk, "Circumradius", "§Stange_D / sqrt(3)")
+H.ausdruck(sk, "Height", SITZ_L)
+rund = H.zyl_x("d05k4_sitz_rund", "§ZM_Prisma_R", SITZ_L, x(SX), YS, ZS)
+sitz = H.teil("Part::Common", "d05k4_sitz")
+sitz.Base = sk
+sitz.Tool = rund
+scheitel = H.quader("d05k4_scheitel", SITZ_L, "§ZM_Scheitel_B", "§Stange_D + 2 * §ZM_Scheitel_Luft",
+                    x(SX), "%s - §ZM_Scheitel_B / 2" % YS, "%s - §Stange_D / 2 - §ZM_Scheitel_Luft" % ZS)
+
+# --------------------------------------------------------------------------- Polstertaschen und Polster
+PX = "(§Stange_X0 + §ZM_Huelse_X1) / 2"           # Mitte der Klemmlänge
+taschen, polster = [], []
+if POLSTER:
+    for n, phi in POLSTER_LAGE:
+        taschen.append(schraeg("d05k4_tasche_%s" % n, phi, "§ZM_Polster_L + 0.2", "§ZM_Polster_B - §ZM_Polster_Press",
+                               "§Stange_D / 2 - 1", "1 + §ZM_Polster_T - §ZM_Polster_Ueber",
+                               x("%s - (§ZM_Polster_L + 0.2) / 2" % PX)))
+        polster.append(schraeg("D05_Polster_%s" % n, phi, "§ZM_Polster_L", "§ZM_Polster_B",
+                               "§Stange_D / 2 - §ZM_Polster_Ueber", "§ZM_Polster_T",
+                               x("%s - §ZM_Polster_L / 2" % PX)))
+
+# --------------------------------------------------------------------------- Schrauben
+einsaetze, d_schrauben = [], []
+for n, sx_, py in SCHRAUBEN:
+    einsaetze.append(H.zyl_z("d05k4_einsatz_%s" % n, "§Einsatz_D / 2", "§Einsatz_T + 2", x(sx_), py,
+                             "%s - §Einsatz_T - 1" % Z_TU))
+    d_schrauben += [
+        H.zyl_z("d05k4_loch_%s" % n, "§M3_D / 2", "§ZM_Deckel_Kopf_Z - (%s) + 2" % Z_TO, x(sx_), py, "%s - 1" % Z_TO),
+        H.zyl_z("d05k4_senkung_%s" % n, "§M3_Kopf_D / 2", "%s - §ZM_Deckel_Kopf_Z" % ZOBEN, x(sx_), py,
+                "§ZM_Deckel_Kopf_Z"),
+    ]
+
+# --------------------------------------------------------------------------- Mitnehmer
+trennung_h = H.quader("d05k4_trennung_hinten", "%s + 1 - §ZM_Deckel_Xh0" % X0, "§ZM_Deckel_Y1 - (%s)" % Y_HINTEN,
+                      "%s - (%s)" % (ZOBEN, Z_TU), x("§ZM_Deckel_Xh0"), Y_HINTEN, Z_TU)
+ALT_M = ("d05k_stange", "d05k_einsatz_v", "d05k_einsatz_h", "d05k_querstift", "d05k_querstift_senkung")
+neu_m = [sitz, scheitel, trennung_h] + taschen + einsaetze
+namen_neu = {o.Name for o in neu_m}
+werkzeuge.Shapes = [o for o in werkzeuge.Shapes
+                    if o.Name not in ALT_M and o.Name not in namen_neu and not o.Name.startswith("d05k4_")] + neu_m
+
+# --------------------------------------------------------------------------- Klemmdeckel
+deckel_box = H.quader("d05k4_deckel", "%s - %s" % (X1, X0), "§ZM_Deckel_Y1 - §ZM_Klemm_Y0",
+                      "§ZM_Huelse_Z1 - (%s)" % Z_TO, x(X0), "§ZM_Klemm_Y0", Z_TO)
+deckel_h = H.quader("d05k4_deckel_hinten", "%s + 1 - §ZM_Deckel_Xh0" % X0, "§ZM_Deckel_Y1 - (%s)" % Y_HINTEN,
+                    "§ZM_Huelse_Z1 - (%s)" % Z_TO, x("§ZM_Deckel_Xh0"), Y_HINTEN, Z_TO)
+vorn = doc.getObject("d05k_deckel_vorn")
+d_basis.Shapes = [deckel_box, deckel_h] + ([vorn] if vorn is not None else [])
+gemeinsam = [doc.getObject(n) for n in ("d05k_schulter_loch", "d05k_kabel_raum", "d05k_kabel_ausgang")]
+if None in gemeinsam:
+    raise RuntimeError("Werkzeuge aus D05_Korrektur_1 fehlen: erst D05_Korrektur_1 ausführen.")
+d_werkzeuge.Shapes = gemeinsam + [sitz, scheitel] + taschen + d_schrauben
+
+# Polster als Druckteile (TPU); bei ZM_Polster = 0 entfernen
+for n, phi in POLSTER_LAGE:
+    p = doc.getObject("D05_Polster_%s" % n)
+    if POLSTER:
+        H.bauteil("D05_Polster_%s" % n, [p], farbe=H.DUNKEL)
+H._verstecken([sk, rund, sitz, scheitel, trennung_h, deckel_box, deckel_h] + taschen + einsaetze + d_schrauben)
+doc.recompute()
+
+# nicht mehr benutzte Hilfsobjekte löschen (D05_Korrektur_1 legt sie bei einem erneuten Lauf wieder an)
+weg = list(ALT_M) + ["d05k_deckel", "d05k_loch_v", "d05k_loch_h", "d05k_senkung_v", "d05k_senkung_h",
+                     "d05k_stange"]
+if not POLSTER:
+    weg += ["d05k4_tasche_%s" % n for n, _ in POLSTER_LAGE] + ["D05_Polster_%s" % n for n, _ in POLSTER_LAGE]
+for name in weg:
+    o = doc.getObject(name)
+    if o is not None and not [i for i in o.InList if not i.isDerivedFrom("App::DocumentObjectGroup")]:
+        for g in list(o.InList):
+            g.removeObject(o)
+        doc.removeObject(name)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+deckel = doc.getObject("D05_Klemmdeckel")
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-58s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-58s %6.2f mm\n" % (text, wert))
+
+
+def abstand(a, b):
+    return a.Shape.distToShape(b.Shape)[0]
+
+
+z_tu = w("Stange_Z") - w("ZM_Deckel_Spalt") / 2
+z_to = z_tu + w("ZM_Spalt")
+kopf_z = w("ZM_Deckel_Kopf_Z")
+L = w("ZM_Deckel_Schraube_L")
+flansch_d = kopf_z - z_to
+anlegen = 2 * w("ZM_Polster_Ueber") / math.cos(math.radians(60)) if POLSTER else 0.0
+lochgrund = z_tu - w("Einsatz_T") - 1
+App.Console.PrintMessage("D05 Korrektur 4 (%s):\n" % ("Prismensitz mit TPU-Polstern" if POLSTER else
+                                                      "Prismensitz ohne Polster"))
+pruefe("Spalt Mitnehmer - Deckel (Modell)", w("ZM_Spalt"), 0.8)
+if POLSTER:
+    App.Console.PrintMessage("  Hinweis   Spalt beim ersten Anliegen der Polster %.1f mm, voll zusammengedrückt %.1f mm\n"
+                             % (w("ZM_Spalt") + anlegen, w("ZM_Spalt")))
+pruefe("Deckel unter den Schraubenköpfen", flansch_d, 3)
+pruefe("Schraube im Einsatz bei Spalt ZM_Spalt (Gewinde)", L - flansch_d - w("ZM_Spalt"), 4)
+pruefe("Schraube greift beim Aufsetzen (Polster unbelastet)", L - flansch_d - w("ZM_Spalt") - anlegen, 2.5)
+pruefe("Schraubenspitze über dem Lochgrund bei geschlossenem Spalt", kopf_z - w("ZM_Spalt") - L - lochgrund, 0.3)
+pruefe("Deckel über der Scheitelluft", w("ZM_Huelse_Z1") - w("Stange_Z") - w("Stange_D") / 2
+       - w("ZM_Scheitel_Luft"), 1.5)
+pruefe("Scheitelluft unten hinter dem Freiraum über der Platine (Y)", w("Stange_Y") - w("ZM_Scheitel_B") / 2
+       - w("ZM_Frei_Y1"), 0.5)
+pruefe("Senkung vorn bis Kabelausgang (X)", w("ZM_Schraube_Xv") - w("M3_Kopf_D") / 2 - w("Stange_X0"), 1.2)
+pruefe("Senkung vorn bis Deckelende (X)", w("ZM_Huelse_X1") - w("ZM_Schraube_Xv") - w("M3_Kopf_D") / 2, 1.2)
+pruefe("Senkungen hinten untereinander (X)", w("ZM_Schraube_Xh2") - w("ZM_Schraube_Xh1") - w("M3_Kopf_D"), 1.0)
+pruefe("Senkung hinten bis Deckelende (X)", w("ZM_Huelse_X1") - w("ZM_Schraube_Xh2") - w("M3_Kopf_D") / 2, 1.2)
+pruefe("Senkung vorn bis Vorderkante Deckel (Y)", w("Stange_Y") - w("ZM_Deckel_Schraube_Y") - w("M3_Kopf_D") / 2
+       - w("ZM_Klemm_Y0"), 1.2)
+pruefe("Deckel hinten bis Mutter (Bund, Feder), Y", w("Spindel_Y") - max(w("Mutter2_Bund_D"), w("Feder_D")) / 2
+       - w("ZM_Deckel_Y1"), 1)
+kr, ka, sl = gemeinsam[1], gemeinsam[2], gemeinsam[0]
+for e in einsaetze:
+    n = e.Name.split("_")[-1]
+    pruefe("Einsatz %s bis Prismensitz" % n, min(abstand(e, sitz), abstand(e, scheitel)), 1.0)
+    if taschen:
+        pruefe("Einsatz %s bis Polstertasche" % n, min(abstand(e, t) for t in taschen), 0.9)
+    pruefe("Einsatz %s bis Kabelraum, Kabelausgang, Schulterloch" % n,
+           min(abstand(e, kr), abstand(e, ka), abstand(e, sl)), 1.0)
+for o in d_schrauben:
+    n = o.Name.split("_")[-1]
+    if o.Name.startswith("d05k4_loch"):
+        pruefe("Schraubenloch %s im Deckel bis Sitz und Taschen" % n,
+               min([abstand(o, sitz)] + [abstand(o, t) for t in taschen]), 1.0)
+    else:
+        pruefe("Senkung %s bis Kabelraum und Kabelausgang" % n, min(abstand(o, kr), abstand(o, ka)), 1.2)
+if taschen:
+    pruefe("Polstertasche bis Rohrende und Hülsenende (X)", (w("ZM_Huelse_X1") - w("Stange_X0")
+                                                           - w("ZM_Polster_L") - 0.2) / 2, 0.5)
+    pruefe("Polstertasche oben bis Oberseite Deckel", w("ZM_Huelse_Z1") - max(t.Shape.BoundBox.ZMax for t in taschen),
+           1.5)
+    pruefe("Polstertasche unten bis Unterkante vor dem Wagen", min(t.Shape.BoundBox.ZMin for t in taschen)
+           - w("ZM_Unten_Z"), 2.0)
+    # Die Streifen sitzen mit ZM_Polster_Press Übermaß in den Taschen: nur kleine Überschneidung erlaubt
+    for p in polster:
+        v = p.Shape.common(d05.Shape).Volume + p.Shape.common(deckel.Shape).Volume
+        if v > 1.0:
+            App.Console.PrintWarning("  ZU KNAPP  %s steckt %.2f mm³ im Mitnehmer/Deckel (mehr als die Pressung)\n"
+                                     % (p.Label, v))
+        else:
+            App.Console.PrintMessage("  ok        %-58s %6.2f mm³\n" % ("%s: Pressung in der Tasche" % p.Label, v))
+
+# Überschneidungen der bewegten Teile mit allem anderen, an beiden Anschlägen, leer und voll
+BEWEGT = ["D05_Mitnehmer", "D05_Klemmdeckel"] + [p.Label for p in polster]
+ERLAUBT = {frozenset((a, "K_Stange")) for a in BEWEGT}
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o not in alle and hasattr(o, "Shape"):
+        alle.append(o)
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub"),
+                          ("rechter Anschlag", "=Hub + X_Puffer")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in alle:
+            if a.Label not in BEWEGT:
+                continue
+            for b in alle:
+                if b is a or frozenset((a.Label, b.Label)) in ERLAUBT or (b.Label in BEWEGT and b.Label < a.Label):
+                    continue
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 1.0:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.1f mm³\n" % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Anschläge, leer, voll)\n")
+# Das Rohr darf in Mitnehmer und Deckel nur anliegen (die Polster drückt es um ZM_Polster_Ueber zusammen)
+st = doc.getObject("K_Stange")
+if st is not None:
+    for t in (d05, deckel):
+        v = t.Shape.common(st.Shape).Volume
+        if v > 1.0:
+            App.Console.PrintWarning("  Stange steckt in %s: %.1f mm³\n" % (t.Label, v))
+for t in [d05, deckel] + polster:
+    if not t.Shape.isValid() or len(t.Shape.Solids) != 1:
+        App.Console.PrintWarning("  Form von %s ist ungültig oder mehrteilig, bitte melden\n" % t.Label)
+
+H.fertig("D05 Korrektur 4 fertig: Prismensitz%s, 3 x M3 x %g, Spalt %.1f mm, Querstift entfällt."
+         % (" mit 4 TPU-Polstern %g x %g x %g" % (w("ZM_Polster_L"), w("ZM_Polster_B"), w("ZM_Polster_T"))
+            if POLSTER else " ohne Polster", L, w("ZM_Spalt")))

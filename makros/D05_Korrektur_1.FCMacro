@@ -1,0 +1,284 @@
+# -*- coding: utf-8 -*-
+# D05_Korrektur_1.FCMacro – Mitnehmer: Klemmdeckel wie am Antriebskopf, großer Kabelausgang
+#                            (FreeCAD 1.1)
+#
+# Problem: Die Schlitzklemme (Backe vor der Stange, 2 Schrauben nur auf einer Seite) hält die
+# Stange nicht fest, und der Kabelweg (Ø8 durch die Schulter, Ausgang 3 mm breit) ist fummelig.
+#
+# Neu, gleicher Mechanismus wie D08:
+#   - D05_Klemmdeckel: separates Teil OBEN auf der Stange. Trennung auf Höhe der Stangenachse
+#     mit ZM_Deckel_Spalt (0,5 mm), beide Hälften mit genau Stange_D. Je eine M3 x 12 links und
+#     rechts der Stange von oben in Gewindeeinsätze im Mitnehmer. Die Schrauben sitzen 3,5 mm
+#     hinter dem Rohrende (Klemmlänge Stange_X0 bis ZM_Huelse_X1, 11,2 mm): Für zwei Schrauben je
+#     Seite ist die Klemme zu kurz, die Köpfe würden sich berühren. Unten (Wagen) ist kein Platz
+#     für Schrauben, deshalb sitzt der Deckel oben und nicht unten wie bei D08.
+#   - Querstift (29.09.2026): M3 x 12 Senkkopf ISO 10642 waagerecht von vorn, rechts neben den
+#     Klemmschrauben, 2 mm unter der Rohrachse. Greift ca. 1 mm in ein Loch Ø3,2 in der vorderen
+#     Rohrwand, ragt nicht ins Rohr (Servokabel). Er hält die Zugkraft beim Fördern, die Klemme
+#     allein hält nur durch Reibung.
+#   - Die alte Klemme entfällt: Schlitz, Entlastungsschnitt, Schrauben von oben, Muttertaschen.
+#   - Hinter der Stange wird der Mitnehmer bis ZM_Deckel_Y1 verbreitert (Platz für den hinteren
+#     Einsatz), mit Abstand zur Mutterfeder.
+#
+# Kabel:
+#   - Die Schulter hat ein Loch mit dem Innendurchmesser des Rohrs (Stange_Di statt Ø8). Die
+#     vordere Hälfte der Schulter entfällt, die Stange liegt nur noch mit der hinteren Hälfte
+#     ihres Rings an (reicht für die Förderkraft).
+#   - Kabelausgang nach vorn: von ZM_Motor_X bis zum Stangenende (5 mm statt 3 mm) und von
+#     ZM_Kabel_Z0 bis ganz oben offen, durch Mitnehmer UND Deckel.
+#   - Kabelraum hinter dem Motor (Platz zum Biegen): ebenfalls bis oben offen.
+#   Die Kabel werden also von oben eingelegt, nicht mehr eingefädelt.
+#
+# Montage: Einsätze von oben in den Mitnehmer einschmelzen. Stange bis an die Schulter
+# einlegen, Kabel aus dem Rohr von oben in den offenen Kanal legen und vorn heraus führen.
+# Deckel aufsetzen, 2 x M3 x 12 abwechselnd anziehen, bis der Spalt fast zu ist.
+# Querstift: durch das Kernloch vorn mit 2,4 mm die vordere Rohrwand anbohren (nur eine Wand),
+# Rohr ausbauen, Loch auf 3,2 aufbohren und entgraten, wieder einbauen, M3 x 12 Senkkopf eindrehen.
+#
+# Druck ohne Stützen: Mitnehmer wie bisher auf der Unterseite, Deckel auf seiner Trennfläche
+# (die Rinne für die Stange wird zum Bogen oben, wie ein liegendes Loch).
+#
+# Reihenfolge: nach D05_Mitnehmer (und Hub_Korrektur_2). Nach jedem Lauf von D05 wiederholen.
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+d05 = doc.getObject("D05_Mitnehmer")
+basis = doc.getObject("d05_mitnehmer_basis")
+werkzeuge = doc.getObject("d05_mitnehmer_werkzeuge")
+if H._zelle("ZM_Huelse_X1") is None or None in (d05, basis, werkzeuge):
+    raise RuntimeError("Erst D05_Mitnehmer ausführen.")
+
+H.param_ergaenzen("Mitnehmer D05, Korrektur 1 (Klemmdeckel, Kabelausgang)", [
+    ("ZM_Deckel_Spalt", "0.5", "mm", "Spalt zwischen Mitnehmer und Klemmdeckel", "Annahme"),
+    ("ZM_Deckel_Rand", "1.2", "mm", "Wand um Senkung und Einsatz am Klemmdeckel", "Annahme"),
+    ("ZM_Deckel_Schraube_Y", "=Stange_D / 2 + 3.5", "mm", "Klemmschrauben neben der Stangenachse (Y)", "Formel"),
+    ("ZM_Deckel_Schraube_X", "=Stange_X0 + 3.5", "mm", "Klemmschrauben nahe am Rohrende (X, leer); rechts davon sitzt der Querstift", "Formel"),
+    ("ZM_Deckel_Y1", "=Stange_Y + ZM_Deckel_Schraube_Y + M3_Kopf_D / 2 + ZM_Deckel_Rand", "mm", "Hinterkante Klemmdeckel und Hülse", "Formel"),
+    ("ZM_Deckel_Kopf_Z", "=ZM_Huelse_Z1 - M3_Kopf_T", "mm", "Auflage der Schraubenköpfe im Klemmdeckel", "Formel"),
+    ("ZM_Deckel_Schraube_L", "12", "mm", "Länge der Klemmschrauben M3", "Annahme"),
+    ("ZM_Querstift_L", "12", "mm", "Querstift: M3 Senkkopf ISO 10642 von vorn, Länge mit Kopf", "Annahme"),
+    ("ZM_Querstift_Tiefe", "0.3", "mm", "Querstift: Kopf so weit hinter der Vorderfläche (Spitze tiefer in die Rohrwand)", "Annahme"),
+    ("ZM_Querstift_Kern", "2.5", "mm", "Querstift: Kernloch im Mitnehmer (Schraube schneidet selbst)", "Annahme"),
+    ("ZM_Querstift_dZ", "2", "mm", "Querstift: so weit unter der Rohrachse (Kernloch 0,5 mm unter der Trennfuge)", "Annahme"),
+    ("ZM_Querstift_X", "=ZM_Huelse_X1 - 3", "mm", "Querstift: Lage in X (leer), rechts neben den Klemmschrauben", "Formel"),
+    ("ZM_Kabel_X0", "=Mitnehmer_X + 3", "mm", "Kabelraum hinter dem Motor ab hier (X, leer)", "Formel"),
+    ("ZM_Kabel_Z0", "=Stange_Z - Stange_D / 2 - 1", "mm", "Boden von Kabelraum und Kabelausgang", "Formel"),
+], ueberschreiben={
+    "ZM_Deckel_Schraube_X": "=Stange_X0 + 3.5",   # 29.09.2026: rechts daneben sitzt der Querstift
+})
+for alias, text in (("ZM_Kabel_D", "nur D05 Stand 1 (Kabelloch Ø8), ersetzt durch D05_Korrektur_1"),
+                    ("ZM_Kabel_H", "nur D05 Stand 1 (Kabelkanal), ersetzt durch D05_Korrektur_1"),
+                    ("ZM_Klemm_Schlitz", "nur D05 Stand 1 (Schlitzklemme), ersetzt durch D05_Korrektur_1"),
+                    ("ZM_Klemm_Schraube_Y", "nur D05 Stand 1 (Schlitzklemme), ersetzt durch D05_Korrektur_1"),
+                    ("ZM_Klemm_Schraube_L", "nur D05 Stand 1 (Schlitzklemme), ersetzt durch D05_Korrektur_1"),
+                    ("ZM_Klemm_Mutter_Z", "nur D05 Stand 1 (Schlitzklemme), ersetzt durch D05_Korrektur_1")):
+    zelle = H._zelle(alias)
+    if zelle is not None:
+        sh.set("A%d" % H._zeile(zelle), text)
+doc.recompute()
+
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    """X-Ausdruck für ein bewegtes Teil."""
+    return "(%s)%s" % (ausdr, K)
+
+
+X0, X1 = "§ZM_Motor_X", "§ZM_Huelse_X1"          # Deckel in X
+SX = "§Stange_X0"
+ZS = "§Stange_Z"
+SPALT = "§ZM_Deckel_Spalt / 2"
+Z_TRENN_U = "%s - %s" % (ZS, SPALT)               # Oberkante Mitnehmer
+Z_TRENN_O = "%s + %s" % (ZS, SPALT)               # Unterkante Deckel
+ZOBEN = "§ZM_Z1 + 1"
+SCHRAUBEN = (("v", "§Stange_Y - §ZM_Deckel_Schraube_Y"), ("h", "§Stange_Y + §ZM_Deckel_Schraube_Y"))
+
+# --------------------------------------------------------------------------- gemeinsame Werkzeuge
+stange = H.zyl_x("d05k_stange", "§Stange_D / 2", "%s - %s + 1" % (X1, SX), x(SX), "§Stange_Y", ZS)
+schulter = H.zyl_x("d05k_schulter_loch", "§Stange_Di / 2", "§ZM_Schulter_T + 2",
+                   x("%s - §ZM_Schulter_T - 1" % SX), "§Stange_Y", ZS)
+kabel_raum = H.quader("d05k_kabel_raum", "%s - §ZM_Schulter_T - §ZM_Kabel_X0" % SX,
+                      "§Stange_Y + §Stange_Di / 2 - §ZM_Y0 - 1.5", "%s - §ZM_Kabel_Z0" % ZOBEN,
+                      x("§ZM_Kabel_X0"), "§ZM_Y0 + 1.5", "§ZM_Kabel_Z0")
+kabel_aus = H.quader("d05k_kabel_ausgang", "%s - %s" % (SX, X0), "§Stange_Y - 1 - §ZM_Klemm_Y0 + 1",
+                     "%s - §ZM_Kabel_Z0" % ZOBEN, x(X0), "§ZM_Klemm_Y0 - 1", "§ZM_Kabel_Z0")
+gemeinsam = [stange, schulter, kabel_raum, kabel_aus]
+
+# --------------------------------------------------------------------------- Mitnehmer umbauen
+huelse_h = H.quader("d05k_huelse_hinten", "%s - %s" % (X1, X0),
+                    "§ZM_Deckel_Y1 - (§Stange_Y - §Stange_D / 2 - §ZM_Wand)", "§ZM_Huelse_Z1 - §ZM_Z0",
+                    x(X0), "§Stange_Y - §Stange_D / 2 - §ZM_Wand", "§ZM_Z0")
+trennung = H.quader("d05k_trennung", "%s - %s + 1" % (X1, X0), "§ZM_Deckel_Y1 - §ZM_Klemm_Y0 + 1",
+                    "%s - (%s)" % (ZOBEN, Z_TRENN_U), x(X0), "§ZM_Klemm_Y0 - 1", Z_TRENN_U)
+einsaetze = [H.zyl_z("d05k_einsatz_%s" % n, "§Einsatz_D / 2", "§Einsatz_T + 2",
+                     x("§ZM_Deckel_Schraube_X"), py, "%s - §Einsatz_T - 1" % Z_TRENN_U)
+             for n, py in SCHRAUBEN]
+
+ALT = ("d05_stangensitz", "d05_kabel_schulter", "d05_kabel_kammer", "d05_kabel_ausgang",
+       "d05_klemmschlitz", "d05_klemm_entlastung", "d05_klemmloch_1", "d05_klemmloch_2",
+       "d05_klemmsenkung_1", "d05_klemmsenkung_2", "d05_klemmmutter_1", "d05_klemmmutter_2")
+# Querstift (29.09.2026): M3 Senkkopf waagerecht von vorn, 2 mm unter der Rohrachse. Er greift in ein
+# Loch Ø3,2 in der vorderen Rohrwand und hält die Zugkraft beim Fördern (die Klemme allein hält nur
+# durch Reibung). Rohr: mit 2,4 mm durch das Kernloch vorbohren, ausbauen, auf 3,2 aufbohren.
+QS_Z = "%s - §ZM_Querstift_dZ" % ZS
+qs_senk = H.teil("Part::Cone", "d05k_querstift_senkung")
+qs_senk.Placement = App.Placement(App.Vector(0, 0, 0), H.ROT_Y)
+H.ausdruck(qs_senk, "Placement.Base.x", x("§ZM_Querstift_X"))
+H.ausdruck(qs_senk, "Placement.Base.y", "§ZM_Klemm_Y0 + §ZM_Querstift_Tiefe - 0.7")
+H.ausdruck(qs_senk, "Placement.Base.z", QS_Z)
+H.ausdruck(qs_senk, "Radius1", "3.7")
+H.ausdruck(qs_senk, "Radius2", "1.5")
+H.ausdruck(qs_senk, "Height", "2.2")
+querstift = [H.zyl_y("d05k_querstift", "§ZM_Querstift_Kern / 2", "§Stange_Y - §ZM_Klemm_Y0 + 1",
+                     x("§ZM_Querstift_X"), "§ZM_Klemm_Y0 - 1", QS_Z), qs_senk]
+neu_minus = [trennung] + gemeinsam + einsaetze + querstift
+namen = [o.Name for o in neu_minus]
+werkzeuge.Shapes = [o for o in werkzeuge.Shapes if o.Name not in ALT and o.Name not in namen] + neu_minus
+if huelse_h not in basis.Shapes:
+    basis.Shapes = list(basis.Shapes) + [huelse_h]
+H._verstecken([huelse_h, trennung] + gemeinsam + einsaetze + querstift)
+doc.recompute()
+for name in ALT:
+    o = doc.getObject(name)
+    if o is not None and not o.InList:
+        doc.removeObject(name)
+
+# --------------------------------------------------------------------------- Klemmdeckel
+d_plus = [
+    H.quader("d05k_deckel", "%s - %s" % (X1, X0), "§ZM_Deckel_Y1 - §ZM_Klemm_Y0",
+             "§ZM_Huelse_Z1 - (%s)" % Z_TRENN_O, x(X0), "§ZM_Klemm_Y0", Z_TRENN_O),
+    # vorn (vor dem Schacht von D04) so hoch wie die alte Klemmbacke
+    H.quader("d05k_deckel_vorn", "%s - %s" % (X1, X0), "§ZM_Klemm_Y1 - §ZM_Klemm_Y0",
+             "§ZM_Z1 - §ZM_Huelse_Z1", x(X0), "§ZM_Klemm_Y0", "§ZM_Huelse_Z1"),
+]
+d_minus = list(gemeinsam) + [qs_senk]           # Senkkopf ragt über die Trennfuge in den Deckel
+for n, py in SCHRAUBEN:
+    d_minus += [
+        H.zyl_z("d05k_loch_%s" % n, "§M3_D / 2", "§ZM_Deckel_Kopf_Z - (%s) + 2" % Z_TRENN_O,
+                x("§ZM_Deckel_Schraube_X"), py, "%s - 1" % Z_TRENN_O),
+        H.zyl_z("d05k_senkung_%s" % n, "§M3_Kopf_D / 2", "%s - §ZM_Deckel_Kopf_Z" % ZOBEN,
+                x("§ZM_Deckel_Schraube_X"), py, "§ZM_Deckel_Kopf_Z"),
+    ]
+deckel = H.bauteil("D05_Klemmdeckel", d_plus, d_minus)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-50s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-50s %6.2f mm\n" % (text, wert))
+
+
+flansch_d = w("ZM_Deckel_Kopf_Z") - (w("Stange_Z") + w("ZM_Deckel_Spalt") / 2)
+im_einsatz = w("ZM_Deckel_Schraube_L") - flansch_d - w("ZM_Deckel_Spalt")
+App.Console.PrintMessage("D05 Korrektur 1:\n")
+pruefe("Klemmlänge der Stange", w("ZM_Huelse_X1") - w("Stange_X0"), 10)   # seit Hub_Korrektur_2 bewusst kürzer
+dz = w("ZM_Querstift_dZ")
+spitze = w("ZM_Klemm_Y0") + w("ZM_Querstift_Tiefe") + w("ZM_Querstift_L")
+rohr_aussen = w("Stange_Y") - (max(w("Stange_D") ** 2 / 4 - dz * dz, 0)) ** 0.5
+rohr_innen = w("Stange_Y") - (max(w("Stange_Di") ** 2 / 4 - dz * dz, 0)) ** 0.5
+pruefe("Querstift greift in die Rohrwand (Y)", spitze - rohr_aussen, 0.6)
+pruefe("Querstift ragt höchstens 0,5 mm ins Rohr (Kabel)", 0.5 - (spitze - rohr_innen), 0)
+pruefe("Querstift: Kernloch unter der Trennfuge (Z)", dz - w("ZM_Querstift_Kern") / 2 - w("ZM_Deckel_Spalt") / 2, 0.4)
+pruefe("Querstift bis Einsatz der Klemmschraube (X)", w("ZM_Querstift_X") - w("ZM_Querstift_Kern") / 2
+       - w("ZM_Deckel_Schraube_X") - w("Einsatz_D") / 2, 1)
+pruefe("Querstift bis Hülsenende (X)", w("ZM_Huelse_X1") - w("ZM_Querstift_X") - w("ZM_Querstift_Kern") / 2, 1)
+pruefe("Querstiftloch im Rohr bis Rohrende (X)", w("ZM_Querstift_X") - 1.6 - w("Stange_X0"), 3)
+pruefe("Klemmschraube: Senkung bis Kabelausgang (X)", w("ZM_Deckel_Schraube_X") - w("Einsatz_D") / 2 - w("Stange_X0"), 1)
+pruefe("Senkung bis Deckelende, X", w("ZM_Huelse_X1") - w("ZM_Deckel_Schraube_X") - w("M3_Kopf_D") / 2, 1)
+pruefe("Einsatzloch bis Stangenbohrung, Y", w("ZM_Deckel_Schraube_Y") - w("Stange_D") / 2
+       - w("Einsatz_D") / 2, 1)
+pruefe("Senkung vorn bis Vorderkante Deckel, Y", w("Stange_Y") - w("ZM_Deckel_Schraube_Y")
+       - w("M3_Kopf_D") / 2 - w("ZM_Klemm_Y0"), 1.2)
+pruefe("Deckel/Hülse hinten bis Mutter (Bund, Feder), Y", w("Spindel_Y")
+       - max(w("Mutter2_Bund_D"), w("Feder_D")) / 2 - w("ZM_Deckel_Y1"), 1)
+pruefe("Deckel über der Stange (Scheitel)", w("ZM_Huelse_Z1") - w("Stange_Z") - w("Stange_D") / 2, 1.5)
+pruefe("Deckel unter den Schraubenköpfen", flansch_d, 3)
+pruefe("Schraube im Einsatz (Gewinde)", im_einsatz, 4)
+pruefe("Schraubenspitze vor dem Lochgrund", w("Einsatz_T") + 1 - im_einsatz, 0.3)
+pruefe("Kabelausgang nach vorn, Breite X", w("Stange_X0") - w("ZM_Motor_X"), 4)
+pruefe("Kabelraum hinter dem Motor, Breite X", w("Stange_X0") - w("ZM_Schulter_T") - w("ZM_Kabel_X0"), 4)
+pruefe("Schulter: Loch = Rohr innen, Ring bleibt hinten", w("Stange_D") / 2 - w("Stange_Di") / 2, 0.8)
+
+# Überschneidungen der bewegten Teile mit allem anderen, bei leerer und voller Spritze
+BEWEGT = ("D05_Mitnehmer", "D05_Klemmdeckel")
+ERLAUBT = {frozenset(p) for p in (("D05_Mitnehmer", "K_Stange"), ("D05_Klemmdeckel", "K_Stange"))}
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o not in alle and hasattr(o, "Shape"):
+        alle.append(o)
+paare = []
+for a in alle:
+    if a.Label not in BEWEGT:
+        continue
+    for b in alle:
+        if b is a or frozenset((a.Label, b.Label)) in ERLAUBT:
+            continue
+        if b.Label in BEWEGT and (b, a) in paare:
+            continue
+        paare.append((a, b))
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a, b in paare:
+            try:
+                if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                    continue
+                v = a.Shape.common(b.Shape).Volume
+            except Exception:
+                continue
+            if v > 1.0:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: %s mit %s, %.1f mm³\n"
+                                         % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+# Stange darf in beiden Teilen nur anliegen
+st = doc.getObject("K_Stange")
+if st is not None:
+    for t in (d05, deckel):
+        try:
+            v = t.Shape.common(st.Shape).Volume
+        except Exception:
+            v = 0
+        if v > 1.0:
+            App.Console.PrintWarning("  Stange steckt in %s: %.1f mm³\n" % (t.Label, v))
+for t in (d05, deckel):
+    if not t.Shape.isValid() or len(t.Shape.Solids) != 1:
+        App.Console.PrintWarning("  Form von %s ist ungültig oder mehrteilig, bitte melden\n" % t.Label)
+
+bd = deckel.Shape.BoundBox
+H.fertig("D05 Korrektur 1 fertig. Klemmdeckel %.1f x %.1f x %.1f mm, 2 x M3 x %g in Einsätze, "
+         "Kabelausgang %.1f mm breit und oben offen."
+         % (bd.XLength, bd.YLength, bd.ZLength, w("ZM_Deckel_Schraube_L"),
+            w("Stange_X0") - w("ZM_Motor_X")))

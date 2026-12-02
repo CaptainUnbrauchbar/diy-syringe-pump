@@ -1,0 +1,193 @@
+# -*- coding: utf-8 -*-
+# Messwerte.FCMacro – Messwerte und bewusst gesetzte Werte des Nutzers (FreeCAD 1.1)
+#
+# Einzige Stelle für Werte, die gemessen oder von Hand festgelegt wurden und von den Vorgaben der
+# Teile-Makros abweichen. Aufbau_Alles führt dieses Makro direkt nach dem Basis-Makro aus. Auf einem
+# bestehenden Dokument darf es jederzeit laufen: Es setzt die Werte hier (auch Beschreibung und Quelle)
+# und lässt alles andere unverändert. Fehlt ein Alias noch, wird er angelegt; das Teile-Makro, das ihn
+# sonst anlegen würde, übernimmt dann diesen Wert.
+#
+# Neuer Messwert: Zeile in WERTE ergänzen (Quelle "gemessen") und dieses Makro ausführen.
+# Achtung: Werte, an denen gedruckte Teile hängen, verschieben diese Teile im Modell.
+import os
+import sys
+import importlib
+import FreeCAD as App
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+
+# (Alias, Wert oder "=Formel", Einheit, Beschreibung, Quelle)
+WERTE = [
+    # ------------------------------------------------------------------ Spritze B. Braun Perfusor 50 ml
+    ("Zylinder_D", "30.7", "mm", "Zylinder außen", "gemessen"),
+    ("Zylinder_Lang", "124", "mm", "Zylinderflansch bis Konusschulter", "gemessen"),
+    ("Flansch_B", "50", "mm", "Zylinderflansch Breite, Ecken stark gerundet", "gemessen"),
+    ("Flansch_H", "35", "mm", "Zylinderflansch Höhe", "gemessen"),
+    ("Flansch_T", "3", "mm", "Zylinderflansch Dicke (bestimmt die Schlitzbreite von D07)", "gemessen"),
+    ("Kolben_Abstand_leer", "32.3", "mm",
+     "Kolbenflansch bis Zylinderflansch bei leerer Spritze, zugewandte Flächen", "gemessen"),
+    ("Kolbenflansch_D", "30", "mm", "Kolbenflansch Durchmesser", "gemessen"),
+    ("Kolbenflansch_T", "2", "mm", "Kolbenflansch Dicke", "gemessen"),
+    ("Kolbenstange_D", "26.15", "mm", "Kolbenstange der Spritze, größte Breite (Kreuzrippen)", "gemessen"),
+    ("Kolbenstange_D_Flansch", "22", "mm", "Kolbenstange: Breite kurz vor dem Kolbenflansch", "gemessen"),
+    ("Kolbenstange_Flansch_L", "9", "mm", "Kolbenstange: so weit ab Kolbenflansch bleibt sie schmal (höchstens 22,5)",
+     "gemessen"),
+    ("Spritze_Hub_50ml", "80.8", "mm", "Kolbenweg für 50 ml", "gemessen"),
+    ("Zylinder_Di", "=sqrt(4 * 50000 / (pi * Spritze_Hub_50ml))", "mm",
+     "Zylinder innen, aus 50 ml auf Spritze_Hub_50ml (für die Firmware)", "Formel"),
+    # Lage der Spritze im Gehäuse (Layout, gedruckt)
+    ("Flansch_X", "=Gehaeuse_L - Flansch_Abstand_Ende", "mm", "Linke Fläche des Zylinderflansches", "Formel"),
+    ("Achse_Y", "=Wand + Luft_Wand + Flansch_B / 2", "mm",
+     "Spritzenachse hinter der Front, Flansch 1 mm hinter der Frontwand", "Formel"),
+    ("Mulde_R", "=Zylinder_D / 2 + 0.4", "mm",
+     "Radius Spritzenmulde: 0,4 Luft um den Zylinder (so bleibt 1 mm Schale über der Wägezelle)", "Formel"),
+    # ------------------------------------------------------------------ Mechanik und Kaufteile
+    # 20.10.2026 (Nutzer): Welle 1 mm länger als bis dahin im Modell, reicht in die linke Wand (Tasche in D11/D12)
+    ("Motor_Welle_L", "22", "mm", "Motorwelle: Länge ab Flansch", "gemessen"),
+    ("Mutter_Paket_L", "28", "mm", "Anti-Backlash-Mutter eingebaut auf der Spindel, Flansch bis Ende", "gemessen"),
+    ("Mutter_Flansch_T", "4", "mm", "Flanschdicke Mutter 1 (mit Schraublöchern)", "gemessen"),
+    ("Mutter2_Bund_T", "4", "mm", "Flanschdicke Mutter 2", "gemessen"),
+    ("Stellring_D", "16.5", "mm", "Stellring Außendurchmesser", "gemessen"),
+    ("Rad_gross_Schraube_A", "3.5", "mm", "Großes Riemenrad: Mitte Madenschraube bis Festlager", "gemessen"),
+    ("Spindel_Kauf_L", "200", "mm", "Gewindestange Tr8x2 vorhanden, wird auf Spindel_L gekürzt", "gemessen"),
+    ("Stange_Kauf_L", "159", "mm", "Antriebsrohr Ø12 x 1, vorhanden (schon gekürzt)", "gemessen"),
+    ("Feder_D", "12.3", "mm", "Anti-Backlash-Mutter: Federdurchmesser", "Datenblatt"),
+    ("NH_Feder_L", "6", "mm", "Schenkelfeder: Länge des Windungspakets (messen, eingebaute Feder)", "Platzhalter"),
+    # Endschalter seit 14.10.2026 wie der Flanschschalter (D20 Stand 10). Die Messwerte des großen Schalters mit
+    # Rollenhebel (Höhe 21,5, Schaltweg 4, Stößel 1,0) gelten nicht mehr; Hebelmaße des kleinen Schalters in D20 messen.
+    # Wippschalter entfällt seit 13.10.2026 (Ein/Aus über den LTC2955 auf der Trägerplatine v2)
+    # Neuer Akku (Angabe des Nutzers 27.11.2026), liegt in der Akkuwanne D18 Stand 6. Leitungen längs aus einem Ende,
+    # je eine an jeder Seite. Bis 27.11.2026 Gens ace 3S 1100 mAh 25C, 105 x 20 x 17, 73 g.
+    ("AK_L", "61", "mm", "Akku LiPo 3S: Länge (X), Leitungen längs aus dem linken Ende, je eine an jeder Seite", "gemessen"),
+    ("AK_B", "26.6", "mm", "Akku: Breite (Y)", "gemessen"),
+    ("AK_H", "21.5", "mm", "Akku: Dicke (Z, liegt flach)", "gemessen"),
+    # Motor seit 29.10.2026: Pancake 23 mm (vermutlich STEPPERONLINE 17HE08-1004S), Angabe des Nutzers 27.11.2026.
+    # Der Mitnehmer D05 bleibt wie gedruckt (ZM_Motor_X in Hub_Korrektur_2 rechnet weiter mit dem 29-mm-Motor).
+    ("Motor_L", "23", "mm", "Motor: Gehäuselänge ohne Welle (Pancake seit 29.10.2026; vorher 28,92)", "gemessen"),
+    # DC-Buchse 5,5 x 2,1 (von innen eingesetzt, Mutter außen)
+    ("DC_Gewinde_D", "7.75", "mm", "DC-Buchse: Gewinde außen (geht bis ganz vorn)", "gemessen"),
+    ("DC_Gewinde_L", "5.5", "mm", "DC-Buchse: Gewindelänge vom Körper bis vorn", "gemessen"),
+    ("DC_Kontakt_D", "8.5", "mm", "DC-Buchse: Breite über die Lötkontakte", "gemessen"),
+    ("DC_Mutter_D", "9.7", "mm", "DC-Buchse: Mutter außen, Kante zu Kante", "gemessen"),
+    ("DC_Koerper_D", "11", "mm", "DC-Buchse: dickste Stelle direkt hinter dem Gewinde", "gemessen"),
+    ("DC_Koerper_L", "15.4", "mm", "DC-Buchse: Länge ohne Lötkontakte", "gemessen"),
+    ("DC_L", "21.2", "mm", "DC-Buchse: Länge mit Lötkontakten", "gemessen"),
+    ("DC_Mutter_T", "2", "mm", "DC-Buchse: Mutter außen, Dicke", "gemessen"),
+    # Neue DC-Buchse (31.10.2026): von außen eingeschoben, Flansch außen, Kontermutter innen (GG_DC_Typ 2)
+    ("DC2_Flansch_D", "12.5", "mm", "DC-Buchse 2: Außenflansch, Durchmesser", "gemessen"),
+    ("DC2_Flansch_T", "2", "mm", "DC-Buchse 2: Außenflansch, Dicke", "gemessen"),
+    ("DC2_Gewinde_D", "10.8", "mm", "DC-Buchse 2: Gewinde außen", "gemessen"),
+    ("DC2_Gewinde_L", "9", "mm", "DC-Buchse 2: Gewindelänge ab dem Flansch", "gemessen"),
+    ("DC2_Koerper_D", "9.2", "mm", "DC-Buchse 2: Körper hinter dem Gewinde, Durchmesser", "gemessen"),
+    ("DC2_Koerper_L", "4", "mm", "DC-Buchse 2: Körper hinter dem Gewinde, Länge", "gemessen"),
+    ("DC2_Bein_L", "10", "mm", "DC-Buchse 2: zwei Lötbeinchen, Länge hinter dem Körper", "gemessen"),
+    ("DC2_Mutter_SW", "14", "mm", "DC-Buchse 2: Kontermutter innen, Schlüsselweite (Sechskant)", "gemessen"),
+    ("DC2_Mutter_T", "2", "mm", "DC-Buchse 2: Kontermutter, Dicke", "gemessen"),
+    # ------------------------------------------------------------------ Bedienung und Sensoren (30.09.2026)
+    # Hall-Sensor DRV5055 (flaches TO-92): 3 Beinchen 14,5 lang, lassen sich kürzen
+    ("Hall_B", "4", "mm", "Hall-Sensor DRV5055: Breite", "gemessen"),
+    ("Hall_T", "1.5", "mm", "Hall-Sensor DRV5055: Dicke", "gemessen"),
+    ("Hall_H", "3", "mm", "Hall-Sensor DRV5055: Körperhöhe ohne Beinchen", "gemessen"),
+    # Taster 12 x 12: Gehäuse 3,3 hoch, darauf der Vierkant-Stößel für die Kappe
+    ("TA_B", "12", "mm", "Taster: Gehäuse quadratisch", "gemessen"),
+    ("TA_Koerper_H", "3.3", "mm", "Taster: Gehäusehöhe ab Sitzfläche", "gemessen"),
+    ("TA_Stoessel_H", "4", "mm", "Taster: Vierkant-Stößel steht so weit über das Gehäuse (Sitz der Kappe)", "gemessen"),
+    ("TA_Kopf", "3.8", "mm", "Taster: Vierkant-Stößel, Seitenlänge", "gemessen"),
+    # Duo-LED 3 mm ohne Kragen: Kopf Ø3 x 5,5, 3 Beinchen (zusammen ca. 6 breit, 27 lang, werden gekürzt)
+    ("LED_D", "3", "mm", "LED: Kopf Durchmesser", "gemessen"),
+    ("LED_H", "5.5", "mm", "LED: Kopf Höhe mit Kuppe (Beinchen bis Spitze)", "gemessen"),
+    ("LED_Bein_A", "2.54", "mm", "LED: Beinchenabstand (3 Beinchen, zusammen ca. 6 mm breit)", "gemessen"),
+    # M2 mit flachem Kopf, die der Nutzer hat (M2 x 4/6/8/10/12): Flanschschalter D07 und beide Endschalter D20
+    ("FG_Kopf_D", "3.5", "mm", "M2 flacher Kopf (Flanschschalter, Endschalter links): Kopf-Ø", "gemessen"),
+    ("FG_Kopf_T", "1.8", "mm", "M2 flacher Kopf (Flanschschalter, Endschalter links): Kopfhöhe", "gemessen"),
+    # Vom Nutzer festgelegt (30.09.2026): mehr Platz für die Servokabel im Antriebskopf D08
+    ("FK_Kond_R", "9.5", "mm", "Tasche für Kondensator und Servokabel zwischen den Servos, Radius", "fest"),
+    # Gedruckt und passend (Nutzer 30.09.2026)
+    ("Kond_D", "10", "mm", "Kondensator 470 µF, Durchmesser", "Probe ok"),
+    ("Kond_L", "16", "mm", "Kondensator 470 µF, Länge", "Probe ok"),
+    ("Zelle_Gewinde_D", "5", "mm", "Wägezelle: Gewinde M5", "Probe ok"),
+    ("Zelle_Loch_Rand", "5", "mm", "Wägezelle: Lochmitte bis Zellenende", "Probe ok"),
+    ("Zelle_Loch_Abstand", "15", "mm", "Wägezelle: Abstand der zwei Löcher je Ende", "Probe ok"),
+    # Vom Nutzer festgelegt (13.10.2026): Pico liegt auf der Trägerplatine v2 ganz über der Platine (Stufe bei Y 12,2)
+    ("Pico_Y0", "12.5", "mm", "Pico Y-Start (Platine v2: ganz über der Platine, Stufe bei Y 12,2)", "fest"),
+    # Vom Nutzer festgelegt (15.10.2026): Platine v2 tiefer, 3,2 mm über dem Sockel reichen (zu lange Lötstellen kürzen)
+    ("Traeger_Hoehe", "3.2", "mm", "Dome der Trägerplatine: Platinenunterseite über dem Sockel (Platz für Lötstellen)", "fest"),
+    # Vom Nutzer geändert (26.10.2026): Pico sitzt ohne hohe Buchsenleisten direkt auf normalen 2,5-mm-Stiftleisten
+    ("Pico_Buchse_H", "0", "mm", "Buchsenleiste unter dem Pico (entfällt seit 26.10.2026: direkt auf 2,5-mm-Stiftleisten)", "gemessen"),
+    # Am Druck des Pults gesehen (28.10.2026): 0,7 mm schwarzer Rand links im Fenster, Display saß zu nah an den Tasten
+    ("Disp_AA_Versatz", "0.7", "mm", "Display: Mitte der aktiven Fläche liegt so weit hinter der Mitte des Deckglases "
+     "(von der Stiftleiste weg)", "gemessen"),
+    # 2,4″-Modul ST7789 (Amazon) am Teil gemessen (29.10.2026): keine Normmaße
+    ("Disp24_L", "70.35", "mm", "2,4″-Modul: Platine, Länge", "gemessen"),
+    ("Disp24_B", "43", "mm", "2,4″-Modul: Platine, Breite (= Breite des Glases)", "gemessen"),
+    ("Disp24_D", "4.2", "mm", "2,4″-Modul: Dicke gesamt, Glas vorn bis Platine hinten", "gemessen"),
+    ("Disp24_Platine_T", "1.2", "mm", "2,4″-Modul: Platinendicke", "gemessen"),
+    ("Disp24_Glas_L", "60.2", "mm", "2,4″-Modul: Glas mit Hintergrundlicht, Länge (Breite = Platine)", "gemessen"),
+    ("Disp24_AA_L", "48.8", "mm", "2,4″-Modul: Bild, Länge", "gemessen"),
+    ("Disp24_AA_H", "36.7", "mm", "2,4″-Modul: Bild, Breite", "gemessen"),
+    ("Disp24_AA_Links", "6.85", "mm", "2,4″-Modul: Bild ab dem linken Platinenrand (Stiftleiste; rechts gemessen 13,7, "
+     "Summe 1 mm über der Platinenlänge: nachmessen)", "gemessen"),
+    ("Disp24_Loch_dX", "65", "mm", "2,4″-Modul: Befestigungslöcher, Abstand längs (Mitte zu Mitte)", "gemessen"),
+    ("Disp24_Loch_dS", "37", "mm", "2,4″-Modul: Befestigungslöcher, Abstand quer (Mitte zu Mitte)", "gemessen"),
+]
+
+
+def ausfuehren():
+    H.param_ergaenzen("Messwerte", WERTE, ueberschreiben={a: w for a, w, _e, _t, _q in WERTE})
+    for alias, _w, einheit, text, quelle in WERTE:
+        z = H._zelle(alias)
+        if z is None:
+            App.Console.PrintWarning("  Alias %s nicht angelegt\n" % alias)
+            continue
+        r = H._zeile(z)
+        sh.set("A%d" % r, "'" + text)
+        sh.set("C%d" % r, "'" + einheit)
+        sh.set("D%d" % r, "'" + quelle)
+    doc.recompute()
+    abw = []
+    for alias, w, _e, _t, _q in WERTE:
+        if not w.startswith("=") and abs(H.wert(alias) - float(w)) > 1e-9:
+            abw.append(alias)
+    for alias in abw:
+        App.Console.PrintWarning("  FEHLER      %s steht auf %g statt %s\n" % (alias, H.wert(alias), dict(
+            (a, x) for a, x, _e, _t, _q in WERTE)[alias]))
+    App.Console.PrintMessage("  ok          %d Messwerte gesetzt\n" % (len(WERTE) - len(abw)))
+    # Folgen der Messwerte, die sonst kein Teile-Makro sofort meldet
+    w = H.wert
+    folgen = []
+    if H._zelle("Motor_X") and H._zelle("Motor_Welle_L"):
+        if H._zelle("GH_Welle_Rest"):              # Tasche in der linken Wand (D11_D12_Flachpult, seit 20.10.2026)
+            folgen.append(("Motorwelle bis Boden der Tasche in der Wand (X)",
+                           w("Motor_X") - w("Motor_Welle_L") - w("GH_Welle_Rest"), 0.5))
+        else:
+            App.Console.PrintMessage("  Hinweis     Motorwelle reicht %.1f mm in die linke Wand: Tasche setzt D11_D12_Flachpult\n"
+                                     % (w("Wand") - (w("Motor_X") - w("Motor_Welle_L"))))
+    if H._zelle("Zelle_Z") and H._zelle("Zelle_Q"):
+        folgen.append(("Muldenschale bis Wägezelle (Z)",
+                       w("Achse_Z") - w("Mulde_R") - w("Wand") - w("Zelle_Z") - w("Zelle_Q"), 1.0))
+    for text, wert, minimum in folgen:
+        if wert < minimum - 1e-6:
+            App.Console.PrintWarning("  ZU KNAPP    %-44s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+        else:
+            App.Console.PrintMessage("  ok          %-44s %6.2f mm\n" % (text, wert))
+
+
+ausfuehren()
+H.fertig("Messwerte fertig. Zylinder innen: %.2f mm, Kopf-Druckfläche bei leerer Spritze X %.2f."
+         % (H.wert("Zylinder_Di"), H.wert("Kopf_Flaeche_X")))

@@ -1,0 +1,69 @@
+# -*- coding: utf-8 -*-
+# D03_Korrektur_1.FCMacro – Motorhalter D03: Rippen niedriger (FreeCAD 1.1)
+#
+# Die beiden Rippen auf dem Fuß ragten in der Ansicht von links in das Loch für den Zentrierbund
+# des Motors hinein (Oberkante etwa 2,3 mm über dem Lochrand an der Rippeninnenkante).
+# MH_Rippe_H ist jetzt eine Formel: Die Rippen enden MH_Rippe_Luft unter dem Lochrand an ihrer
+# Innenkante (Abstand MH_Rippe_Y von der Motorachse). Sonst ändert sich an D03 nichts.
+#
+# Reihenfolge: nach dem Basis-Makro (und nach D18_Modulhalter egal). Wenn das Basis-Makro
+# MH_Rippe_H zurücksetzt, dieses Makro danach wieder ausführen.
+import sys, importlib
+import FreeCAD as App
+import os
+# sp_helfer.py suchen: zuerst neben diesem Makro, dann im FreeCAD-Makroordner
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+
+FORMEL = ("=Motor_Z - sqrt(((Motor_Bund_D + 2 * Tol_Gleit) / 2) ^ 2 - MH_Rippe_Y ^ 2)"
+          " - MH_Rippe_Luft - Grundplatte_OK - MH_Fuss_T")
+if doc.getObject("d03_rippe_1") is None or H._zelle("MH_Rippe_H") is None:
+    raise RuntimeError("D03 fehlt. Erst das Basis-Makro ausführen.")
+w = H.wert
+r_loch = (w("Motor_Bund_D") + 2 * w("Tol_Gleit")) / 2
+if w("MH_Rippe_Y") >= r_loch:
+    raise RuntimeError("MH_Rippe_Y (%.1f) liegt außerhalb des Bundlochs (r %.1f), Formel nicht nötig."
+                       % (w("MH_Rippe_Y"), r_loch))
+alt = w("MH_Rippe_H")
+H.param_ergaenzen("Motorhalter D03", [
+    ("MH_Rippe_Luft", "1", "mm", "Rippen enden so weit unter dem Loch für den Zentrierbund", "Annahme"),
+    ("MH_Rippe_H", FORMEL, "mm", "Rippenhöhe über dem Fuß (endet unter dem Bundloch)", "Formel"),
+], ueberschreiben={"MH_Rippe_H": FORMEL})
+_z = H._zelle("MH_Rippe_H")
+_r = H._zeile(_z)
+sh.set("A%d" % _r, "Rippenhöhe über dem Fuß (endet unter dem Bundloch)")
+sh.set("D%d" % _r, "Formel")
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+oben = w("Grundplatte_OK") + w("MH_Fuss_T") + w("MH_Rippe_H")
+loch = w("Motor_Z") - (r_loch ** 2 - w("MH_Rippe_Y") ** 2) ** 0.5
+App.Console.PrintMessage("D03 Rippen: Höhe %.2f mm (vorher %.2f), Oberkante Z %.2f, Lochrand an der "
+                         "Rippeninnenkante Z %.2f, Luft %.2f mm\n" % (w("MH_Rippe_H"), alt, oben, loch, loch - oben))
+if loch - oben < 0.5:
+    App.Console.PrintWarning("  ZU KNAPP: Rippen reichen fast bis ans Bundloch\n")
+if w("MH_Rippe_H") < 5:
+    App.Console.PrintWarning("  Rippen sind nur noch %.1f mm hoch\n" % w("MH_Rippe_H"))
+d03 = None
+for o in doc.Objects:
+    if o.Label == "D03_Motorhalter":
+        d03 = o
+if d03 is not None and (not d03.Shape.isValid() or len(d03.Shape.Solids) != 1):
+    App.Console.PrintWarning("  D03 ist ungültig oder mehrteilig, bitte melden\n")
+H.fertig("D03 fertig: Rippen %.1f mm hoch, %.1f mm unter dem Bundloch." % (w("MH_Rippe_H"), loch - oben))

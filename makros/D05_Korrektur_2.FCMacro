@@ -1,0 +1,138 @@
+# -*- coding: utf-8 -*-
+# D05_Korrektur_2.FCMacro – Mitnehmer: Unterseite vor dem Wagen hochgesetzt, Platz über Zone C der Platine v2
+#                            (FreeCAD 1.1)
+#
+# Problem (13.10.2026): Der vordere Teil des Mitnehmers (Klemmbacke und Hülse vor dem Wagen, Y 44–58) reichte bis
+# auf die Wagenoberkante (Z 19) hinunter. Er fährt über den ganzen Hub über den hinteren Streifen der Platine v2
+# (Zone C, X 70–158, Y 43,5–57,5) und ließ dort nur 5,4 mm Bauhöhe. Das Material darunter trägt nichts: Die vordere
+# Klemmschraube endet mit ihrem Einsatz bei Z ≈ 32,2, die Stange liegt ab Z 34, der Kabelausgang ab Z 33.
+#
+# Neu: Ein Freiraum vor dem Wagen über die ganze Breite des Mitnehmers, von unten bis ZM_Unten_Z
+# (= Stangenunterkante − ZM_Wand, Z 31). Unter der Stange bleiben ZM_Wand (3 mm), unter dem Kabelausgang 2 mm,
+# unter dem Einsatz der vorderen Klemmschraube ≈ 1,2 mm. Hinten endet der Freiraum 0,5 mm vor dem Wagen
+# (ZM_Frei_Y1), die Grundplatte auf dem Wagen bleibt ganz.
+# Ergebnis: Zone C 17,4 mm hoch (mit 1 mm Luft) statt 5,4 mm, bei X > 154 begrenzen D04 und die Buchse auf 16 mm.
+#
+# Montage: unverändert (D05_Korrektur_1).
+# Druck: wie bisher auf der Unterseite (Wagenseite). Der vordere Block liegt jetzt 12 mm über dem Bett und braucht
+# Stützen (nur dort, z. B. Baumstützen). Alternativ auf der linken Seite drucken.
+#
+# Reihenfolge: nach D05_Korrektur_1. Nach jedem Lauf von D05_Mitnehmer wiederholen (D05_Korrektur_1 behält das
+# Werkzeug, D05_Mitnehmer baut die Werkzeugliste neu).
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+d05 = doc.getObject("D05_Mitnehmer")
+werkzeuge = doc.getObject("d05_mitnehmer_werkzeuge")
+if None in (d05, werkzeuge) or doc.getObject("D05_Klemmdeckel") is None or H._zelle("ZM_Kabel_Z0") is None:
+    raise RuntimeError("Erst D05_Mitnehmer und D05_Korrektur_1 ausführen.")
+
+H.param_ergaenzen("Mitnehmer D05, Korrektur 2 (Freiraum über der Platine v2)", [
+    ("ZM_Unten_Z", "=Stange_Z - Stange_D / 2 - ZM_Wand", "mm",
+     "Unterkante des Mitnehmers vor dem Wagen (Platz über Zone C der Platine v2)", "Formel"),
+    ("ZM_Frei_Y1", "=Schiene_Y - Wagen_B / 2 - 0.5", "mm", "Hinterkante des Freiraums, 0,5 mm vor dem Wagen", "Formel"),
+])
+doc.recompute()
+
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    """X-Ausdruck für ein bewegtes Teil."""
+    return "(%s)%s" % (ausdr, K)
+
+
+# --------------------------------------------------------------------------- Freiraum
+Y0 = "§ZM_Klemm_Y0 - 1"
+frei = H.quader("d05k2_freiraum", "§ZM_Huelse_X1 - §ZM_Basis_X0 + 2", "§ZM_Frei_Y1 - (%s)" % Y0,
+                "§ZM_Unten_Z - §ZM_Z0 + 1", x("§ZM_Basis_X0 - 1"), Y0, "§ZM_Z0 - 1")
+if frei not in werkzeuge.Shapes:
+    werkzeuge.Shapes = list(werkzeuge.Shapes) + [frei]
+H._verstecken([frei])
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+PLATINE_OK = w("Grundplatte_OK") + w("Traeger_Hoehe") + 1.6   # Oberseite Platine v2 (wie PV2_Z0 + PV2_T, Dicke 1,6)
+PLATINE_Y1 = 57.5        # Hinterkante Platine v2 (Platine_v2_DXF)
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-50s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-50s %6.2f mm\n" % (text, wert))
+
+
+zu = w("ZM_Unten_Z")
+z_trenn = w("Stange_Z") - w("ZM_Deckel_Spalt") / 2
+App.Console.PrintMessage("D05 Korrektur 2:\n")
+pruefe("Wand unter der Stange", w("Stange_Z") - w("Stange_D") / 2 - zu, 2.5)
+pruefe("Boden unter dem Kabelausgang", w("ZM_Kabel_Z0") - zu, 1.5)
+pruefe("Boden unter dem Einsatz der vorderen Klemmschraube", z_trenn - w("Einsatz_T") - 1 - zu, 1.0)
+pruefe("Senkung Querstift bis Unterkante", w("Stange_Z") - w("ZM_Querstift_dZ") - 3.7 - zu, 1.0)
+pruefe("Wand Wagensenkung vorn bis Freiraum (Y)", w("Schiene_Y") - w("Wagen_Loch_B") / 2 - w("M3_Kopf_D") / 2
+       - w("ZM_Frei_Y1"), 0.8)
+pruefe("Freiraum reicht hinter die Platine (Y)", w("ZM_Frei_Y1") - PLATINE_Y1, 0.3)
+# Seit dem Gehäuse Flachpult (14.10.2026) liegt der Antrieb 8 mm tiefer: Unter dem Mitnehmer bleiben ~9 mm. Hohe
+# Bauteile kommen nicht mehr hierher; die Zonen rechnet Platine_v2_DXF aus dem Modell (vorher Mindestwert 15).
+pruefe("Bauhöhe über der Platine unter dem Mitnehmer (mit 1 mm Luft)", zu - PLATINE_OK - 1, 9)
+
+# Überschneidungen der bewegten Teile mit allem anderen, bei leerer und voller Spritze
+BEWEGT = ("D05_Mitnehmer", "D05_Klemmdeckel")
+ERLAUBT = {frozenset(p) for p in (("D05_Mitnehmer", "K_Stange"), ("D05_Klemmdeckel", "K_Stange"))}
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o not in alle and hasattr(o, "Shape"):
+        alle.append(o)
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in alle:
+            if a.Label not in BEWEGT:
+                continue
+            for b in alle:
+                if b is a or frozenset((a.Label, b.Label)) in ERLAUBT:
+                    continue
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 1.0:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: %s mit %s, %.1f mm³\n"
+                                             % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+if not d05.Shape.isValid() or len(d05.Shape.Solids) != 1:
+    App.Console.PrintWarning("  Form von D05 ist ungültig oder mehrteilig, bitte melden\n")
+
+H.fertig("D05 Korrektur 2 fertig. Unterkante vor dem Wagen Z %.1f, über Zone C %.1f mm frei (mit 1 mm Luft)."
+         % (zu, zu - PLATINE_OK - 1))

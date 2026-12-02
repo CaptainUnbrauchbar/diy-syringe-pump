@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*-
+# D01_Korrektur_1.FCMacro – Korrektur der Grundplatte (FreeCAD 1.1)
+#
+# Behebt Kollisionen zwischen Löchern, Taschen, Langlöchern und Ausklinkungen:
+#   - Befestigung 1 lag mit ihrer Muttertasche (oben) über dem Mutterkanal des
+#     Motorhalters (unten) und schnitt die Ausklinkung vorn links an -> verlegt.
+#   - Befestigung 3 schnitt den zweiten Mutterkanal des Motorhalters -> verlegt.
+#   - Muttertaschen Festlagerbock nur 0,5 mm auseinander -> um 30° gedreht (Flach an Flach).
+#   - Schraube 3 des Zell- und Lagerbocks 0,8 mm vom Plattenrand -> 0,5 mm nach links, gedreht.
+#   - Befestigung 2 nah am rechten Rand -> gedreht.
+# Danach prüft das Makro alle Werkzeuge der Grundplatte gegeneinander und zum Rand und
+# gibt die dünnsten Wände aus.
+#
+# Reihenfolge: Basis-Makro 5 -> D04 -> diese Korrektur. Nach einem erneuten Lauf von D04
+# diese Korrektur wiederholen (D04 setzt die Drehung der Tasche lb_3 zurück).
+import re, sys, importlib
+import FreeCAD as App
+import os
+# sp_helfer.py suchen: zuerst neben diesem Makro, dann im FreeCAD-Makroordner
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+ 
+doc, sh = H.start()
+if H._zelle("LB_Schraube3_X") is None:
+    raise RuntimeError("Erst D04_Zell_Lagerbock ausführen.")
+ 
+MUTTER_HALB = "(M3_Mutter_SW + 2 * Tol_Fest) / 2"
+H.param_ergaenzen("Grundplatte D01, Korrektur 1", [], ueberschreiben={
+    "GP_S1_X": "=GP_X0 + GP_Ecke + 6",
+    "GP_S1_Y": "=MH_Schlitz_Y1 - (MH_Schlitz_L + 6.5) / 2 - 2 - " + MUTTER_HALB,
+    "GP_S3_Y": "=MH_Schlitz_Y2 + (MH_Schlitz_L + 6.5) / 2 + 2 + " + MUTTER_HALB,
+    "LB_Schraube3_X": "=Loslager_X0 + Lager_B / 2 - 0.5",
+})
+ 
+# Sechskant um 30° drehen: dann liegen die Schlüsselflächen quer zu X statt der Ecken.
+for name in ("d01_fl_1_mutter", "d01_fl_2_mutter", "d01_lb_1_mutter", "d01_lb_2_mutter",
+             "d01_lb_3_mutter", "d01_befestigung_2_mutter"):
+    o = doc.getObject(name)
+    if o is None:
+        App.Console.PrintWarning("%s fehlt, nicht gedreht\n" % name)
+        continue
+    o.Placement = App.Placement(o.Placement.Base, App.Rotation(App.Vector(0, 0, 1), 30))
+doc.recompute()
+ 
+# --------------------------------------------------------------------------- Prüfung
+GRENZE = 1.2   # Wände darunter werden gemeldet
+ 
+ 
+def schraube(name):
+    n = name[4:] if name.startswith("d01_") else name
+    n = re.sub(r"_mutter$", "", n)
+    m = re.match(r"(schlitz|mutterkanal)_(\d)", n)
+    return "motorhalter_" + m.group(2) if m else n
+ 
+ 
+def kastenabstand(a, b):
+    return max(b.XMin - a.XMax, a.XMin - b.XMax, b.YMin - a.YMax, a.YMin - b.YMax,
+               b.ZMin - a.ZMax, a.ZMin - b.ZMax, 0)
+ 
+ 
+wz = doc.getObject("d01_werkzeuge")
+funde = []
+if wz is None:
+    App.Console.PrintWarning("d01_werkzeuge fehlt, keine Prüfung\n")
+else:
+    teile = list(wz.Shapes)
+    x0, x1, y0, y1 = H.wert("GP_X0"), H.wert("GP_X1"), H.wert("GP_Y0"), H.wert("GP_Y1")
+    for i, a in enumerate(teile):
+        bba = a.Shape.BoundBox
+        if not a.Name.startswith("d01_ecke"):
+            rand = min(bba.XMin - x0, x1 - bba.XMax, bba.YMin - y0, y1 - bba.YMax)
+            if rand < GRENZE:
+                funde.append((rand, schraube(a.Name), "Plattenrand"))
+        for b in teile[i + 1:]:
+            if schraube(a.Name) == schraube(b.Name):
+                continue
+            if kastenabstand(bba, b.Shape.BoundBox) >= GRENZE:
+                continue
+            d = a.Shape.distToShape(b.Shape)[0]
+            if d < GRENZE:
+                funde.append((d, schraube(a.Name), schraube(b.Name)))
+ 
+App.Console.PrintMessage("Grundplatte, Wände unter %.1f mm:\n" % GRENZE)
+if not funde:
+    App.Console.PrintMessage("  keine\n")
+for d, a, b in sorted(set(funde)):
+    if d < 0.01:
+        App.Console.PrintWarning("  ÜBERSCHNEIDUNG  %s / %s\n" % (a, b))
+    else:
+        App.Console.PrintMessage("  %5.2f mm  %s / %s\n" % (d, a, b))
+H.fertig("D01 korrigiert.")

@@ -1,0 +1,124 @@
+# -*- coding: utf-8 -*-
+# D02_Korrektur_2.FCMacro – Festlagerbock D02: Turm für die Deckelschraube hinten links (FreeCAD 1.1)
+#
+# Zweck (21.10.2026, Wunsch des Nutzers): Der Deckel hielt nur mit Magneten und Federzungen und konnte sich beim
+#   Anheben am Deckel lösen. Jede Deckelhälfte bekommt zwei Schrauben M3 Senkkopf (D11_D12_Flachpult). Hinten links
+#   geht die Schraube waagrecht von hinten durch die Rückwand des Deckels in einen Gewindeeinsatz M3 in einem Turm
+#   auf dem Lagergehäuse von D02 (über dem Festlager, bündig mit dessen Rückseite und linker Fläche).
+#   - d02_ds_turm:    Quader auf dem Lagergehäuse, so breit wie das Gehäuse, FL_Turm_T tief, bis FL_Turm_Z1.
+#   - d02_ds_einsatz: Loch für den Einsatz (Einsatz_D x Einsatz_T wie in D04), von hinten.
+# Montage: Einsatz von hinten in den Turm einschmelzen (bevor D02 eingebaut wird), Deckel aufsetzen, M3 x GH_DS_L
+#   Senkkopf von hinten durch die Rückwand.
+# Druck wie bisher auf der linken Fläche (der Turm ist bündig mit ihr), Lagersitze senkrecht, ohne Stützen.
+# Reihenfolge: direkt nach D02_Korrektur_1 (das Basis-Makro setzt D02 zurück), vor D11_D12_Flachpult (Loch im Deckel).
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+d02_basis = doc.getObject("d02_basis")
+d02_wz = doc.getObject("d02_werkzeuge")
+if d02_basis is None or d02_wz is None:
+    raise RuntimeError("D02_Festlagerbock nicht gefunden. Erst Spritzenpumpe_Makro_5 ausführen.")
+if H._zelle("FL_Stuetze_Y0") is None:
+    raise RuntimeError("Erst D02_Korrektur_1 ausführen.")
+
+H.param_ergaenzen("Festlagerbock D02, Korrektur 2 (Deckelschraube)", [
+    ("FL_Turm_T", "7.5", "mm", "Turm für die Deckelschraube: Tiefe (Y) ab der Rückseite des Lagergehäuses", "Annahme"),
+    ("FL_Turm_Z1", "57", "mm", "Turm für die Deckelschraube: Oberkante (unter der Rundung des Deckels)", "Annahme"),
+    ("FL_DS_X", "=Festlagerbock_X0 + Festlagerbock_B / 2", "mm", "Deckelschraube hinten links: Achse X (Mitte Turm)",
+     "Formel"),
+    ("FL_DS_Z", "=FL_Turm_Z1 - 5.5", "mm", "Deckelschraube hinten links: Achse Z", "Formel"),
+])
+doc.recompute()
+w = H.wert
+
+x0, xb = "§Festlagerbock_X0", "§Festlagerbock_B"
+turm = H.quader("d02_ds_turm", xb, "§FL_Turm_T", "§FL_Turm_Z1 - §FL_Z1 + 0.01", x0, "§FL_Y1 - §FL_Turm_T", "§FL_Z1 - 0.01")
+loch = H.zyl_y("d02_ds_einsatz", "§Einsatz_D / 2", "§Einsatz_T + 1", "§FL_DS_X", "§FL_Y1 - §Einsatz_T", "§FL_DS_Z")
+d02_basis.Shapes = [o for o in d02_basis.Shapes if o is not turm] + [turm]
+d02_wz.Shapes = [o for o in d02_wz.Shapes if o is not loch] + [loch]
+H._verstecken([turm, loch])
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-56s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-56s %6.2f mm\n" % (text, wert))
+
+
+def objekt(label):
+    for o in doc.Objects:
+        if o.Label == label:
+            return o
+    return None
+
+
+App.Console.PrintMessage("\nD02 Korrektur 2 (Turm für die Deckelschraube), Prüfung:\n")
+r = w("Einsatz_D") / 2
+pruefe("Turm: Wand links/rechts um den Einsatz (X)", w("Festlagerbock_B") / 2 - r, 1.5)
+pruefe("Turm: Wand über dem Einsatz (Z)", w("FL_Turm_Z1") - w("FL_DS_Z") - r, 1.5)
+pruefe("Turm: Boden hinter dem Einsatz (Y)", w("FL_Turm_T") - w("Einsatz_T"), 0.8)
+pruefe("Turm: Einsatz über dem Lagergehäuse (Z, Gehäusewand darunter)", w("FL_DS_Z") - r - w("FL_Z1"), 1.5)
+pruefe("Turm: Rückseite bis Deckelwand innen (Y)", w("Gehaeuse_T") - w("Wand") - w("FL_Y1"), 0.3)
+d02 = objekt("D02_Festlagerbock")
+if d02 is None or not d02.Shape.isValid() or len(d02.Shape.Solids) != 1:
+    App.Console.PrintWarning("  D02_Festlagerbock ist ungültig oder mehrteilig, bitte melden\n")
+else:
+    App.Console.PrintMessage("  D02 Volumen %.1f cm³, oben bis Z %.1f\n" % (d02.Shape.Volume / 1000.0, d02.Shape.BoundBox.ZMax))
+    if abs(d02.Shape.BoundBox.XMin - w("Festlagerbock_X0")) > 0.01:
+        App.Console.PrintWarning("  ZU KNAPP  D02 ragt links über die Druckfläche X %.2f hinaus (X %.2f)\n"
+                                 % (w("Festlagerbock_X0"), d02.Shape.BoundBox.XMin))
+
+# Überschneidungen des Turms (am linken Anschlag, bei leerer und voller Spritze); den Deckel prüft D11_D12_Flachpult
+alle = []
+for g in ("01_Kaufteile", "02_Druckteile"):
+    grp = objekt(g)
+    if grp is not None:
+        alle += [o for o in grp.Group if hasattr(o, "Shape") and o.Shape.Solids and o is not d02
+                 and not o.Label.startswith(("D11_", "D12_"))]
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for b in alle:
+            try:
+                if not turm.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                    continue
+                v = turm.Shape.common(b.Shape).Volume
+            except Exception:
+                continue
+            if v > 0.05:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: Turm von D02 mit %s, %.2f mm³\n" % (stellung, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Turm)\n")
+H.fertig("D02 Korrektur 2 fertig: Turm %.1f x %.1f bis Z %.1f mit Einsatz M3 von hinten (Achse X %.1f / Z %.1f). "
+         "Danach D11_D12_Flachpult (Loch in der Rückwand des Deckels)."
+         % (w("Festlagerbock_B"), w("FL_Turm_T"), w("FL_Turm_Z1"), w("FL_DS_X"), w("FL_DS_Z")))

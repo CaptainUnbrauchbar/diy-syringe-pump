@@ -1,0 +1,205 @@
+# -*- coding: utf-8 -*-
+# D19_Schienenstopper.FCMacro – Endanschläge für den Wagen auf der Linearschiene (FreeCAD 1.1)
+#
+# Stand 2: Stopper links ohne vorderes Bein, Deckplatte beginnt an der Schienenkante. Vor der
+#   Schiene steht dort die Festlagerstütze D21.
+#
+# Stand 3 (31.10.2026, Hub_Reserve): Mit längerem Hub rückt die 150er-Schiene nach rechts, ihr erstes Loch liegt dann
+#   unter dem Wagen am linken Anschlag. Der Stopper behält seinen Platz (SA_Versatz = so weit läge er sonst zu weit
+#   rechts): die Stirnwand wird zum Block vor dem Schienenende, befestigt mit einer M3 durch den Block und den Sockel
+#   (Mutter von unten wie an den Schienenschrauben). Ohne Reserve (SA_Versatz 0) wie Stand 2.
+#
+# Ersatz für die Gummistopper der MGN12-Schiene. Im Betrieb begrenzen Mutter/Stellring (links)
+# und Mutter/Loslager (rechts) den Weg; die Stopper halten den Wagen beim Montieren und Warten
+# auf der Schiene (ohne Mitnehmer kann er sonst herunterlaufen und Kugeln verlieren).
+#
+# D19_Stopper_links:  Kappe über dem linken Schienenende. Deckplatte auf der Schiene, ein Bein
+#   hinter der Schiene bis auf die Grundplatte, Stirnwand vor dem Schienenende. Befestigt mit der
+#   ersten Schienenschraube (M3 x 14 statt der kurzen Schraube, Kopf auf der Deckplatte).
+#   Anschlagfläche rechts, der Wagen bleibt im Betrieb SA_Luft_Min davor.
+#   Druck: auf der Deckplatte (Oberseite unten), ohne Stützen.
+# D19_Stopper_rechts: Klotz im Tunnel von D04 hinter dem rechten Schienenende. Ohne Schraube
+#   gefangen: unten Grundplatte, seitlich die Beine von D04, oben das Lagergehäuse von D04, links
+#   das Schienenende, rechts die Stirnwand der Unterschale. Vor dem Einsetzen der Grundplatte ins
+#   Gehäuse von rechts einschieben.
+#   Druck: auf der Unterseite.
+#
+# Reihenfolge: nach D04_Zell_Lagerbock.
+import sys, importlib
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+for _alias in ("Schiene_E", "ZB_Lager_Z0", "ZB_Vorn_Y1"):
+    if H._zelle(_alias) is None:
+        raise RuntimeError("Tabelle unvollständig (%s fehlt). Erst Basis-Makro und D04 ausführen." % _alias)
+
+H.param_ergaenzen("Schienenstopper D19", [
+    ("SA_Platte_T", "2", "mm", "Stopper links: Deckplatte auf der Schiene", "Annahme"),
+    ("SA_Bein_B", "3.5", "mm", "Stopper links: Beinbreite neben der Schiene", "Annahme"),
+    ("SA_Stirn_T", "2", "mm", "Stopper links: Stirnwand vor dem Schienenende", "Annahme"),
+    ("SA_Spiel", "0.2", "mm", "Spiel an der Schiene und in D04 (je Seite)", "Annahme"),
+    ("SA_Rand", "4", "mm", "Stopper links: Anschlagfläche hinter der Schraube", "Annahme"),
+    ("SA_Luft_Links", "0.6", "mm", "Stopper links: Wagen am linken Anschlag bis Stopper (wie gedruckt)", "Annahme"),
+    ("SA_Versatz", "=Schiene_X0 + Schiene_E + SA_Rand > Wagen_X0 - X_Puffer - SA_Luft_Links ? Schiene_X0 + Schiene_E + "
+     "SA_Rand - (Wagen_X0 - X_Puffer - SA_Luft_Links) : 0", "mm", "Stopper links: so weit vor dem ersten Schienenloch "
+     "(0 = mit dem Loch verschraubt, sonst eigene Schraube im Block vor dem Schienenende)", "Formel"),
+    ("SA_X1_Links", "=Schiene_X0 + Schiene_E + SA_Rand - SA_Versatz", "mm", "Stopper links: Anschlagfläche (X)", "Formel"),
+    ("SA_X0_Rechts", "=Schiene_X0 + Schiene_L + 0.3", "mm", "Stopper rechts: Anschlagfläche (X)", "Formel"),
+    ("SA_Z1_Rechts", "=ZB_Lager_Z0 - 1", "mm", "Stopper rechts: Oberkante (1 mm unter D04)", "Formel"),
+], ueberschreiben={"SA_X1_Links": "=Schiene_X0 + Schiene_E + SA_Rand - SA_Versatz"})
+doc.recompute()
+
+YS, BS, ZG = "§Schiene_Y", "§Schiene_B", "§Grundplatte_OK"
+ZT = "(§Grundplatte_OK + §Schiene_H)"            # Schienenoberkante
+
+# --------------------------------------------------------------------------- links
+xa = "§Schiene_X0 - §SA_Stirn_T - §SA_Versatz"
+BLOCK = H.wert("SA_Versatz") > 0.01                # eigene Schraube im Block vor dem Schienenende
+lx = "§SA_X1_Links - (%s)" % xa
+yb0 = "%s - %s / 2 - §SA_Spiel" % (YS, BS)
+bl = "%s + 2 * §SA_Spiel + §SA_Bein_B" % BS
+links_plus = [
+    H.quader("d19l_platte", lx, bl, "§SA_Platte_T", xa, yb0, ZT),
+    H.quader("d19l_stirn", "§SA_Stirn_T + §SA_Versatz", bl, "§Schiene_H", xa, yb0, ZG),
+    H.quader("d19l_bein_h", lx, "§SA_Bein_B", "§Schiene_H", xa,
+             "%s + %s / 2 + §SA_Spiel" % (YS, BS), ZG),
+]
+SX = ("(%s + (§SA_Stirn_T + §SA_Versatz) / 2)" % xa) if BLOCK else "(§Schiene_X0 + §Schiene_E)"
+links_minus = [
+    H.zyl_z("d19l_loch", "§M3_D / 2", "§SA_Platte_T + §Schiene_H + 2" if BLOCK else "§SA_Platte_T + 2", SX, YS,
+            "§Grundplatte_OK - 1" if BLOCK else "%s - 1" % ZT),
+]
+# Sockel: Loch mit Muttertasche von unten für die Schraube im Block (wie die Schienenschrauben im Basis-Makro)
+wz01 = doc.getObject("d01_werkzeuge")
+d01_d19 = []
+for _n in ("d01_d19_loch", "d01_d19_mutter"):
+    _o = doc.getObject(_n)
+    if _o is not None and wz01 is not None:
+        wz01.Shapes = [t for t in wz01.Shapes if t is not _o]
+if BLOCK and wz01 is not None:
+    d01_d19.append(H.zyl_z("d01_d19_loch", "§M3_D / 2", "§Grundplatte_T + 2", SX, YS, "§Grundplatte_Z - 1"))
+    _m = H.teil("Part::Prism", "d01_d19_mutter")
+    _m.Polygon = 6
+    _m.Placement = App.Placement()
+    H.ausdruck(_m, "Circumradius", "(§M3_Mutter_SW + 2 * §Tol_Fest) / sqrt(3)")
+    H.ausdruck(_m, "Height", "§Tasche_T + 1")
+    H.ausdruck(_m, "Placement.Base.x", SX)
+    H.ausdruck(_m, "Placement.Base.y", YS)
+    H.ausdruck(_m, "Placement.Base.z", "§Grundplatte_Z - 1")
+    d01_d19.append(_m)
+    wz01.Shapes = list(wz01.Shapes) + d01_d19
+    H._verstecken(d01_d19)
+for _n in ("d01_d19_loch", "d01_d19_mutter"):
+    _o = doc.getObject(_n)
+    if _o is not None and not BLOCK and not _o.InList:
+        doc.removeObject(_n)
+links = H.bauteil("D19_Stopper_links", links_plus, links_minus)
+if doc.getObject("d19l_bein_v") is not None and not doc.getObject("d19l_bein_v").InList:
+    doc.removeObject("d19l_bein_v")
+
+# --------------------------------------------------------------------------- rechts
+rechts = H.bauteil("D19_Stopper_rechts", [
+    H.quader("d19r_klotz", "§GP_X1 - §SA_X0_Rechts", "§Wagen_B + 1", "§SA_Z1_Rechts - §Grundplatte_OK",
+             "§SA_X0_Rechts", "%s - §Wagen_B / 2 - 0.5" % YS, ZG),
+], [])
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f mm\n" % (text, wert))
+
+
+def objekt(label):
+    for o in doc.Objects:
+        if o.Label == label:
+            return o
+    return None
+
+
+App.Console.PrintMessage("\nD19 Schienenstopper, Prüfung:\n")
+puffer = w("X_Puffer") if H._zelle("X_Puffer") else w("Luft_Axial")   # Weg bis zum harten Anschlag
+wagen_x0_min = w("Wagen_X0") - puffer                       # Mutter am Stellring
+wagen_x1_max = w("Wagen_X0") + w("Wagen_L") + w("Hub") + puffer  # Mutter am Loslager
+pruefe("links: Wagen am Stellring bis Stopper (X)", wagen_x0_min - w("SA_X1_Links"), 0.5)   # harter Anschlag davor
+pruefe("rechts: Wagen am Loslager bis Stopper (X)", w("SA_X0_Rechts") - wagen_x1_max, 0.3)
+App.Console.PrintMessage("  rechts: Wagen kann höchstens %.1f mm über das Schienenende laufen\n"
+                         % (w("SA_X0_Rechts") - w("Schiene_X0") - w("Schiene_L")))
+if BLOCK:
+    _sx = w("Schiene_X0") - w("SA_Stirn_T") - w("SA_Versatz") + (w("SA_Stirn_T") + w("SA_Versatz")) / 2
+    pruefe("links: Schraube im Block bis Schienenende (X)", w("Schiene_X0") - _sx - w("M3_D") / 2, 0.8)
+    pruefe("links: Schraubenkopf auf dem Block (X, je Seite)", (w("SA_Stirn_T") + w("SA_Versatz") - w("M3_Kopf_D")) / 2, 0.3)
+    _fe = w("Schiene_X0") + w("Schiene_E")
+    App.Console.PrintMessage("  links: erstes Schienenloch (X %.1f) unter dem Wagen; Deckplatte endet %.1f mm vor seiner "
+                             "Mitte: normale Schienenschraube (Kopf versenkt), Stopper danach aufsetzen\n"
+                             % (_fe, _fe - w("SA_X1_Links")))
+else:
+    pruefe("links: Schraube bis Anschlagfläche (X)", w("SA_Rand") - w("M3_Kopf_D") / 2, 0.5)
+pruefe("rechts: Stopper unter dem Lagergehäuse von D04 (Z)", w("ZB_Lager_Z0") - w("SA_Z1_Rechts"), 0.5)
+d04 = objekt("D04_Zell_Lagerbock")
+if d04 is not None:
+    pruefe("rechts: Stopper bis D04", rechts.Shape.distToShape(d04.Shape)[0], 0.2)
+pruefe("rechts: Stopper bis Stirnwand (X)", w("Gehaeuse_L") - w("Wand") - w("GP_X1"), 0.3)
+fl = w("Schiene_H") + w("Grundplatte_T") + w("SA_Platte_T")
+App.Console.PrintMessage("  links: Schraube M3 x %.0f (Deckplatte %.1f + %s %.1f + Grundplatte %.1f, Mutter unten)\n"
+                         % (fl, w("SA_Platte_T"), "Block" if BLOCK else "Schiene", w("Schiene_H"),
+                            w("Grundplatte_T")))
+
+# Überschneidungen bei leerer und voller Spritze
+eigene = [links, rechts]
+alle = []
+for g in ("01_Kaufteile", "02_Druckteile"):
+    grp = objekt(g)
+    if grp is not None:
+        alle += [o for o in grp.Group if hasattr(o, "Shape") and o not in eigene]
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in eigene:
+            for b in alle:
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 0.01:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: %s mit %s, %.2f mm³\n"
+                                             % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+
+bl_, br_ = links.Shape.BoundBox, rechts.Shape.BoundBox
+H.fertig("D19 fertig. Stopper links %.1f x %.1f x %.1f mm (auf der Deckplatte drucken), rechts %.1f x %.1f x %.1f mm."
+         % (bl_.XLength, bl_.YLength, bl_.ZLength, br_.XLength, br_.YLength, br_.ZLength))
