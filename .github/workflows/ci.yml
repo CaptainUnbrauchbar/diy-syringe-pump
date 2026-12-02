@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  firmware-tests:
+    name: Firmware Logic Tests & UI Tour
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Clone Adafruit GFX Library
+        run: git clone --depth 1 https://github.com/adafruit/Adafruit-GFX-Library.git /tmp/Adafruit_GFX_Library
+
+      - name: Run 82 firmware logic tests (normal + 30 ms slice)
+        run: |
+          python3 firmware/tools/ui_preview/build.py --cxx g++ --gfx /tmp/Adafruit_GFX_Library --test
+          ./firmware/tools/ui_preview/out/test --slice 30
+
+      - name: Install Pillow & render UI screen tour
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 firmware/tools/ui_preview/build.py --cxx g++ --gfx /tmp/Adafruit_GFX_Library
+
+      - name: Upload UI preview overview sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-preview-sheet
+          path: firmware/tools/ui_preview/out/frames/overview.png
+          if-no-files-found: error
+
+  firmware-build:
+    name: RP2350 Firmware & Tools Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache Arduino cores & libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-pico2w-v1-${{ hashFiles('firmware/diy_perfusor/diy_perfusor.ino') }}
+
+      - name: Install Earle Philhower RP2040/RP2350 core & libraries
+        run: |
+          arduino-cli config init --overwrite || true
+          arduino-cli config set board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+          arduino-cli core update-index
+          if ! arduino-cli core list | grep -q "rp2040:rp2040"; then
+            arduino-cli core install rp2040:rp2040
+          fi
+          arduino-cli lib install "TMCStepper" "Adafruit ST7735 and ST7789 Library" "Adafruit GFX Library"
+
+      - name: Compile diy_perfusor, board_bringup, and display_test
+        run: |
+          arduino-cli compile --fqbn rp2040:rp2040:rpipico2w:flash=4194304_1048576 --warnings all --output-dir build_out/diy_perfusor firmware/diy_perfusor
+          arduino-cli compile --fqbn rp2040:rp2040:rpipico2w --warnings default firmware/tools/board_bringup
+          arduino-cli compile --fqbn rp2040:rp2040:rpipico2w --warnings default firmware/tools/display_test
+
+      - name: Upload Pico 2 W UF2 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: diy-perfusor-pico2w-uf2
+          path: build_out/diy_perfusor/*.uf2
+          if-no-files-found: error
+
+  cad-and-pcb-checks:
+    name: CAD Macros, Python Scripts & PCB Integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check FreeCAD macro syntax
+        run: python3 .claude/skills/spritzenpumpe-makros/scripts/syntax.py
+
+      - name: Compile-check repository Python tools
+        run: |
+          python3 - <<'PY'
+          import pathlib, py_compile
+          roots = ["firmware/tools", "pcb", "docs/portfolio/tools", "makros/sp_helfer.py"]
+          files = []
+          for r in roots:
+              p = pathlib.Path(r)
+              files.extend([p] if p.is_file() else sorted(p.rglob("*.py")))
+          for f in files:
+              py_compile.compile(str(f), doraise=True)
+          print(f"Compiled {len(files)} Python scripts with 0 errors.")
+          PY
+
+      - name: Verify KiCad portability, 3D models & production assets
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          pcb_dir = pathlib.Path("pcb/pump_carrier_pcb")
+          pcb_file = pcb_dir / "pump_carrier_pcb.kicad_pcb"
+          text = pcb_file.read_text(encoding="utf-8")
+
+          if re.search(r"C:[/\\]Users[/\\]", text, re.IGNORECASE):
+              sys.exit("ERROR: Hardcoded Windows user path found in pump_carrier_pcb.kicad_pcb")
+
+          models = re.findall(r'\(model\s+"(\$\{KIPRJMOD\}/[^"]+)"', text)
+          assert models, "Expected at least one ${KIPRJMOD} model reference in KiCad PCB"
+          for m in models:
+              rel = m.replace("${KIPRJMOD}/", "")
+              target = (pcb_dir / rel).resolve()
+              if not target.is_file():
+                  sys.exit(f"ERROR: Missing KiCad 3D model referenced via KIPRJMOD: {m} -> {target}")
+
+          required = [
+              "STL/README.md",
+              "pcb/README.md",
+              "pcb/pump_carrier_pcb/production/pump_carrier_v2.zip",
+              "pcb/pump_carrier_pcb/production/pump_carrier_v2_bom.csv",
+              "pcb/pump_carrier_pcb/production/pump_carrier_v2_positions.csv",
+          ]
+          for req in required:
+              if not pathlib.Path(req).is_file():
+                  sys.exit(f"ERROR: Required asset missing: {req}")
+
+          print(f"Verified {len(models)} portable KIPRJMOD 3D model path(s) and all required PCB/STL assets.")
+          PY

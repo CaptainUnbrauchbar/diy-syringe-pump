@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  firmware-tests:
+    name: Firmware Logic Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Clone Adafruit GFX Library
+        run: git clone --depth 1 https://github.com/adafruit/Adafruit-GFX-Library.git /tmp/Adafruit_GFX_Library
+
+      - name: Run 82 firmware logic tests (normal + 30 ms slice)
+        run: |
+          python3 firmware/tools/ui_preview/build.py --cxx g++ --gfx /tmp/Adafruit_GFX_Library --test
+          ./firmware/tools/ui_preview/out/test --slice 30
+
+  build-and-publish:
+    name: Build Firmware & Publish Release
+    needs: firmware-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install Earle Philhower RP2040/RP2350 core & libraries
+        run: |
+          arduino-cli config init --overwrite || true
+          arduino-cli config set board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+          arduino-cli core update-index
+          arduino-cli core install rp2040:rp2040
+          arduino-cli lib install "TMCStepper" "Adafruit ST7735 and ST7789 Library" "Adafruit GFX Library"
+
+      - name: Build RP2350 UF2 binary
+        run: |
+          arduino-cli compile --fqbn rp2040:rp2040:rpipico2w:flash=4194304_1048576 --warnings all --output-dir dist firmware/diy_perfusor
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.uf2
+            pcb/pump_carrier_pcb/production/pump_carrier_v2.zip
+            docs/portfolio/main.pdf
