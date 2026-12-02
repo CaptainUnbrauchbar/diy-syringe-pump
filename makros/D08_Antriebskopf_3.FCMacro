@@ -1,0 +1,597 @@
+# -*- coding: utf-8 -*-
+# D08_Antriebskopf_3.FCMacro – Teil 8 der Spritzenpumpe, Stand 3 (FreeCAD 1.1)
+#
+# Stand 3: Servomaße aus dem STEP-Modell M90S_ali (MG90S) statt Platzhalter. Ersetzt Stand 2,
+# kann auf einem Dokument mit Stand 2 einfach ausgeführt werden.
+#   - Schlüsselloch-Dom: Neben dem großen Dom um die Welle (Ø12) sitzt ein kleiner Dom Ø5,6,
+#     5,4 mm von der Welle zur Gehäusemitte. Die Tasche hinter der Kopfwand hat jetzt beide.
+#   - Dom 5,7 mm hoch (statt 2,8), Laschen 1,8 mm unter der Gehäuseoberseite (statt 4,3),
+#     Gehäuse 22,8 hoch, 22,7 lang, Lochabstand 28, Welle 4,2 über dem Dom.
+#     Der Servo sitzt dadurch 2,9 mm tiefer im Kopf und ragt weiter in die Klappe:
+#     Kabelraum der Klappe 6,5 statt 4 mm, Klappe 8,5 mm dick, Kopf 2,5 mm länger (X).
+#   - Das Servokabel kommt an der Stirnseite neben der Welle heraus (oben, nicht unten).
+#     Die Klappe hat dort eine Tasche und innen neben jedem Servo einen Kanal hinunter zum
+#     Kabelband.
+#   - Klappe jetzt mit 4 x M3 x 10 (statt 8).
+#   Selbst eingetragene Servomaße (nicht mehr der alte Platzhalter) bleiben unverändert, das
+#   Makro meldet dann die Abweichung zum STEP.
+#
+# Antriebskopf außen rechts am Gehäuse, drei Druckteile mit gleichem Querschnitt (in X gezogen,
+# Stirnseiten flach wie beim Gehäuse):
+#   Oberer Teil  um Druckfläche und Servos, obere Längskanten und vordere Unterkante mit FK_R
+#                gerundet.
+#   Hals         hinten unten um die Stange, mit Innenrundungen (FK_Kehle_R) an den oberen Teil
+#                angesetzt.
+#
+#   D08_Antriebskopf  Hauptteil. Vorn die Druckfläche, geschlossen bis auf zwei Löcher für die
+#                     Naben der Ärmchen. Die Servos sitzen hinter einer Wand (FK_Front_T), der
+#                     Schlüsselloch-Dom liegt versenkt. Taschen von hinten, die Laschen liegen
+#                     auf einer Stufe und werden von hinten verschraubt. Kondensator zwischen
+#                     den Servos, Stangenbohrung mit Schulter.
+#   D08_Klappe        Hinten, 5 x M3 x 10 in Gewindeeinsätze. Innen der Kabelraum: Mulden für die
+#                     Servoböden (stützen die Servos beim Aufpressen der Ärmchen), Taschen für
+#                     den Kabelaustritt, Kanäle neben den Servos, Kabelband unter den Servos,
+#                     Kondensator, Kabelweg zur Stange.
+#   D08_Klemmdeckel   Unter der Stange, klemmt sie mit 4 x M3 x 12 von unten (Spalt 0,5 mm),
+#                     dazu der Querstift M3 x 5 Senkkopf von unten.
+#
+# Kraftfluss wie bisher: Beim Fördern drückt das Stangenende auf eine Schulter im Hauptteil,
+# beim Aufziehen hält die Klemme.
+#
+# Montage: Klappe ab. Servos von hinten einschieben (Dom voran, Kabel zur Oberseite), Laschen
+# auf die Stufe, mit den Servoschrauben von hinten festschrauben. Kabel direkt am Austritt zur
+# Kopfmitte knicken, im Kanal neben dem Servo nach unten ins Kabelband, 5 V und GND beider
+# Servos am Kondensator verbinden, 4 Adern durch den Kabelweg in die Stange. Klappe
+# aufschrauben. Erst dann die Ärmchen von vorn durch die Löcher auf die Wellen pressen (die
+# Klappe stützt die Servos) und die Hornschrauben eindrehen.
+#
+# Druck ohne Stützen:
+#   Hauptteil auf der Druckfläche. Taschen, Senkungen und Bohrungen weiten sich nach oben.
+#   Klappe auf ihrer Außenseite, Klemmdeckel auf seiner Unterseite; über den Kopfsenkungen
+#   bleibt eine Opferschicht (FK_Opfer), nach dem Druck durchstechen.
+#
+# 29.09.2026: fünfte Klappenschraube mittig unter den Servos (Klappe biegt sich sonst an den Ecken
+# weg). Querstift: M3 x FK_Stift_L Senkkopf (ISO 10642) von unten durch den Klemmdeckel, greift in ein
+# Loch Ø3,2 in der unteren Rohrwand (Zug beim Fördern). Rohr: erst mit 2,4 mm durch das Kernloch
+# vorbohren, dann ohne Deckel auf 3,2 aufbohren.
+#
+# Danach nicht mehr D09_Greiferaermchen_2 ausführen (setzt Servo_Dom_H auf 2,8 zurück), sondern
+# D09_Greiferaermchen_3. Die Ärmchen folgen den neuen Maßen auch ohne erneuten Lauf, ihre
+# Nabenbohrung ist jetzt 1,2 mm tiefer (längere Welle): Ärmchen neu drucken.
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+
+# Servomaße aus dem STEP-Modell M90S_ali. Steht in der Tabelle noch der alte Platzhalter,
+# wird er ersetzt; eigene Messwerte bleiben stehen.
+QUELLE_STEP = "STEP M90S_ali"
+SERVO = [
+    # Alias, alter Platzhalter, Wert aus dem STEP, Beschreibung
+    ("Servo_L", "22.8", "22.7", "Gehäuselänge (Richtung Welle - Gehäuseende)"),
+    ("Servo_B", "12.2", "12.2", "Gehäusebreite"),
+    ("Servo_H", "22.7", "22.8", "Gehäusehöhe ohne Dom (Boden bis Gehäuseoberseite)"),
+    ("Servo_Lasche_L", "32.3", "32.3", "Länge über die Befestigungslaschen"),
+    ("Servo_Lasche_T", "2.5", "2.7", "Laschendicke"),
+    ("Servo_Lasche_A", "4.3", "1.8", "Gehäuseoberseite bis Laschenoberseite (Domseite)"),
+    ("Servo_Loch_A", "27.8", "28", "Lochabstand der Laschen"),
+    ("Servo_Welle_A", "5.9", "5.9", "Wellenmitte bis nächstes Gehäuseende"),
+    ("Servo_Dom_D", "11.8", "12", "Schlüsselloch: großer Dom um die Welle, Durchmesser"),
+    ("Servo_Dom_H", "2.8", "5.7", "Schlüsselloch-Dom über der Gehäuseoberseite (ohne Welle)"),
+    ("Servo_Welle_D", "4.8", "4.8", "Servowelle Außen-Ø der Verzahnung"),
+    ("Servo_Welle_L", "3", "4.2", "Servowelle Länge über dem Dom"),
+    ("Servo_Nase_D", None, "5.6", "Schlüsselloch: kleiner Dom (zweites Zahnrad), Durchmesser"),
+    ("Servo_Nase_A", None, "5.4", "Schlüsselloch: Wellenmitte bis Mitte kleiner Dom (zur Gehäusemitte)"),
+    ("Servo_Kabel_A", None, "17.8", "Gehäuseoberseite bis Mitte Kabelaustritt (Stirnseite an der Welle)"),
+    ("Servo_Kabel_B", None, "3.6", "Servokabel (flach, 3 Adern), Breite"),
+    ("Servo_Kabel_T", None, "1.2", "Servokabel (flach, 3 Adern), Dicke"),
+]
+servo_neu, servo_eigen = [], []
+for alias, platzhalter, neu, text in SERVO:
+    zelle = H._zelle(alias)
+    if zelle is None:
+        continue
+    try:
+        ist = float(sh.getContents(zelle))
+    except Exception:
+        ist = None
+    r = H._zeile(zelle)
+    if platzhalter is not None and ist is not None and abs(ist - float(platzhalter)) < 1e-9:
+        sh.set(zelle, neu)
+        sh.set("A%d" % r, text)
+        sh.set("D%d" % r, QUELLE_STEP)
+        if abs(ist - float(neu)) > 1e-9:
+            servo_neu.append("%s %s -> %s" % (alias, platzhalter, neu))
+    elif ist is None or abs(ist - float(neu)) > 1e-9:
+        servo_eigen.append("%s = %s (STEP: %s)" % (alias, sh.getContents(zelle), neu))
+    elif alias == "Servo_Dom_H":
+        sh.set("A%d" % r, text)
+H.param_ergaenzen("Servo MG90S (STEP M90S_ali)",
+                  [(a, n, "mm", t, QUELLE_STEP) for a, _p, n, t in SERVO])
+
+alt = H.wert("FK_Version") if H._zelle("FK_Version") else 0.0
+if alt != alt:
+    alt = 0.0
+
+liste = [
+    ("FK_Version", "3", "", "Stand des Makros D08 (3 = Servomaße aus STEP, Schlüsselloch-Dom)", "fest"),
+    ("FK_Polster_T", "1.5", "mm", "Gummipolster auf der Druckfläche", "Annahme"),
+    ("FK_Wand", "2", "mm", "Wandstärke Kopf", "Annahme"),
+    ("FK_Klemm_B", "30", "mm", "Breite der Stangenklemme (Y)", "Annahme"),
+    ("FK_Schulter_T", "2", "mm", "Schulter hinter dem Stangenende", "Annahme"),
+    ("FK_Kabel_T", "6.5", "mm", "Tiefe des Kabelraums in der Klappe", "Annahme"),
+    ("FK_Kanal_B", "2.5", "mm", "Kabelkanal in der Klappe innen neben jedem Servo, Breite (Y)", "Annahme"),
+    ("FK_Kanal_T", "4", "mm", "Kabelkanäle (Austritt und neben dem Servo), Tiefe in der Klappe (X)", "Annahme"),
+    ("FK_Kanal_H", "3.5", "mm", "Tasche für den Kabelaustritt über dem Servogehäuse, Höhe (Z)", "Annahme"),
+    ("FK_Klappe_Schraube_L", "10", "mm", "Schrauben der Klappe, M3 x Länge", "Annahme"),
+    ("FK_Kabel_Band", "12", "mm", "Höhe des Kabelbands unter den Servos", "Annahme"),
+    ("FK_Klemm_Spalt", "0.5", "mm", "Spalt zwischen Kopf und Klemmdeckel", "Annahme"),
+    ("FK_Stift_L", "5", "mm", "Querstift: M3 Senkkopf ISO 10642, Länge (von unten durch den Klemmdeckel)", "Annahme"),
+    ("FK_Stift_Kern", "2.5", "mm", "Querstift: Kernloch im Klemmdeckel (Schraube schneidet selbst)", "Annahme"),
+    ("Kond_D", "10", "mm", "Kondensator 470 µF, Durchmesser", "Platzhalter"),
+    ("Kond_L", "16", "mm", "Kondensator 470 µF, Länge", "Platzhalter"),
+    ("FK_Lippe_T", "1", "mm", "Lippe der Kopfwand vor dem Servodom (verdeckt den Servo)", "Annahme"),
+    ("FK_Loch_Luft", "0.4", "mm", "Luft um die Ärmchen-Nabe im Loch der Kopfwand (radial)", "Annahme"),
+    ("FK_Boden_T", "4.2", "mm", "Boden unter den Servotaschen", "Annahme"),
+    ("FK_R", "6", "mm", "Rundung der Längskanten (wie Deckel)", "Annahme"),
+    ("FK_R_unten", "2", "mm", "Rundung unten am Klemmdeckel (neben den Senkungen)", "Annahme"),
+    ("FK_Kehle_R", "4", "mm", "Innenrundung zwischen Hals und oberem Teil", "Annahme"),
+    ("FK_Servo_Schraube_T", "6", "mm", "Löcher für die Servoschrauben ab der Stufe", "Annahme"),
+    ("Servo_Schraube_D", "1.8", "mm", "Kernloch für die Servoschrauben", "Annahme"),
+    ("FK_Opfer", "0.2", "mm", "Opferschicht über den Kopfsenkungen (nach dem Druck durchstechen)", "Annahme"),
+    ("FK_Pfad_B", "6", "mm", "Kabelweg in der Klappe von der Stange zum Kabelband, Breite", "Annahme"),
+    ("FK_X0", "=Kopf_Flaeche_X + FK_Polster_T", "mm", "Vorderseite Kopf (Druckfläche ohne Polster), leere Spritze", "Formel"),
+    ("FK_Servo_Y", "=Kolbenflansch_D / 2 + 1 + Servo_B / 2 + Tol_Gleit", "mm", "Servowellen neben der Spritzenachse (Y)", "Formel"),
+    ("FK_Y0", "=Achse_Y - FK_Servo_Y - Servo_B / 2 - Tol_Gleit - FK_Wand", "mm", "Vorderkante Kopf", "Formel"),
+    ("FK_Y1", "=Stange_Y + FK_Klemm_B / 2", "mm", "Hinterkante Kopf (Hals)", "Formel"),
+    ("FK_Oben_Y1", "=Achse_Y + FK_Servo_Y + Servo_B / 2 + Tol_Gleit + FK_Wand", "mm", "Oberer Kopfteil: Hinterkante", "Formel"),
+    ("FK_Hals_Y0", "=Stange_Y - FK_Klemm_B / 2", "mm", "Hals um die Stange: Vorderkante", "Formel"),
+    ("FK_Z1", "=Achse_Z + Kolbenflansch_D / 2 + FK_Wand", "mm", "Oberkante Kopf", "Formel"),
+    ("FK_Servo_Zm", "=Achse_Z + Servo_Welle_A - Servo_L / 2", "mm", "Mitte der Servogehäuse (Z), Welle auf Höhe der Spritzenachse", "Formel"),
+    ("FK_Z_mitte", "=FK_Servo_Zm - Servo_Lasche_L / 2 - Tol_Gleit - FK_Boden_T", "mm", "Unterkante des oberen Kopfteils", "Formel"),
+    ("FK_X_T", "=Kopf_Flaeche_X + Stange_Kopf_Tiefe + FK_Schulter_T", "mm", "Rückseite Hauptteil = Anlage der Klappe, leere Spritze", "Formel"),
+    ("FK_Klappe_T", "=FK_Kabel_T + FK_Wand", "mm", "Dicke der Klappe", "Formel"),
+    ("FK_X1", "=FK_X_T + FK_Klappe_T", "mm", "Rückseite Klappe, leere Spritze", "Formel"),
+    ("FK_Z0", "=Stange_Z - Stange_D / 2 - 4", "mm", "Unterkante Klemmdeckel", "Formel"),
+    ("FK_Klemm_Schraube_Y", "=Stange_D / 2 + 3.5", "mm", "Klemmschrauben neben der Stangenachse (Y)", "Formel"),
+    ("FK_Kond_Y", "=Achse_Y", "mm", "Kondensator zwischen den Servos (Y)", "Formel"),
+    # 30.09.2026: Tasche war nur so groß wie der Kondensator, die Kabel beider Servos passten nicht mehr hinein
+    ("FK_Kond_R", "9.5", "mm", "Tasche für Kondensator und Servokabel zwischen den Servos, Radius", "Annahme"),
+    ("FK_Kond_Tiefe", "=Kond_L + 3.5", "mm", "Tasche für Kondensator und Servokabel, Tiefe ab der Rückseite", "Formel"),
+    ("FK_Front_T", "=Servo_Dom_H + 0.3 + FK_Lippe_T", "mm", "Wand vor den Servos (Dom versenkt)", "Formel"),
+    ("FK_Servo_X", "=FK_X0 + FK_Front_T", "mm", "Servo-Oberseite (Domseite), leere Spritze", "Formel"),
+    ("FK_Loch_D", "=Servo_Welle_D + 4 + 2 * FK_Loch_Luft", "mm", "Loch für die Ärmchen-Nabe (Nabe = Welle + 2 x 2 mm)", "Formel"),
+]
+geaendert = ("FK_Z_mitte", "FK_Kond_Y", "FK_Kabel_Band", "FK_Y1")
+info = {a: (e, t, q) for a, _w, e, t, q in liste}
+ueber = {"FK_Version": "3"}
+if alt < 2:
+    for a, _w, e, t, q in liste:
+        if a in geaendert:
+            ueber[a] = _w
+# Die Naben der Ärmchen (D09) enden jetzt vor dem versenkten Servodom
+if H._zelle("FA_Nabe_X1") is not None:
+    ueber["FA_Nabe_X1"] = "=FK_Servo_X - Servo_Dom_H - 0.3"
+    ueber["FA_Bohr_X0"] = "=FK_Servo_X - Servo_Dom_H - Servo_Welle_L - 0.3"
+# Stand 3: tieferer Kabelraum, weil der echte Servo 3 mm länger ist (Dom 5,7 statt 2,8)
+if alt < 3 and H._zelle("FK_Kabel_T") is not None:
+    try:
+        kabel_alt = float(sh.getContents(H._zelle("FK_Kabel_T")))
+    except Exception:
+        kabel_alt = None
+    if kabel_alt == 4.0:
+        ueber["FK_Kabel_T"] = "6.5"
+H.param_ergaenzen("Antriebskopf D08", liste, ueberschreiben=ueber)
+for a in (geaendert if alt < 2 else ()) + ("FK_Version",):
+    z = H._zelle(a)
+    if z:
+        r = H._zeile(z)
+        sh.set("A%d" % r, info[a][1])
+        sh.set("D%d" % r, info[a][2])
+for alias in ("FK_X_Kabel", "FK_Kabel_D"):
+    zelle = H._zelle(alias)
+    if zelle is not None:
+        sh.set("A%d" % H._zeile(zelle), "nicht mehr verwendet (D08 mit Klappe)")
+doc.recompute()
+
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    """X-Ausdruck für ein bewegtes Teil."""
+    return "(%s)%s" % (ausdr, K)
+
+
+X0, XT, X1, XS = "§FK_X0", "§FK_X_T", "§FK_X1", "§FK_Servo_X"
+ZS = "§Stange_Z"
+SPALT = "§FK_Klemm_Spalt / 2"
+YV, YO1, YH0, YH1 = "§FK_Y0", "§FK_Oben_Y1", "§FK_Hals_Y0", "§FK_Y1"
+ZM, Z1, Z0 = "§FK_Z_mitte", "§FK_Z1", "§FK_Z0"
+R, RU, RK = "§FK_R", "§FK_R_unten", "§FK_Kehle_R"
+SERVOS = (("vorn", "§Achse_Y - §FK_Servo_Y"), ("hinten", "§Achse_Y + §FK_Servo_Y"))
+stange_ende = "§Kopf_Flaeche_X + §Stange_Kopf_Tiefe"
+tb = "(§Servo_B + 2 * §Tol_Gleit)"
+tl = "(§Servo_L + 2 * §Tol_Gleit)"
+tlasche = "(§Servo_Lasche_L + 2 * §Tol_Gleit)"
+benutzt = set()
+
+
+def merke(o):
+    benutzt.add(o.Name)
+    for k in getattr(o, "OutList", []):
+        if k.Name.startswith(("d08_", "d08p_", "d08k_")):
+            benutzt.add(k.Name)
+    return o
+
+
+# --------------------------------------------------------------------------- Rundungen
+def ecke(name, yc, zc, sy, sz, r, xa, lx):
+    """Negativ einer Außenrundung an der Ecke (yc, zc); sy, sz = Richtung nach außen (+1/-1)."""
+    by = "%s - %s" % (yc, r) if sy > 0 else "%s - 1" % yc
+    bz = "%s - %s" % (zc, r) if sz > 0 else "%s - 1" % zc
+    q = H.quader(name + "_q", "(%s) + 2" % lx, "%s + 1" % r, "%s + 1" % r, x("%s - 1" % xa), by, bz)
+    cy = "%s %s %s" % (yc, "-" if sy > 0 else "+", r)
+    cz = "%s %s %s" % (zc, "-" if sz > 0 else "+", r)
+    c = H.zyl_x(name + "_z", r, "(%s) + 4" % lx, x("%s - 2" % xa), cy, cz)
+    e = H.teil("Part::Cut", name)
+    e.Base, e.Tool = q, c
+    H._verstecken([q, c])
+    return merke(e)
+
+
+def kehle(name, yc, zc, sy, sz, r, xa, lx):
+    """Füllstück einer Innenrundung an der Ecke (yc, zc); sy, sz = Richtung in die leere Ecke."""
+    by = yc if sy > 0 else "%s - %s" % (yc, r)
+    bz = zc if sz > 0 else "%s - %s" % (zc, r)
+    q = H.quader(name + "_q", lx, r, r, x(xa), by, bz)
+    cy = "%s %s %s" % (yc, "+" if sy > 0 else "-", r)
+    cz = "%s %s %s" % (zc, "+" if sz > 0 else "-", r)
+    c = H.zyl_x(name + "_z", r, "(%s) + 2" % lx, x("%s - 1" % xa), cy, cz)
+    k = H.teil("Part::Cut", name)
+    k.Base, k.Tool = q, c
+    H._verstecken([q, c])
+    return merke(k)
+
+
+def querschnitt(p, xa, lx, z_unten, runde_unten):
+    """Außenform (Plus-Körper) und Rundungen (Minus-Körper) eines Abschnitts in X."""
+    plus = [
+        H.quader(p + "_oben", lx, "%s - %s" % (YO1, YV), "%s - %s" % (Z1, ZM), x(xa), YV, ZM),
+        H.quader(p + "_hals", lx, "%s - %s" % (YH1, YH0), "%s - (%s)" % (ZM, z_unten), x(xa), YH0, z_unten),
+        kehle(p + "_kehle_v", YH0, ZM, -1, -1, RK, xa, lx),
+        kehle(p + "_kehle_h", YO1, ZM, 1, 1, RK, xa, lx),
+    ]
+    minus = [
+        ecke(p + "_r_ov", YV, Z1, -1, 1, R, xa, lx),
+        ecke(p + "_r_oh", YO1, Z1, 1, 1, R, xa, lx),
+        ecke(p + "_r_uv", YV, ZM, -1, -1, R, xa, lx),
+        ecke(p + "_r_hh", YH1, ZM, 1, 1, R, xa, lx),
+    ]
+    if runde_unten:
+        minus += [ecke(p + "_r_hv", YH0, z_unten, -1, -1, RU, xa, lx),
+                  ecke(p + "_r_hu", YH1, z_unten, 1, -1, RU, xa, lx)]
+    for o in plus + minus:
+        merke(o)
+    return plus, minus
+
+
+# --------------------------------------------------------------------------- Hauptteil
+plus, minus = querschnitt("d08", X0, "%s - %s" % (XT, X0), "%s + %s" % (ZS, SPALT), False)
+
+for name, ys in SERVOS:
+    y0 = "%s - %s / 2" % (ys, tb)
+    minus += [
+        # Gehäuse, 0,2 mm hinter der Kopfwand
+        H.quader("d08_servo_%s" % name, "%s - %s + 1.2" % (XT, XS), tb, tl,
+                 x(XS + " - 0.2"), y0, "§FK_Servo_Zm - %s / 2" % tl),
+        # Laschen: von hinten eingeschoben, liegen vorn auf der Stufe
+        H.quader("d08_laschen_%s" % name, "%s - %s - §Servo_Lasche_A + 1" % (XT, XS), tb, tlasche,
+                 x(XS + " + §Servo_Lasche_A"), y0, "§FK_Servo_Zm - %s / 2" % tlasche),
+        # Schlüsselloch-Dom versenkt (großer Dom um die Welle, kleiner Dom zur Gehäusemitte),
+        # davor die Lippe mit dem Loch für die Nabe
+        H.zyl_x("d08_dom_%s" % name, "§Servo_Dom_D / 2 + 0.3", "§Servo_Dom_H + 0.3 + 0.5",
+                x(XS + " - §Servo_Dom_H - 0.3"), ys, "§Achse_Z"),
+        H.zyl_x("d08_nase_%s" % name, "§Servo_Nase_D / 2 + 0.3", "§Servo_Dom_H + 0.3 + 0.5",
+                x(XS + " - §Servo_Dom_H - 0.3"), ys, "§Achse_Z - §Servo_Nase_A"),
+        H.zyl_x("d08_nabenloch_%s" % name, "§FK_Loch_D / 2", "§FK_Front_T - §Servo_Dom_H - 0.3 + 1.5",
+                x(X0 + " - 1"), ys, "§Achse_Z"),
+    ]
+    for k, vz in ((1, "-"), (2, "+")):
+        minus.append(H.zyl_x("d08_servoschraube_%s_%d" % (name, k), "§Servo_Schraube_D / 2",
+                             "§FK_Servo_Schraube_T + 1",
+                             x(XS + " + §Servo_Lasche_A - §FK_Servo_Schraube_T"), ys,
+                             "§FK_Servo_Zm %s §Servo_Loch_A / 2" % vz))
+
+minus += [
+    H.zyl_x("d08_stange", "§Stange_D / 2", stange_ende + " - " + X0 + " + 1", x(X0 + " - 1"), "§Stange_Y", ZS),
+    H.zyl_x("d08_kabel_stange", "§Stange_Di / 2 - 1", XT + " - (%s) + 2" % stange_ende,
+            x(stange_ende + " - 1"), "§Stange_Y", ZS),
+    H.zyl_x("d08_kondensator", "§FK_Kond_R", "§FK_Kond_Tiefe + 1", x(XT + " - §FK_Kond_Tiefe"),
+            "§FK_Kond_Y", "§FK_Servo_Zm"),
+]
+
+# Gewindeeinsätze für den Klemmdeckel (von unten)
+klemm = []
+for kx in ("5", stange_ende + " - §FK_X0 - 5"):
+    for vy in ("-", "+"):
+        klemm.append((x("%s + %s" % (X0, kx)), "§Stange_Y %s §FK_Klemm_Schraube_Y" % vy))
+for k, (px, py) in enumerate(klemm, 1):
+    minus.append(H.zyl_z("d08_einsatz_%d" % k, "(§Einsatz_D + §Loch_liegend) / 2", "§Einsatz_T + 1",
+                         px, py, "%s + %s - 1" % (ZS, SPALT)))
+
+# Gewindeeinsätze für die Klappe: zwei oben zwischen den Servos, zwei im Hals über der Stange
+klappe_punkte = [
+    ("§Achse_Y - 10", "§FK_Z1 - 5"),
+    ("§Achse_Y + 10", "§FK_Z1 - 5"),
+    ("§Stange_Y", "§Stange_Z + 13"),
+    ("§Stange_Y + 10", "§Stange_Z + 14"),
+    ("§Achse_Y", "§FK_Z_mitte + 5"),        # 5. Schraube mittig unter den Servos (Klappe steifer)
+]
+for k, (py, pz) in enumerate(klappe_punkte, 1):
+    minus.append(H.zyl_x("d08_klappe_einsatz_%d" % k, "§Einsatz_D / 2", "§Einsatz_T + 2",
+                         x(XT + " - §Einsatz_T - 1"), py, pz))
+
+for o in plus + minus:
+    merke(o)
+kopf = merke(H.bauteil("D08_Antriebskopf", plus, minus))
+
+# --------------------------------------------------------------------------- Klappe
+kl_plus, kl_minus = querschnitt("d08p", XT, "§FK_Klappe_T", Z0, True)
+tief = "§FK_Kabel_T + 1"
+band_z0 = "§FK_Servo_Zm - %s / 2" % tlasche
+for name, ys in SERVOS:
+    # Mulde für den Servoboden (Servo ragt in die Klappe, liegt 0,3 mm vor dem Grund)
+    kl_minus.append(H.quader("d08p_servo_%s" % name, "%s + §Servo_H + 0.3 - %s + 1" % (XS, XT), tb, tl,
+                             x(XT + " - 1"), "%s - %s / 2" % (ys, tb), "§FK_Servo_Zm - %s / 2" % tl))
+# Kabel: tritt oben an der Stirnseite aus (neben der Welle). Tasche über dem Servo, von dort
+# ein Kanal innen neben dem Servo hinunter zum Kabelband.
+kanal_z1 = "§FK_Servo_Zm + §Servo_L / 2 + §Tol_Gleit + §FK_Kanal_H"
+for name, ys in SERVOS:
+    if name == "vorn":        # Kopfmitte liegt in +Y
+        y_oben, y_kanal = "%s - %s / 2" % (ys, tb), "%s + %s / 2" % (ys, tb)
+    else:
+        y_oben = y_kanal = "%s - %s / 2 - §FK_Kanal_B" % (ys, tb)
+    kl_minus += [
+        H.quader("d08p_kabel_oben_%s" % name, "§FK_Kanal_T + 1", "%s + §FK_Kanal_B" % tb,
+                 "%s + 0.5 - (§FK_Servo_Zm + §Servo_L / 2)" % kanal_z1,
+                 x(XT + " - 1"), y_oben, "§FK_Servo_Zm + §Servo_L / 2 - 0.5"),
+        H.quader("d08p_kabel_seite_%s" % name, "§FK_Kanal_T + 1", "§FK_Kanal_B",
+                 "%s - (%s)" % (kanal_z1, band_z0), x(XT + " - 1"), y_kanal, band_z0),
+    ]
+kl_minus += [
+    # Kabelband unter den Servos, von der vorderen bis zur hinteren Servotasche
+    H.quader("d08p_kabel_quer", tief, "2 * §FK_Servo_Y + %s" % tb, "§FK_Kabel_Band",
+             x(XT + " - 1"), "§Achse_Y - §FK_Servo_Y - %s / 2" % tb, band_z0),
+    # Kondensator zwischen den Servos
+    H.zyl_x("d08p_kondensator", "(§Kond_D + 0.5) / 2", tief, x(XT + " - 1"), "§FK_Kond_Y", "§FK_Servo_Zm"),
+    # Kabelweg: vom Stangenende nach vorn, dann hoch zum Kabelband
+    H.quader("d08p_kabel_stange", tief, "§Stange_Y + §Stange_Di / 2 - 1 - (%s + 3)" % YH0, "§Stange_Di - 2",
+             x(XT + " - 1"), "%s + 3" % YH0, "§Stange_Z - §Stange_Di / 2 + 1"),
+    H.quader("d08p_kabel_hoch", tief, "§FK_Pfad_B", "%s + 1 - (§Stange_Z - §Stange_Di / 2 + 1)" % band_z0,
+             x(XT + " - 1"), "%s + 3" % YH0, "§Stange_Z - §Stange_Di / 2 + 1"),
+]
+for k, (py, pz) in enumerate(klappe_punkte, 1):
+    kl_minus += [
+        H.zyl_x("d08p_loch_%d" % k, "§M3_D / 2", "§FK_Klappe_T - §M3_Kopf_T - §FK_Opfer + 1",
+                x(XT + " - 1"), py, pz),
+        H.zyl_x("d08p_senkung_%d" % k, "§M3_Kopf_D / 2", "§M3_Kopf_T + 1", x(X1 + " - §M3_Kopf_T"), py, pz),
+    ]
+for o in kl_plus + kl_minus:
+    merke(o)
+klappe = merke(H.bauteil("D08_Klappe", kl_plus, kl_minus))
+
+def kegel_z(name, r_unten, r_oben, h, px, py, pz):
+    """Kegelstumpf entlang +Z (Senkung für Senkkopfschrauben)."""
+    k = H.teil("Part::Cone", name)
+    k.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation())
+    H.ausdruck(k, "Placement.Base.x", px)
+    H.ausdruck(k, "Placement.Base.y", py)
+    H.ausdruck(k, "Placement.Base.z", pz)
+    H.ausdruck(k, "Radius1", r_unten)
+    H.ausdruck(k, "Radius2", r_oben)
+    H.ausdruck(k, "Height", h)
+    return k
+
+
+# --------------------------------------------------------------------------- Klemmdeckel
+lxk = "%s - %s" % (XT, X0)
+k_plus = [merke(H.quader("d08k_deckel", lxk, "§FK_Klemm_B", "%s - %s - §FK_Z0" % (ZS, SPALT),
+                         x(X0), YH0, Z0))]
+k_minus = [
+    ecke("d08k_r_hv", YH0, Z0, -1, -1, RU, X0, lxk),
+    ecke("d08k_r_hu", YH1, Z0, 1, -1, RU, X0, lxk),
+    H.zyl_x("d08k_stange", "§Stange_D / 2", stange_ende + " - " + X0 + " + 1", x(X0 + " - 1"), "§Stange_Y", ZS),
+    H.zyl_x("d08k_kabel", "§Stange_Di / 2 - 1", XT + " - (%s) + 2" % stange_ende,
+            x(stange_ende + " - 1"), "§Stange_Y", ZS),
+]
+for k, (px, py) in enumerate(klemm, 1):
+    k_minus += [
+        H.zyl_z("d08k_loch_%d" % k, "§M3_D / 2", "%s - §FK_Z0 - §M3_Kopf_T - §FK_Opfer + 1" % ZS, px, py,
+                "§FK_Z0 + §M3_Kopf_T + §FK_Opfer"),
+        H.zyl_z("d08k_senkung_%d" % k, "§M3_Kopf_D / 2", "§M3_Kopf_T + 1", px, py, "§FK_Z0 - 1"),
+    ]
+for o in k_plus + k_minus:
+    merke(o)
+# Querstift: mittig auf der Klemmlänge, von unten
+stift_x = x("(%s + %s) / 2" % (X0, stange_ende))
+k_minus += [
+    H.zyl_z("d08k_stift", "§FK_Stift_Kern / 2", "%s - §Stange_D / 2 - §FK_Z0 + 1.5" % ZS, stift_x, "§Stange_Y",
+            "§FK_Z0 - 1"),
+    kegel_z("d08k_stift_senkung", "3.7", "1.5", "2.2", stift_x, "§Stange_Y", "§FK_Z0 - 0.5"),
+]
+deckel = merke(H.bauteil("D08_Klemmdeckel", k_plus, k_minus))
+
+# Nicht mehr benutzte Hilfsobjekte der alten Version entfernen
+geloescht = True
+while geloescht:
+    geloescht = False
+    for o in list(doc.Objects):
+        if o.Name.startswith(("d08_", "d08p_", "d08k_")) and o.Name not in benutzt and not o.InList:
+            doc.removeObject(o.Name)
+            geloescht = True
+
+# --------------------------------------------------------------------------- Servos als Kaufteile
+servos = []
+for name, ys in SERVOS:
+    teile = [
+        H.quader("k_servo_%s_gehaeuse" % name, "§Servo_H", "§Servo_B", "§Servo_L",
+                 x(XS), "%s - §Servo_B / 2" % ys, "§FK_Servo_Zm - §Servo_L / 2"),
+        H.quader("k_servo_%s_laschen" % name, "§Servo_Lasche_T", "§Servo_B", "§Servo_Lasche_L",
+                 x(XS + " + §Servo_Lasche_A"), "%s - §Servo_B / 2" % ys, "§FK_Servo_Zm - §Servo_Lasche_L / 2"),
+        H.zyl_x("k_servo_%s_dom" % name, "§Servo_Dom_D / 2", "§Servo_Dom_H",
+                x(XS + " - §Servo_Dom_H"), ys, "§Achse_Z"),
+        H.zyl_x("k_servo_%s_nase" % name, "§Servo_Nase_D / 2", "§Servo_Dom_H",
+                x(XS + " - §Servo_Dom_H"), ys, "§Achse_Z - §Servo_Nase_A"),
+        # Kabelstummel am Austritt (danach knickt das Kabel ab)
+        H.quader("k_servo_%s_kabel" % name, "§Servo_Kabel_T", "§Servo_Kabel_B", "2.5",
+                 x(XS + " + §Servo_Kabel_A - §Servo_Kabel_T / 2"), "%s - §Servo_Kabel_B / 2" % ys,
+                 "§FK_Servo_Zm + §Servo_L / 2"),
+    ]
+    welle = doc.getObject("k_servo_%s_welle" % name)   # von D09, falls schon vorhanden
+    if welle is not None:
+        H.ausdruck(welle, "Placement.Base.x", x(XS + " - §Servo_Dom_H - §Servo_Welle_L"))
+        teile.append(welle)
+    servos.append(H.kaufteil("K_Servo_%s" % name, teile, H.DUNKEL))
+
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-50s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-50s %6.2f mm\n" % (text, wert))
+
+
+def ecke_wand(r, wand_y, wand_z):
+    """Wand an einer Rundung r, wenn die Tasche wand_y / wand_z von den geraden Flächen weg ist."""
+    return r - ((max(r - wand_y, 0) ** 2 + max(r - wand_z, 0) ** 2) ** 0.5)
+
+
+fa_nabe_r = w("FA_Nabe_R") if H._zelle("FA_Nabe_R") else w("Servo_Welle_D") / 2 + 2
+lasche_oben = w("FK_Servo_Zm") + w("Servo_Lasche_L") / 2 + w("Tol_Gleit")
+ueberstand = w("FK_Servo_X") + w("Servo_H") - w("FK_X_T")
+App.Console.PrintMessage("D08 Abstände:\n")
+pruefe("Kopf bis Buchsenbund (leere Spritze), X", w("FK_X0") - (w("Gehaeuse_L") + w("Buchse_Bund_T")), 1)
+pruefe("Lippe vor dem Servodom (Servo verdeckt)", w("FK_Lippe_T"), 0.8)
+pruefe("Nabe im Loch der Kopfwand, radial", w("FK_Loch_D") / 2 - fa_nabe_r, 0.3)
+pruefe("Nabenloch bis Kolbenflansch, radial", w("FK_Servo_Y") - w("FK_Loch_D") / 2 - w("Kolbenflansch_D") / 2, 1)
+pruefe("Servotasche bis Kolbenflansch, radial", w("FK_Servo_Y") - w("Servo_B") / 2 - w("Tol_Gleit")
+       - w("Kolbenflansch_D") / 2, 0.8)
+pruefe("Servoschraube endet vor der Druckfläche, X", w("FK_Servo_X") + w("Servo_Lasche_A")
+       - w("FK_Servo_Schraube_T") - w("FK_X0"), 1.5)
+pruefe("Klemmlänge der Stange", w("Kopf_Flaeche_X") + w("Stange_Kopf_Tiefe") - w("FK_X0"), 15)
+pruefe("Schulter hinter dem Stangenende, X", w("FK_X_T") - w("Kopf_Flaeche_X") - w("Stange_Kopf_Tiefe"), 2)
+pruefe("Servoboden in der Klappe: Kabelraum dahinter, X", w("FK_Kabel_T") - ueberstand - 0.3, 0.5)
+pruefe("Rundung oben über den Servotaschen: Wand", ecke_wand(w("FK_R"), w("FK_Wand"), w("FK_Z1") - lasche_oben), 1.5)
+pruefe("Rundung vorn unten: Wand", ecke_wand(w("FK_R"), w("FK_Wand"), w("FK_Boden_T")), 1.5)
+pruefe("Kondensator bis Servotaschen, Y", w("FK_Servo_Y") - w("Servo_B") / 2 - w("Tol_Gleit")
+       - w("FK_Kond_R") - abs(w("FK_Kond_Y") - w("Achse_Y")), 1.5)
+pruefe("Kondensatortasche hinter der Druckfläche, X", w("FK_X_T") - w("FK_Kond_Tiefe") - w("FK_X0"), 5)
+pruefe("Kondensatortasche über dem Einsatz unter den Servos, Z", w("FK_Servo_Zm") - w("FK_Kond_R")
+       - (w("FK_Z_mitte") + 5 + w("Einsatz_D") / 2), 1.5)
+pruefe("Kondensator passt in die Tasche (Durchmesser)", 2 * w("FK_Kond_R") - w("Kond_D"), 0.5)
+spitze = w("FK_Z0") + w("FK_Stift_L")
+pruefe("Querstift greift in die Rohrwand", spitze - (w("Stange_Z") - w("Stange_D") / 2), 0.8)
+pruefe("Querstift ragt höchstens 0,5 mm ins Rohr (Kabel)", 0.5 - (spitze - (w("Stange_Z") - w("Stange_Di") / 2)), 0)
+pruefe("Senkung Klemmschraube neben der unteren Rundung, Y", w("FK_Klemm_B") / 2 - w("FK_Klemm_Schraube_Y")
+       - w("M3_Kopf_D") / 2 - w("FK_R_unten"), 0)
+
+
+def abstand(a, b):
+    """Kleinster Abstand zwischen zwei Hilfskörpern (Werkzeugen) in mm."""
+    try:
+        return doc.getObject(a).Shape.distToShape(doc.getObject(b).Shape)[0]
+    except Exception:
+        return float("nan")
+
+
+kanal_oben = w("FK_Servo_Zm") + w("Servo_L") / 2 + w("Tol_Gleit") + w("FK_Kanal_H")
+pruefe("Kabeltasche oben unter der Rundung: Wand", ecke_wand(w("FK_R"), w("FK_Wand"), w("FK_Z1") - kanal_oben), 1.5)
+pruefe("Kabelkanäle vor den Kopfsenkungen der Klappe, X", w("FK_Klappe_T") - w("M3_Kopf_T") - w("FK_Kanal_T"), 0.8)
+for name, _ys in SERVOS:
+    pruefe("Schlüsselloch-Tasche %s bis Servoschraube" % name,
+           min(abstand(t % name, "d08_servoschraube_%s_%d" % (name, k))
+               for t in ("d08_dom_%s", "d08_nase_%s") for k in (1, 2)), 0.8)
+    pruefe("Kabelkanal %s bis Schraubenloch der Klappe" % name,
+           min(abstand(k % name, "d08p_loch_%d" % n) for k in ("d08p_kabel_oben_%s", "d08p_kabel_seite_%s")
+               for n in range(1, len(klappe_punkte) + 1)), 0.8)
+eingriff = w("FK_Klappe_Schraube_L") - (w("FK_Klappe_T") - w("M3_Kopf_T"))
+pruefe("Klappenschraube M3 x %g greift im Einsatz" % w("FK_Klappe_Schraube_L"), eingriff, 3)
+pruefe("Klappenschraube endet vor dem Grund der Einsatzbohrung", w("Einsatz_T") + 1 - eingriff, 0.5)
+pruefe("Kabelaustritt liegt in Tasche oder Kabelraum, X",
+       w("FK_X_T") + w("FK_Kanal_T") - (w("FK_Servo_X") + w("Servo_Kabel_A") + w("Servo_Kabel_T") / 2), 0.3)
+if servo_neu:
+    App.Console.PrintMessage("  Servomaße aus dem STEP übernommen: %s\n" % ", ".join(servo_neu))
+for t in servo_eigen:
+    App.Console.PrintWarning("  Eigener Servowert bleibt: %s\n" % t)
+if w("FK_Y0") < 0:
+    App.Console.PrintMessage("  Hinweis: Kopf ragt %.1f mm vor die Gehäusefront.\n" % -w("FK_Y0"))
+
+# Überschneidungen mit allen Kauf- und Druckteilen, bei leerer und voller Spritze
+eigene = [kopf, klappe, deckel] + servos
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o not in alle and hasattr(o, "Shape"):
+        alle.append(o)
+paare = []
+for a in eigene:
+    for b in alle:
+        if b is a or (b in eigene and (b, a) in paare):
+            continue
+        if a.Label.startswith("K_Servo") and b.Label.startswith("D09_Arm"):
+            continue   # Ärmchen sitzen mit Presssitz auf der Welle
+        paare.append((a, b))
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a, b in paare:
+            try:
+                if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                    continue
+                v = a.Shape.common(b.Shape).Volume
+            except Exception:
+                continue
+            if v > 1.0:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: %s mit %s, %.1f mm³\n"
+                                         % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+for t in (kopf, klappe, deckel):
+    if not t.Shape.isValid() or len(t.Shape.Solids) != 1:
+        App.Console.PrintWarning("  Form von %s ist ungültig oder mehrteilig, bitte melden\n" % t.Label)
+
+bb, bk, bd = kopf.Shape.BoundBox, klappe.Shape.BoundBox, deckel.Shape.BoundBox
+H.fertig("D08 Stand 3 fertig. Kopf gesamt %.1f x %.1f x %.1f mm (X x Y x Z). Hauptteil %.1f mm hoch "
+         "(auf der Druckfläche), Klappe %.1f mm, Klemmdeckel %.1f x %.1f x %.1f mm. "
+         "Klappe mit 5 x M3 x %g, Querstift M3 x %g Senkkopf."
+         % (bk.XMax - bb.XMin, bk.YLength, bk.ZLength, bb.XLength, bk.XLength, bd.XLength, bd.YLength, bd.ZLength,
+            w("FK_Klappe_Schraube_L"), w("FK_Stift_L")))

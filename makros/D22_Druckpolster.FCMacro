@@ -1,0 +1,137 @@
+# -*- coding: utf-8 -*-
+# D22_Druckpolster.FCMacro – Teil 22 der Spritzenpumpe: Druckpolster auf dem Antriebskopf (FreeCAD 1.1)
+#
+# Zweck: Der Antriebskopf D08 drückt den Kolbenflansch nicht direkt mit dem harten Druckteil, sondern
+# über ein weiches Polster aus TPU. Es gleicht kleine Unebenheiten aus und nimmt den Stoß beim
+# Anfahren auf. Das Polster füllt den Spalt FK_Polster_T zwischen Kolbenflansch (Kopf_Flaeche_X) und
+# Druckfläche von D08 (FK_X0).
+#   - Scheibe DP_D (28) x FK_Polster_T (1,5), mittig auf der Spritzenachse. Kleiner als der
+#     Kolbenflansch (Ø30), damit das Band der Greifarme D09 (innen Ø30,6) frei bleibt.
+#   - Drei Noppen DP_Noppe_D x DP_Noppe_L auf der Rückseite, auf dem Kreis DP_Noppe_R; sie stecken in
+#     Löchern der Druckfläche von D08 (dieses Makro schneidet die Löcher in D08) und richten das
+#     Polster aus. Das Polster wird zusätzlich geklebt.
+#
+# Montage: Noppen in die Löcher drücken, Polster mit Kleber für TPU (z. B. Sekundenkleber mit Primer)
+# auf die Druckfläche kleben.
+# Druck: TPU, flach auf der Vorderseite (Noppen oben), ohne Stützen.
+#
+# Reihenfolge: nach D08_Antriebskopf_3 und D08_Korrektur_1. Nach jedem Lauf von D08 wiederholen
+# (D08 baut seine Werkzeugliste neu und verliert die Noppenlöcher).
+import os
+import sys
+import importlib
+import FreeCAD as App
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+kopf = doc.getObject("D08_Antriebskopf")
+kopf_wz = doc.getObject("d08_antriebskopf_werkzeuge")
+if H._zelle("FK_Polster_T") is None or kopf is None or kopf_wz is None:
+    raise RuntimeError("Erst D08_Antriebskopf_3 ausführen.")
+
+H.param_ergaenzen("Druckpolster D22", [
+    ("DP_D", "28", "mm", "Druckpolster: Durchmesser (kleiner als der Kolbenflansch)", "Annahme"),
+    ("DP_Noppe_D", "2", "mm", "Druckpolster: Noppen, Durchmesser", "Annahme"),
+    ("DP_Noppe_L", "1.5", "mm", "Druckpolster: Noppen, Länge", "Annahme"),
+    ("DP_Noppe_R", "9", "mm", "Druckpolster: Noppen auf diesem Kreis (Radius)", "Annahme"),
+    ("DP_Loch_Spiel", "0.1", "mm", "Löcher in D08 je Seite größer als die Noppen", "Annahme"),
+    ("DP_Loch_T", "2", "mm", "Löcher in D08: Tiefe", "Annahme"),
+])
+doc.recompute()
+
+K = " + §Kopf_Pos"
+AY, AZ = "§Achse_Y", "§Achse_Z"
+WINKEL = (90, 210, 330)
+
+
+def x(ausdr):
+    return "(%s)%s" % (ausdr, K)
+
+
+def noppe_yz(winkel):
+    return ("%s + §DP_Noppe_R * cos(%d)" % (AY, winkel), "%s + §DP_Noppe_R * sin(%d)" % (AZ, winkel))
+
+
+plus = [H.zyl_x("d22_scheibe", "§DP_D / 2", "§FK_Polster_T", x("§Kopf_Flaeche_X"), AY, AZ)]
+for k, wi in enumerate(WINKEL, 1):
+    y, z = noppe_yz(wi)
+    plus.append(H.zyl_x("d22_noppe_%d" % k, "§DP_Noppe_D / 2", "§FK_Polster_T + §DP_Noppe_L",
+                        x("§Kopf_Flaeche_X"), y, z))
+polster = H.bauteil("D22_Druckpolster", plus, farbe=(0.25, 0.25, 0.28))
+
+# Löcher für die Noppen in der Druckfläche von D08
+loecher = []
+for k, wi in enumerate(WINKEL, 1):
+    y, z = noppe_yz(wi)
+    loecher.append(H.zyl_x("d22_loch_%d" % k, "§DP_Noppe_D / 2 + §DP_Loch_Spiel", "§DP_Loch_T + 1",
+                           x("§FK_X0 - 1"), y, z))
+H._verstecken(loecher)
+namen = [o.Name for o in loecher]
+kopf_wz.Shapes = [o for o in kopf_wz.Shapes if o.Name not in namen] + loecher
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-50s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-50s %6.2f mm\n" % (text, wert))
+
+
+App.Console.PrintMessage("D22 Abstände:\n")
+pruefe("Polster bis Rand des Kolbenflanschs (radial)", w("Kolbenflansch_D") / 2 - w("DP_D") / 2, 0.5)
+if H._zelle("FA_Band_Ri"):
+    pruefe("Polster bis Band der Greifarme (radial)", w("FA_Band_Ri") - w("DP_D") / 2, 1.0)
+pruefe("Noppe bis Rand des Polsters (radial)", w("DP_D") / 2 - w("DP_Noppe_R") - w("DP_Noppe_D") / 2, 2.0)
+pruefe("Loch tiefer als die Noppe lang", w("DP_Loch_T") - w("DP_Noppe_L"), 0.3)
+pruefe("Loch in D08: Wand bis Servotasche (X)", w("FK_Front_T") - w("DP_Loch_T"), 1.0)
+
+andere = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+          if hasattr(o, "Shape") and o is not polster]
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for b in andere:
+            try:
+                if not polster.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                    continue
+                v = polster.Shape.common(b.Shape).Volume
+            except Exception:
+                continue
+            if v > 0.5:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: D22 mit %s, %.1f mm³\n" % (stellung, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+if not kopf.Shape.isValid() or len(kopf.Shape.Solids) != 1:
+    App.Console.PrintWarning("  D08_Antriebskopf ist ungültig oder mehrteilig, bitte melden\n")
+
+H.fertig("D22 fertig: Druckpolster Ø%.1f x %.1f mm mit 3 Noppen Ø%.1f (TPU, Vorderseite unten). "
+         "D08 hat jetzt 3 Löcher Ø%.1f in der Druckfläche."
+         % (w("DP_D"), w("FK_Polster_T"), w("DP_Noppe_D"), w("DP_Noppe_D") + 2 * w("DP_Loch_Spiel")))

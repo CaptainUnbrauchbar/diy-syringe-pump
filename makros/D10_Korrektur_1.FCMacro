@@ -1,0 +1,215 @@
+# -*- coding: utf-8 -*-
+# D10_Korrektur_1.FCMacro – Niederhalter für linksgewickelte Schenkelfeder (FreeCAD 1.1)
+#
+# Die gekaufte Schenkelfeder ist das Spiegelbild des Modells: linksgewickelt statt
+# rechtsgewickelt, die Schenkel liegen jeweils auf der anderen Seite der Windung. Umdrehen hilft
+# nicht (eine rechtsgewickelte Feder bleibt rechtsgewickelt, egal wie herum sie liegt). Im alten
+# Einbau würde die Feder beim Öffnen des Bügels aufgebogen statt zugewickelt.
+#
+# Lösung: Der ganze Niederhalter wird an seiner Mitte (NH_X_Mitte) gespiegelt. Aus einer
+# rechtsgewickelten Feder rechts wird so exakt eine linksgewickelte Feder links, mit gleicher
+# Wirkung, gleichem Federweg und gleichen Schenkellängen.
+#   - D10_Buegel: Federtasche und Schenkelschlitz jetzt links, Anschlagnut rechts.
+#   - D10_Lagerbock: Schlitz für den festen Schenkel jetzt in der linken Wange, Anschlagzahn rechts.
+#   - K_NH_Feder: linksgewickelt, links.
+#   - Achsstifte: der lange Stift (NH_Stift_L2, 4 x 20) sitzt jetzt links, der kurze rechts.
+# Alles andere ist symmetrisch und bleibt gleich: Magnet und Hall-Sensor in der Mitte, Löcher im
+# Deckel D12 (D12 muss nicht neu laufen). Schwenkrichtung, Anschläge und Federkräfte bleiben.
+#
+# Druck: Bügel jetzt auf der RECHTEN Stirnfläche liegend (die Seite mit der Anschlagnut), damit
+# die Federtasche nach oben offen ist. Lagerbock wie bisher auf der Unterseite.
+#
+# Reihenfolge: nach D10_Niederhalter (Version 4). Nach jedem Lauf von D10 wiederholen. Ein
+# zweiter Lauf ohne D10 dazwischen ändert nichts (das Makro erkennt die gespiegelte Lage).
+import sys, os, math, importlib
+import FreeCAD as App
+import Part
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+if H._zelle("NH_Version") is None or H.wert("NH_Version") < 4:
+    raise RuntimeError("Erst D10_Niederhalter (Version 4) ausführen.")
+NAMEN = ("D10_Buegel", "D10_Lagerbock", "k_nh_feder_fest", "k_nh_feder_schenkel", "K_NH_Feder",
+         "k_nh_stift_links", "k_nh_stift_rechts")
+obj = {n: doc.getObject(n) for n in NAMEN}
+fehlt = [n for n, o in obj.items() if o is None]
+if fehlt:
+    raise RuntimeError("Objekte fehlen (%s). Erst D10_Niederhalter ausführen." % ", ".join(fehlt))
+
+H.param_ergaenzen("Niederhalter D10, Korrektur 1 (Feder linksgewickelt)", [
+    ("NH_Feder_Links", "1", "", "Schenkelfeder linksgewickelt: Federseite links (D10_Korrektur_1)", "gemessen"),
+])
+for alias, text in (("NH_Stift_L1", "Achsstift rechts, ohne Feder (Ø4 x 12 mm)"),
+                    ("NH_Stift_L2", "Achsstift links, trägt die Feder (Ø4 x 20 mm)"),
+                    ("NH_Spalt", "Axialspiel Bügel zur Wange ohne Feder (nach Korrektur 1 rechts)"),
+                    ("NH_Spalt_Feder", "Axialspiel Bügel zur Wange mit Feder (nach Korrektur 1 links)"),
+                    ("NH_Lasche_T", "Dicke Wange ohne Feder (nach Korrektur 1 rechts)"),
+                    ("NH_Lasche_T2", "Dicke Wange mit Feder (nach Korrektur 1 links)")):
+    zelle = H._zelle(alias)
+    if zelle is not None:
+        sh.set("A%d" % H._zeile(zelle), text)
+doc.recompute()
+
+w = H.wert
+V = App.Vector
+XA = V(1, 0, 0)
+M = w("NH_X_Mitte")
+B = w("NH_B")
+
+
+def lage_ausdruecke(o):
+    """Wie in D10: Bügel und beweglicher Schenkel drehen um die Achse."""
+    o.Placement = App.Placement(V(0, 0, 0), App.Rotation(XA, 0))
+    H.ausdruck(o, "Placement.Base.x", "§NH_X0")
+    H.ausdruck(o, "Placement.Base.y", "§NH_Y")
+    H.ausdruck(o, "Placement.Base.z", "§NH_Z")
+    H.ausdruck(o, "Placement.Rotation.Angle", "-§Niederhalter_Winkel")
+
+
+def lokal(o):
+    s = o.Shape.copy()
+    s.Placement = App.Placement()
+    return s
+
+
+feder_fest = obj["k_nh_feder_fest"]
+bf = feder_fest.Shape.BoundBox
+schon_gespiegelt = (bf.XMin + bf.XMax) / 2.0 < M
+
+if schon_gespiegelt:
+    App.Console.PrintMessage("D10 ist bereits gespiegelt (Feder links), Formen bleiben unverändert.\n")
+else:
+    # Teile, die mit dem Bügel drehen: lokal an x = NH_B / 2 spiegeln
+    for n in ("D10_Buegel", "k_nh_feder_schenkel"):
+        o = obj[n]
+        o.Shape = lokal(o).mirror(V(B / 2.0, 0, 0), XA)
+        lage_ausdruecke(o)
+    # Feststehende Teile (Weltkoordinaten): an x = NH_X_Mitte spiegeln
+    for n in ("D10_Lagerbock", "k_nh_feder_fest"):
+        o = obj[n]
+        o.Shape = o.Shape.copy().mirror(V(M, 0, 0), XA)
+    doc.recompute()
+
+# Achsstifte tauschen: langer Stift links, kurzer rechts (auch Lagerbock-Außenkanten gespiegelt)
+st_l, st_r = obj["k_nh_stift_links"], obj["k_nh_stift_rechts"]
+H.ausdruck(st_l, "Height", "§NH_Stift_L2")
+H.ausdruck(st_l, "Placement.Base.x", "2 * §NH_X_Mitte - §NH_LB_X1 + §NH_Stift_Versatz")
+H.ausdruck(st_r, "Height", "§NH_Stift_L1")
+H.ausdruck(st_r, "Placement.Base.x", "2 * §NH_X_Mitte - §NH_LB_X0 - §NH_Stift_L1")
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum, einheit="mm"):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-50s %6.2f %s (min. %.1f)\n" % (text, wert, einheit, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-50s %6.2f %s\n" % (text, wert, einheit))
+
+
+def form(o):
+    try:
+        return Part.getShape(o)
+    except Exception:
+        return getattr(o, "Shape", None)
+
+
+buegel, lagerbock, feder = obj["D10_Buegel"], obj["D10_Lagerbock"], obj["K_NH_Feder"]
+lx0_neu = 2 * M - w("NH_LB_X1")
+lx1_neu = 2 * M - w("NH_LB_X0")
+App.Console.PrintMessage("\nD10 Korrektur 1 (Feder links, linksgewickelt):\n")
+bf = form(feder).BoundBox
+pruefe("Feder liegt links der Mitte (X)", M - (bf.XMin + bf.XMax) / 2.0, 1.0)
+pruefe("Langer Stift trägt im Bügel hinter der Tasche (X)",
+       w("NH_Stift_L2") - w("NH_Lasche_T2") - w("NH_Spalt_Feder") - w("NH_Tasche_T") + w("NH_Stift_Versatz"),
+       6.0 if w("NH_Feder_Anzahl") < 2 else 3.0)   # zwei Federn, Stift 4 x 20 vorgegeben: kürzer, Kräfte klein
+pruefe("Kurzer Stift trägt im Bügel (X)", w("NH_Stift_L1") - w("NH_Lasche_T") - w("NH_Spalt"), 6.0)
+if H._zelle("FG_Wand_X0"):
+    pruefe("Lagerbock bis Flanschgabel (X)", w("FG_Wand_X0") - lx1_neu, 3.0)
+if abs(w("NH_Spalt") - w("NH_Spalt_Feder")) > 1e-6 or abs(w("NH_Lasche_T") - w("NH_Lasche_T2")) > 1e-6:
+    App.Console.PrintWarning("  Hinweis: Spalt/Wangen links und rechts verschieden, die Außenkanten des Lagerbocks\n"
+                             "  sind durch das Spiegeln um %.1f mm gewandert (jetzt X %.1f bis %.1f).\n"
+                             % (lx0_neu - w("NH_LB_X0"), lx0_neu, lx1_neu))
+
+# Kollisionen über den Schwenkbereich (wie in D10)
+D_leer, W_offen = w("NH_Leer_W"), w("NH_Offen_W")
+zelle_w = sh.getCellFromAlias("Niederhalter_Winkel")
+alt_w = sh.getContents(zelle_w)
+bewegt = [buegel, feder]
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o not in alle and o not in bewegt:
+        alle.append(o)
+stellungen = [(-D_leer, "leer"), (-D_leer / 2.0, ""), (0.0, "zu"), (W_offen / 3.0, ""),
+              (2.0 * W_offen / 3.0, ""), (W_offen, "offen")]
+bereich = form(lagerbock).BoundBox
+bereich.add(form(buegel).BoundBox)
+bereich.enlarge(15.0)
+kiste = Part.makeBox(bereich.XLength, bereich.YLength, bereich.ZLength, V(bereich.XMin, bereich.YMin, bereich.ZMin))
+fest = []
+for o in alle:
+    s = form(o)
+    try:
+        if s is None or s.isNull() or not bereich.intersect(s.BoundBox):
+            continue
+        s = s.common(kiste) if s.BoundBox.XLength > 60 else s
+        if s.Volume > 0:
+            fest.append((o, s))
+    except Exception:
+        continue
+treffer = 0
+try:
+    for winkel, name in stellungen:
+        sh.set(zelle_w, "%.3f" % winkel)
+        doc.recompute()
+        for m in bewegt:
+            sm = form(m)
+            for o, s in fest:
+                if winkel < -0.01 and o.Label == "K_Spritze":
+                    continue
+                if m is feder and o.Label.startswith("K_NH_Stift"):
+                    continue
+                try:
+                    if not sm.BoundBox.intersect(s.BoundBox):
+                        continue
+                    v = sm.common(s).Volume
+                except Exception:
+                    continue
+                if v > 0.01:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %.0f° %s: %s mit %s, %.2f mm³\n"
+                                             % (winkel, name, m.Label, o.Label, v))
+finally:
+    sh.set(zelle_w, alt_w)
+    doc.recompute()
+for lbl in ("K_NH_Stift_links", "K_NH_Stift_rechts", "K_NH_Hall"):
+    for o in alle:
+        if o.Label == lbl:
+            v = lagerbock.Shape.common(form(o)).Volume
+            if v > 0.01:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG: D10_Lagerbock mit %s, %.2f mm³\n" % (lbl, v))
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen zwischen %.0f° (leer) und %.0f° (offen)\n" % (-D_leer, W_offen))
+for o in (buegel, lagerbock):
+    if not o.Shape.isValid() or len(o.Shape.Solids) != 1:
+        App.Console.PrintWarning("  Form von %s ist ungültig oder mehrteilig, bitte melden\n" % o.Label)
+
+H.fertig("D10 Korrektur 1 fertig. Feder (linksgewickelt) und Federtasche jetzt links, langer Stift "
+         "(%.0f mm) links, kurzer (%.0f mm) rechts. Bügel auf der rechten Stirnfläche drucken."
+         % (w("NH_Stift_L2"), w("NH_Stift_L1")))

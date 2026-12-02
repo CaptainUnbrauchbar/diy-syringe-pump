@@ -1,0 +1,228 @@
+# -*- coding: utf-8 -*-
+# D08_Korrektur_1.FCMacro – Klappe mit großer Aussparung statt Kabelkanälen (FreeCAD 1.1)
+#
+# Die Klappe D08_Klappe bekommt statt der schmalen Kanäle (Servomulden, Kabelband, Kondensator,
+# Kabelweg zur Stange) eine einzige große Tasche. Außenform und Dicke (FK_Klappe_T) bleiben gleich.
+#   - Tasche = Querschnitt der Klappe, rundum um FK_Klappe_Rand nach innen versetzt. Die Ecken
+#     folgen den Außenrundungen (Radius FK_R - FK_Klappe_Rand), die Wand ist überall gleich dick.
+#   - Boden hinter der Tasche FK_Klappe_Boden (vorher FK_Wand), Taschentiefe FK_Tasche_T.
+#   - Um die vier Schrauben bleiben Dome stehen (Senkung + FK_Dom_Wand), sie liegen am Hauptteil an.
+#     Im Hals endet die Tasche oben auf Höhe der Dome (FK_Hals_Tasche_Z1), so hängen die Dome an
+#     der Wand und es bleiben keine schmalen Schlitze.
+#   - Hinter den Servos ist die Tasche ganz frei. Die Stützklötze hinter den Servowellen (bis 06.10.2026,
+#     0,3 mm hinter dem Servoboden) entfallen: Am gedruckten Teil standen sie gegen die Servos, die Klappe
+#     lag nicht bündig auf und der Nutzer musste sie abtragen. Beim Aufpressen der Ärmchen die Klappe
+#     abnehmen und den Servo von hinten abstützen.
+# Hauptteil und Klemmdeckel bleiben unverändert.
+#
+# Montage wird einfacher: Kabel beider Servos und der Kondensator liegen lose in der Tasche,
+# nur die 4 Adern müssen in die Stange. Klappe aufsetzen, dabei keine Ader unter Rand oder Dom
+# einklemmen.
+#
+# Druck wie bisher auf der Außenseite: Tasche und Dome stehen nach oben, keine Stützen.
+#
+# Reihenfolge: nach D08_Antriebskopf_3 (oder _2). Nach jedem Lauf von D08 diese Korrektur wiederholen
+# (D08 baut die alten Kanäle wieder ein und räumt die Objekte dieser Korrektur weg).
+import sys, importlib
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+if H._zelle("FK_Klappe_T") is None or H._zelle("FK_Version") is None or H.wert("FK_Version") < 2:
+    raise RuntimeError("Erst D08_Antriebskopf_3 ausführen.")
+klappe = doc.getObject("D08_Klappe")
+werkzeuge = doc.getObject("d08_klappe_werkzeuge")
+if klappe is None or werkzeuge is None or not hasattr(werkzeuge, "Shapes"):
+    raise RuntimeError("D08_Klappe fehlt. Erst D08_Antriebskopf_3 ausführen.")
+
+H.param_ergaenzen("Antriebskopf D08, Korrektur 1 (Klappe mit großer Tasche)", [
+    ("FK_Klappe_Rand", "2", "mm", "Klappe: Wand rundum um die große Tasche", "Annahme"),
+    ("FK_Klappe_Boden", "2", "mm", "Klappe: Boden hinter der großen Tasche", "Annahme"),
+    ("FK_Dom_Wand", "1.2", "mm", "Klappe: Wand der Schraubendome um die Senkung", "Annahme"),
+    ("FK_Hals_Tasche_Z1", "=Stange_Z + 13", "mm", "Klappe: Tasche im Hals endet oben auf Höhe der Schraubendome", "Formel"),
+    ("FK_Tasche_T", "=FK_Klappe_T - FK_Klappe_Boden", "mm", "Klappe: Tiefe der großen Tasche", "Formel"),
+])
+# 29.09.2026: Klappe steifer (bog sich an den Ecken weg): Wand und Boden 2 statt 1,6 mm
+for _a in ("FK_Klappe_Rand", "FK_Klappe_Boden"):
+    if abs(H.wert(_a) - 1.6) < 1e-6:
+        sh.set(H._zelle(_a), "2")
+for alias, text in (("FK_Kabel_T", "Kabelraum Stand 2; bestimmt mit FK_Wand die Dicke der Klappe"),
+                    ("FK_Kabel_Band", "nur D08 Stand 2 (Kabelband), ersetzt durch D08_Korrektur_1"),
+                    ("FK_Pfad_B", "nur D08 Stand 2 (Kabelweg), ersetzt durch D08_Korrektur_1")):
+    zelle = H._zelle(alias)
+    if zelle is not None:
+        sh.set("A%d" % H._zeile(zelle), text)
+doc.recompute()
+
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    """X-Ausdruck für ein bewegtes Teil."""
+    return "(%s)%s" % (ausdr, K)
+
+
+XT, XS = "§FK_X_T", "§FK_Servo_X"
+YV, YO1, YH0, YH1 = "§FK_Y0", "§FK_Oben_Y1", "§FK_Hals_Y0", "§FK_Y1"
+ZM, Z1, Z0 = "§FK_Z_mitte", "§FK_Z1", "§FK_Z0"
+W = "§FK_Klappe_Rand"
+RT = "(§FK_R - §FK_Klappe_Rand)"
+XA = XT + " - 1"             # Tasche beginnt 1 mm im Hauptteil (sauberer Schnitt)
+LX = "§FK_Tasche_T + 1"
+tb = "(§Servo_B + 2 * §Tol_Gleit)"
+tl = "(§Servo_L + 2 * §Tol_Gleit)"
+SERVOS = (("vorn", "§Achse_Y - §FK_Servo_Y"), ("hinten", "§Achse_Y + §FK_Servo_Y"))
+# Schraubenpunkte der Klappe wie in D08_Antriebskopf_2 und _3
+PUNKTE = [
+    ("§Achse_Y - 10", "§FK_Z1 - 5"),
+    ("§Achse_Y + 10", "§FK_Z1 - 5"),
+    ("§Stange_Y", "§Stange_Z + 13"),
+    ("§Stange_Y + 10", "§Stange_Z + 14"),
+    ("§Achse_Y", "§FK_Z_mitte + 5"),        # 5. Schraube mittig unter den Servos (Klappe steifer)
+]
+
+
+def ecke(name, yc, zc, sy, sz, r, xa, lx):
+    """Rest einer Rundung an der Ecke (yc, zc); sy, sz = Richtung nach außen (+1/-1)."""
+    by = "%s - %s" % (yc, r) if sy > 0 else "%s - 1" % yc
+    bz = "%s - %s" % (zc, r) if sz > 0 else "%s - 1" % zc
+    q = H.quader(name + "_q", "(%s) + 2" % lx, "%s + 1" % r, "%s + 1" % r, x("%s - 1" % xa), by, bz)
+    cy = "%s %s %s" % (yc, "-" if sy > 0 else "+", r)
+    cz = "%s %s %s" % (zc, "-" if sz > 0 else "+", r)
+    c = H.zyl_x(name + "_z", r, "(%s) + 4" % lx, x("%s - 2" % xa), cy, cz)
+    e = H.teil("Part::Cut", name)
+    e.Base, e.Tool = q, c
+    H._verstecken([q, c])
+    return e
+
+
+# --------------------------------------------------------------------------- Tasche
+# Raum: oberer Teil, Hals und Übergang, jeweils um W nach innen versetzt, dazu die Servoböden.
+# Der Hals endet oben auf Höhe der Schraubendome: die Dome hängen an der Wand, es bleiben keine
+# schmalen Schlitze zwischen Dom und Rand.
+raum = [
+    H.quader("d08p_t_oben", LX, "%s - %s - 2 * %s" % (YO1, YV, W), "%s - %s - 2 * %s" % (Z1, ZM, W),
+             x(XA), "%s + %s" % (YV, W), "%s + %s" % (ZM, W)),
+    H.quader("d08p_t_hals", LX, "%s - %s - 2 * %s" % (YH1, YH0, W), "§FK_Hals_Tasche_Z1 - %s - %s" % (Z0, W),
+             x(XA), "%s + %s" % (YH0, W), "%s + %s" % (Z0, W)),
+    H.quader("d08p_t_uebergang", LX, "%s - %s - 2 * %s" % (YO1, YH0, W),
+             "%s + %s + 2 - §FK_Hals_Tasche_Z1" % (ZM, W),
+             x(XA), "%s + %s" % (YH0, W), "§FK_Hals_Tasche_Z1 - 1"),
+]
+for name, ys in SERVOS:
+    # Servoboden immer frei, auch wenn FK_Klappe_Rand größer als FK_Wand gesetzt wird
+    raum.append(H.quader("d08p_t_servo_%s" % name, LX, tb, tl, x(XA), "%s - %s / 2" % (ys, tb),
+                         "§FK_Servo_Zm - %s / 2" % tl))
+
+# Bleibt stehen: Rundungen in den Ecken, Schraubendome (keine Stützklötze mehr, siehe oben)
+fest = [
+    ecke("d08p_t_r_ov", "%s + %s" % (YV, W), "%s - %s" % (Z1, W), -1, 1, RT, XA, LX),
+    ecke("d08p_t_r_oh", "%s - %s" % (YO1, W), "%s - %s" % (Z1, W), 1, 1, RT, XA, LX),
+    ecke("d08p_t_r_uv", "%s + %s" % (YV, W), "%s + %s" % (ZM, W), -1, -1, RT, XA, LX),
+    ecke("d08p_t_r_hh", "%s - %s" % (YH1, W), "%s - %s" % (ZM, W), 1, 1, RT, XA, LX),
+]
+for k, (py, pz) in enumerate(PUNKTE, 1):
+    fest.append(H.zyl_x("d08p_t_dom_%d" % k, "§M3_Kopf_D / 2 + §FK_Dom_Wand", "§FK_Tasche_T + 3",
+                        x(XT + " - 2"), py, pz))
+
+raum_f = H._vereinen("d08p_t_raum", raum)
+fest_f = H._vereinen("d08p_t_fest", fest)
+tasche = H.teil("Part::Cut", "d08p_tasche")
+tasche.Base, tasche.Tool = raum_f, fest_f
+H._verstecken(raum + fest + [raum_f, fest_f, tasche])
+
+# --------------------------------------------------------------------------- Klappe umbauen
+ALT = ("d08p_servo_vorn", "d08p_servo_hinten", "d08p_kabel_quer", "d08p_kondensator",
+       "d08p_kabel_stange", "d08p_kabel_hoch",
+       # Kanäle aus D08 Stand 3 (Kabelaustritt oben, Kanal neben dem Servo)
+       "d08p_kabel_oben_vorn", "d08p_kabel_oben_hinten", "d08p_kabel_seite_vorn", "d08p_kabel_seite_hinten")
+neu = [o for o in werkzeuge.Shapes if o.Name not in ALT and o.Name != tasche.Name]
+werkzeuge.Shapes = neu + [tasche]
+doc.recompute()
+for name in ALT + ("d08p_t_stuetze_vorn", "d08p_t_stuetze_hinten"):
+    o = doc.getObject(name)
+    if o is not None and all(p.isDerivedFrom("App::DocumentObjectGroup") for p in o.InList):
+        doc.removeObject(name)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+w = H.wert
+
+
+def pruefe(text, wert, minimum):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-50s %6.2f mm (min. %.1f)\n" % (text, wert, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-50s %6.2f mm\n" % (text, wert))
+
+
+def ecke_wand(r, wand_y, wand_z):
+    """Wand an einer Rundung r, wenn die Tasche wand_y / wand_z von den geraden Flächen weg ist."""
+    return r - ((max(r - wand_y, 0) ** 2 + max(r - wand_z, 0) ** 2) ** 0.5)
+
+
+ueberstand = w("FK_Servo_X") + w("Servo_H") - w("FK_X_T")
+App.Console.PrintMessage("D08 Klappe, Korrektur 1:\n")
+pruefe("Wand rundum", w("FK_Klappe_Rand"), 1.2)
+pruefe("Boden hinter der Tasche", w("FK_Klappe_Boden"), 1.2)
+pruefe("Innenrundung der Tasche oben (FK_R - Rand)", w("FK_R") - w("FK_Klappe_Rand"), 1)
+pruefe("Wand an den unteren Rundungen", ecke_wand(w("FK_R_unten"), w("FK_Klappe_Rand"),
+                                                  w("FK_Klappe_Rand")), 1.2)
+pruefe("Servoboden bis Boden der Tasche (frei, keine Stützklötze), X", w("FK_Tasche_T") - ueberstand, 0.8)
+pruefe("Schraubendom: Wand um die Senkung", w("FK_Dom_Wand"), 1.0)
+pruefe("Tasche im Hals unter der Oberkante des Halses, Z", w("FK_Z_mitte") - w("FK_Klappe_Rand")
+       - w("FK_Hals_Tasche_Z1"), 0)
+pruefe("Tasche im Hals über der Stange (Kabelaustritt), Z", w("FK_Hals_Tasche_Z1") - w("Stange_Z")
+       - w("Stange_Di") / 2, 5)
+
+# Überschneidungen der Klappe mit allen Kauf- und Druckteilen, bei leerer und voller Spritze
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o is not klappe and o not in alle and hasattr(o, "Shape"):
+        alle.append(o)
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+treffer = 0
+try:
+    for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for b in alle:
+            try:
+                if not klappe.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                    continue
+                v = klappe.Shape.common(b.Shape).Volume
+            except Exception:
+                continue
+            if v > 1.0:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %s Spritze: D08_Klappe mit %s, %.1f mm³\n"
+                                         % (stellung, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen\n")
+if not klappe.Shape.isValid() or len(klappe.Shape.Solids) != 1:
+    App.Console.PrintWarning("  Form von D08_Klappe ist ungültig oder mehrteilig, bitte melden\n")
+
+bk = klappe.Shape.BoundBox
+H.fertig("D08 Korrektur 1 fertig. Klappe %.1f mm dick (FK_Klappe_T %.1f, unverändert), Tasche %.1f mm tief, "
+         "Wand %.1f mm, Klappe jetzt %.1f cm³."
+         % (bk.XLength, w("FK_Klappe_T"), w("FK_Tasche_T"), w("FK_Klappe_Rand"), klappe.Shape.Volume / 1000.0))

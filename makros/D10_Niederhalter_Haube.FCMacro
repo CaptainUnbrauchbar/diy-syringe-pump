@@ -1,0 +1,863 @@
+# -*- coding: utf-8 -*-
+# D10_Niederhalter_Haube.FCMacro – Teil 10 der Spritzenpumpe, Niederhalter als „Haube“ (FreeCAD 1.1)
+#
+# Zweck: Zweiter Niederhalter neben D10 Version 4 (der alte bleibt vollständig erhalten). Entwurf D
+# („Haube“) mit geteilter Kralle aus Entwurf C, siehe skizzen/Niederhalter_Entwuerfe.png:
+# Der Bügel liegt außen über die volle Breite, seine Seitenwände tragen runde Gelenkscheiben, die
+# Achse und die Stifte sind von außen nicht sichtbar. Vorn zwei Finger (je eine Seitenwand), die
+# Stirn ist um BV_Winkel geneigt wie das Bedienfeld, mit Griffrille. Ohne Hall-Sensor und Magnet.
+# Gleiche Drehachse (NH_Y, NH_Z), gleiche Federn, Stifte, Anschlagwinkel und Schraubenlöcher im Deckel
+# wie D10 Version 4, gleicher Winkel Niederhalter_Winkel.
+#
+# Drei Druckteile (Formen im Makro berechnet, Part::Feature wie D10):
+#   D10H_Buegel  Seitenwände mit Fingern und Gelenkscheibe (R NHH_Scheibe_R), dazwischen der Steg. Im
+#                Steg je Feder ein eigener Schlitz für den beweglichen Schenkel (Version 2), an der linken
+#                Wand innen der Anschlagnocken. Stifte in Sacklöchern der Wände eingeklebt (außen geschlossen).
+#   D10H_Turm    Lagerbock in der Mitte zwischen den Wänden, dazu hinten außen die Rückenblöcke (bündig
+#                mit den Wänden). Je Feder ein eigener Schlitz für den festen Schenkel (Version 2).
+#                Stiftlager, Federtasche (rechts) und Anschlagnut (links) sind nach
+#                unten offen: Der Turm wird von oben über den fertigen Bügel gesetzt. 2 Gewindeeinsätze
+#                von unten an denselben Stellen wie D10 (2 x M3 x 8 durch den Deckel).
+#   D10H_Fuss    wird von unten in den Turm geschoben, trägt die Stifte (Wiegen) und füllt unter den
+#                Gelenkscheiben die Seiten. Der Deckel hält ihn, wenn der Turm verschraubt ist.
+#
+# Federn: dieselben zwei linksgewickelten Schenkelfedern wie in D10, aber UMGEDREHT eingebaut:
+#   langer Schenkel (NH_Schenkel_L2, 12 mm) ist der bewegliche und liegt im Schlitz des Stegs,
+#   kurzer Schenkel (NH_Schenkel_L1, 5,5 mm) ist der feste und steht senkrecht nach oben im Turm.
+#   Beide Federn hintereinander auf dem langen Stift (4 x 20, rechts), Tasche im Turm (rechts).
+#   Federweg wie bisher: NH_Feder_Vor am Leer-Anschlag, + NH_Leer_W auf der Spritze, + NH_Offen_W offen.
+#
+# Version 2 (13.10.2026, Rückmeldung des Nutzers): Im gedruckten Bügel verrutschten die Federn sehr leicht,
+#   weil beide langen Schenkel in einem durchgehenden Schlitz des Stegs lagen (und beide kurzen in einem
+#   durchgehenden Schlitz des Turms); die Windungen haben auf dem Stift Ø4 zudem 1 mm Spiel (innen Ø6).
+#   Jetzt hat jeder Schenkel einen eigenen Einzelschlitz, nur NHH_Schenkel_Spiel breiter als der Draht;
+#   dazwischen bleibt Material stehen. Damit liegt jede Feder in X fest: Der lange Schenkel hält sie im Bügel
+#   schon beim Einsetzen, der kurze im Turm. Vor jedem Einzelschlitz ein Einlauftrichter (NHH_Trichter, 45°,
+#   in X und quer), der den Schenkel beim Einschieben in seinen Schlitz führt; am Turm sitzt er unten am
+#   Austritt aus der Federtasche, weil der Turm von oben über die Federn gesetzt wird.
+#   Die Schlitze sitzen an den Schenkeln des Modells: Dafür müssen Drahtstärke, Innen-Ø und Länge des
+#   Windungspakets der eingebauten Federn stimmen (NH_Feder_d, NH_Feder_Di, NH_Feder_L in Messwerte);
+#   solange sie nicht gemessen sind, meldet das Makro einen Hinweis.
+#
+# Montage:
+#   1. Federn umgedreht (langer Schenkel beweglich) mit dem langen Schenkel voran je in ihren Einzelschlitz
+#      im Steg schieben (der Trichter führt), bis die Schenkelspitze am Schlitzende anliegt: Die Windungen
+#      hängen dann vor dem Stiftloch und bleiben an ihrem Platz. Langen Stift 4 x 20 von innen durch die
+#      Windungen in das Sackloch der rechten Wand schieben, kurzen Stift 4 x 12 von innen in die linke
+#      Wand. Beide einkleben (Sacklöcher -0,1).
+#   2. Bügel knapp vor der Leer-Stellung halten (Finger unten, NHH_Mont_W = 2° davor), Turm von oben
+#      aufsetzen: Stifte, Windungen und Nocken gleiten in die nach unten offenen Schlitze, die kurzen
+#      Schenkel in ihren Schlitz (ca. 7° Vorspannung, Einlaufschräge).
+#   3. Fuß von unten einschieben (stramm), dann alles mit 2 x M3 x 10 (ISO 7380 o. ä.) von unten durch
+#      den Deckel und das Podest des Fußes in die Einsätze des Turms schrauben. Seit 14.10.2026 (Gehäuse Flachpult)
+#      gehört zum Fuß ein Podest NHH_Sockel_H unter der ganzen Haube, hinten bis über die Schrauben.
+# Druck (PETG): Bügel kopfüber auf der ebenen Oberseite, Turm und Fuß auf der Unterseite. Ohne Stützen.
+#
+# Reihenfolge: nach D10_Korrektur_1 (Werte von D10 Version 4) und nach D11_Korrektur_3/D12_Deckel_4/D14
+# (BV_Winkel); in Aufbau_Alles am Ende vor Param_Aufraeumen, damit gegen das fertige Gehäuse geprüft wird.
+# Läuft D10 erneut, bleibt dieser Niederhalter unverändert; nach Wertänderungen (NH_…, NHH_…) dieses
+# Makro erneut ausführen. Sichtbar ist in der GUI der Niederhalter aus ZEIGEN.
+import sys, os, math, importlib
+import FreeCAD as App
+import Part
+
+ZEIGEN = "Haube"      # "Haube" = neuen Niederhalter zeigen, alten ausblenden; "Alt" = umgekehrt
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+if H._zelle("NH_Version") is None or H.wert("NH_Version") < 4:
+    raise RuntimeError("Erst D10_Niederhalter (Version 4) und D10_Korrektur_1 ausführen.")
+for _alias in ("BV_Winkel", "Tol_Fest", "Tol_Welle", "Loch_liegend", "Einsatz_D", "Einsatz_T"):
+    if H._zelle(_alias) is None:
+        raise RuntimeError("Tabelle unvollständig (%s fehlt), erst D11_Korrektur_3, D12_Deckel_4 bzw. D14_D16_Bedienfeld_4 "
+                           "ausführen." % _alias)
+
+# --------------------------------------------------------------------------- Parameter
+H.param_ergaenzen("Niederhalter D10 Haube (D10_Niederhalter_Haube)", [
+    ("NHH_Version", "2", "", "Version des Makros D10_Niederhalter_Haube (2 = Einzelschlitze je Schenkel)", "fest"),
+    ("NHH_Schenkel_Spiel", "0.2", "mm", "Haube: Einzelschlitz je Federschenkel, Luft in X je Seite", "Annahme"),
+    ("NHH_Trichter", "0.8", "mm", "Haube: Einlauftrichter vor jedem Einzelschlitz, Erweiterung je Seite (45°)",
+     "Annahme"),
+    ("NHH_B", "45", "mm", "Haube: Breite in X (außen, Wand bis Wand)", "Annahme"),
+    ("NHH_Wand", "8", "mm", "Haube: Seitenwand des Bügels = Finger, Breite in X", "Annahme"),
+    ("NHH_Spalt", "0.5", "mm", "Haube: Luft zwischen Seitenwand und Turm (X)", "Annahme"),
+    ("NHH_Front_Y", "23", "mm", "Haube: Finger, Oberkante der Stirn (Y)", "Annahme"),
+    ("NHH_Front_W", "=BV_Winkel", "°", "Haube: Neigung der Stirn gegen die Senkrechte (wie das Bedienfeld)", "Formel"),
+    ("NHH_Rille_B", "1.4", "mm", "Haube: Griffrille in der Stirn, Breite", "Annahme"),
+    ("NHH_Rille_T", "0.8", "mm", "Haube: Griffrille in der Stirn, Tiefe", "Annahme"),
+    ("NHH_Steg_Y", "44.3", "mm", "Haube: Steg zwischen den Fingern, Oberkante der Stirn (Y)", "Annahme"),
+    ("NHH_Feder_Luft", "0.25", "mm", "Haube: Luft um die Windungen (radial)", "Annahme"),
+    ("NHH_Scheibe_Luft", "0.5", "mm", "Haube: Gelenkscheibe bis zum Einlegeweg der Spritze", "Annahme"),
+    ("NHH_Fest_W", "90", "°", "Haube: Richtung des festen (kurzen) Schenkels, 90 = senkrecht nach oben", "Annahme"),
+    ("NHH_Lager_L", "6", "mm", "Haube: kurzer Stift (links), Lagerlänge im Turm", "Annahme"),
+    ("NHH_Kleb_R", "3.5", "mm", "Haube: langer Stift (rechts), eingeklebt in der Wand", "Annahme"),
+    ("NHH_Nocken_M", "280", "°", "Haube: Anschlagnocken, Mitte bei geschlossenem Bügel (270 = unten)", "Annahme"),
+    ("NHH_Nocken_W", "24", "°", "Haube: Anschlagnocken, Breite als Winkel", "Annahme"),
+    ("NHH_Nocken_R0", "5", "mm", "Haube: Anschlagnocken, Innenradius", "Annahme"),
+    ("NHH_Nocken_R1", "10.5", "mm", "Haube: Anschlagnocken, Außenradius", "Annahme"),
+    ("NHH_Nocken_H", "2.5", "mm", "Haube: Anschlagnocken, Höhe über der Wand-Innenseite", "Annahme"),
+    ("NHH_Fuss_Luft", "0.7", "mm", "Haube: Fuß unter den Windungen, Luft", "Annahme"),
+    ("NHH_Fuge", "0.6", "mm", "Haube: Fase an den Unterkanten (Schattenfuge zum Deckel)", "Annahme"),
+    ("NHH_Mont_W", "2", "°", "Haube: Turm wird so weit vor dem Leer-Anschlag aufgesetzt (Einführweg des Nockens "
+     "mitten in der Nut, nicht an ihrem Ende)", "Annahme"),
+    ("NHH_X0", "=NH_X_Mitte - NHH_B / 2", "mm", "Haube: linke Außenfläche", "Formel"),
+    ("NHH_X1", "=NH_X_Mitte + NHH_B / 2", "mm", "Haube: rechte Außenfläche", "Formel"),
+    ("NHH_Turm_X0", "=NHH_X0 + NHH_Wand + NHH_Spalt", "mm", "Haube: Turm links", "Formel"),
+    ("NHH_Turm_X1", "=NHH_X1 - NHH_Wand - NHH_Spalt", "mm", "Haube: Turm rechts", "Formel"),
+    ("NHH_Taschen_R", "=NH_Feder_Da / 2 + NHH_Feder_Luft", "mm", "Haube: Federtasche im Turm, Radius", "Formel"),
+    ("NHH_Turm_Y0", "=NH_Y - NHH_Taschen_R + 0.6", "mm",
+     "Haube: Vorderseite des Turms (0,6 hinter der Vorderkante der Federtasche, Tasche vorn offen)", "Formel"),
+    ("NHH_Steg_Y1", "=NHH_Turm_Y0 - NHH_Spalt", "mm", "Haube: Rückseite des Stegs", "Formel"),
+    ("NHH_Scheibe_R", "=NH_P_dY - Zylinder_D / 2 - NHH_Scheibe_Luft", "mm", "Haube: Gelenkscheibe, Radius", "Formel"),
+    ("NHH_Bew_W", "=NHH_Fest_W + 90 - NH_Feder_Vor - NH_Leer_W", "°",
+     "Haube: Richtung des beweglichen (langen) Schenkels bei geschlossenem Bügel", "Formel"),
+    ("NHH_Schenkel_Bew", "=NH_Schenkel_L2", "mm", "Haube: beweglicher Schenkel = der lange (D10: fest)", "Formel"),
+    ("NHH_Schenkel_Fest", "=NH_Schenkel_L1", "mm", "Haube: fester Schenkel = der kurze (D10: beweglich)", "Formel"),
+    ("NHH_Kleb_L", "=NH_Stift_L1 - NHH_Spalt - NHH_Lager_L", "mm", "Haube: kurzer Stift, eingeklebt in der Wand", "Formel"),
+    ("NHH_Lager_R", "=NH_Stift_L2 - NHH_Kleb_R - NHH_Spalt - NH_Tasche_T", "mm",
+     "Haube: langer Stift, Lagerlänge im Turm hinter der Federtasche", "Formel"),
+    ("NHH_Nut_T", "=NHH_Nocken_H - NHH_Spalt + 0.5", "mm", "Haube: Anschlagnut im Turm, Tiefe", "Formel"),
+    # Podest unter der Haube (Gehäuse Flachpult, 14.10.2026): Teil von D10H_Fuss, steht auf dem Deckel
+    ("NHH_Sockel_H", "2", "mm", "Haube: Podest unter der Haube, Höhe (Teil von D10H_Fuss)", "fest"),
+    ("NHH_Sockel_Y0", "46", "mm", "Haube: Podest, Vorderkante (Y)", "fest"),
+    ("NHH_Sockel_Einzug", "0.5", "mm", "Haube: Podest so weit unter den Außenflächen der Haube eingezogen", "Annahme"),
+], ueberschreiben={
+    "NHH_Version": "2",          # 13.10.2026: Einzelschlitze je Federschenkel statt durchgehender Schlitze
+})
+doc.recompute()
+
+w = H.wert
+V = App.Vector
+# 14.10.2026 (Gehäuse Flachpult): Die Haube steht auf ihrem Podest (Teil von D10H_Fuss, NHH_Sockel_H) auf dem Deckel
+GH_OK = w("Gehaeuse_H") + w("NHH_Sockel_H")
+XA = V(1, 0, 0)
+
+
+# --------------------------------------------------------------------------- 2D-Helfer (Ebene YZ)
+# Alle Profile relativ zur Drehachse: u = Y - NH_Y, v = Z - NH_Z. Winkel in Grad, 0 = hinten, 90 = oben.
+def pol(r, a, c=(0.0, 0.0)):
+    return (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a)))
+
+
+def P3(p, x=0.0):
+    return V(x, p[0], p[1])
+
+
+def strecke(p, q):
+    if math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-7:
+        return None                       # Strecke der Länge 0 (z. B. Fase 0) weglassen
+    return Part.LineSegment(P3(p), P3(q)).toShape()
+
+
+def bogen(c, r, a0, a1):
+    return Part.Arc(P3(pol(r, a0, c)), P3(pol(r, (a0 + a1) / 2.0, c)), P3(pol(r, a1, c))).toShape()
+
+
+def flaeche(kanten):
+    return Part.Face(Part.Wire(Part.__sortEdges__([k for k in kanten if k is not None])))
+
+
+def vieleck(punkte):
+    return Part.Face(Part.makePolygon([P3(p) for p in list(punkte) + [punkte[0]]]))
+
+
+def kreis(r, c=(0.0, 0.0)):
+    return Part.Face(Part.Wire(Part.makeCircle(r, P3(c), XA)))
+
+
+def ringsektor(r1, r2, a1, a2, c=(0.0, 0.0)):
+    return flaeche([bogen(c, r2, a1, a2), strecke(pol(r2, a2, c), pol(r1, a2, c)),
+                    bogen(c, r1, a2, a1), strecke(pol(r1, a1, c), pol(r2, a1, c))])
+
+
+def balken(p, richtung, s0, s1, halb, extra=None):
+    """Rechteck um p + s * richtung (s0..s1), halbe Breite 'halb'. extra = (s_e, mehr): am Anfang um
+    |mehr| breiter, bis s_e auf 0 auslaufend (Einlaufschräge); mehr > 0 auf der Seite +n (links der
+    Richtung), mehr < 0 auf der Seite -n."""
+    u = (math.cos(math.radians(richtung)), math.sin(math.radians(richtung)))
+    n = (-u[1], u[0])
+    pt = lambda s, d: (p[0] + s * u[0] + d * n[0], p[1] + s * u[1] + d * n[1])
+    if extra is None:
+        return vieleck([pt(s0, halb), pt(s1, halb), pt(s1, -halb), pt(s0, -halb)])
+    s_e, mehr = extra
+    if mehr >= 0:
+        return vieleck([pt(s0, halb + mehr), pt(s_e, halb), pt(s1, halb), pt(s1, -halb), pt(s0, -halb)])
+    return vieleck([pt(s0, halb), pt(s1, halb), pt(s1, -halb), pt(s_e, -halb), pt(s0, -halb + mehr)])
+
+
+def flaechen(s):
+    """Alle Flächen eines 2D-Ergebnisses (Compound/Shell/Face)."""
+    return [f for f in s.Faces if f.Area > 1e-6]
+
+
+def prisma(f, x0, x1):
+    teile = []
+    for g in flaechen(f):
+        g = g.copy()
+        g.translate(V(x0, 0, 0))
+        teile.append(g.extrude(V(x1 - x0, 0, 0)))
+    if not teile:
+        raise RuntimeError("leeres Profil")
+    return teile[0] if len(teile) == 1 else teile[0].fuse(teile[1:])
+
+
+def drehen(s, winkel):
+    """Um die Achse (Ursprung des Profils) drehen; winkel > 0 = Bügel öffnet."""
+    g = s.copy()
+    g.rotate(V(0, 0, 0), XA, -winkel)
+    return g
+
+
+def welt(s):
+    g = s.copy()
+    g.translate(V(0, Py, Pz))
+    return g
+
+
+def huelle(f, luft, w0, w1, schritt=3.0):
+    """Fläche, die f (mit Luft) beim Schwenken von w0 bis w1 überstreicht."""
+    g = f.makeOffset2D(luft) if luft else f
+    n = max(1, int(math.ceil((w1 - w0) / schritt)))
+    fl = [drehen(g, w0 + (w1 - w0) * i / n) for i in range(n + 1)]
+    return fl[0].fuse(fl[1:]).removeSplitter()
+
+
+def huelle_2d_unten(f, tiefe):
+    """Fläche f und alles darunter bis v = tiefe (senkrechter Einführweg von unten)."""
+    pts = [(v.Point.y, v.Point.z) for v in f.Vertexes]
+    for e in f.Edges:
+        pts += [(q.y, q.z) for q in e.discretize(12)]
+    pts += [(p[0], tiefe) for p in pts]
+    pts = sorted(set((round(a, 5), round(b, 5)) for a, b in pts))
+    def kreuz(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    unten, oben = [], []
+    for p in pts:
+        while len(unten) >= 2 and kreuz(unten[-2], unten[-1], p) <= 0:
+            unten.pop()
+        unten.append(p)
+    for p in reversed(pts):
+        while len(oben) >= 2 and kreuz(oben[-2], oben[-1], p) <= 0:
+            oben.pop()
+        oben.append(p)
+    return vieleck(unten[:-1] + oben[:-1])
+
+
+def ein_koerper(s, name):
+    s = s.removeSplitter()
+    if len(s.Solids) != 1:
+        App.Console.PrintWarning("  %s besteht aus %d Körpern, bitte melden\n" % (name, len(s.Solids)))
+    return s
+
+
+# --------------------------------------------------------------------------- Maße
+Py, Pz = w("NH_Y"), w("NH_Z")
+Rh = w("NH_Z_Top") - Pz                              # Oberkante über der Achse
+GH = GH_OK - Pz                            # Deckeloberfläche (relativ, negativ)
+S = (w("Achse_Y") - Py, w("Achse_Z") - Pz)            # Spritzenachse relativ zur Drehachse
+Rz = w("Zylinder_D") / 2.0
+Ri = Rz + w("NH_Kralle_Luft")
+Luft = w("NH_Luft")
+D_leer, W_offen, W_vor = w("NH_Leer_W"), w("NH_Offen_W"), w("NH_Feder_Vor")
+MONT = w("NHH_Mont_W")                                # Montage: so weit vor dem Leer-Anschlag
+NEIG = w("NHH_Front_W")
+X0, X1 = w("NHH_X0"), w("NHH_X1")
+TX0, TX1 = w("NHH_Turm_X0"), w("NHH_Turm_X1")
+WAND, SPALT = w("NHH_Wand"), w("NHH_Spalt")
+B = X1 - X0
+Y0r = w("NH_Basis_Y0") - Py                           # Vorderkante unten (wie D10)
+Y1r = w("NH_Basis_Y1") - Py                           # Rückseite
+Ty0 = w("NHH_Turm_Y0") - Py
+Sy1 = w("NHH_Steg_Y1") - Py
+R_sch = w("NHH_Scheibe_R")
+R_sl = R_sch + Luft                                   # Gegenkontur am Lagerbock
+R8 = w("NH_Kante_R")
+FUGE = w("NHH_Fuge")
+TOL = w("Tol_Fest")
+d_f = w("NH_Feder_d")
+r_w = (w("NH_Feder_Di") + d_f) / 2.0                  # Drahtmitte der Windungen
+rp = w("NHH_Taschen_R")
+L_bew, L_fest = w("NHH_Schenkel_Bew"), w("NHH_Schenkel_Fest")
+A_bew, B_fest = w("NHH_Bew_W"), w("NHH_Fest_W")
+sl = d_f / 2.0 + w("NH_Schenkel_Luft")
+T_m = pol(r_w, A_bew + 90.0)                          # Ansatz beweglicher Schenkel (dreht mit)
+T_f = pol(r_w, B_fest - 90.0)                         # Ansatz fester Schenkel
+n_feder = max(1, int(round(w("NH_Feder_Anzahl"))))
+L_pak = w("NH_Feder_L")
+teilung = L_pak + w("NH_Feder_Abstand")
+tasche_T = w("NH_Tasche_T")
+x_w0 = TX1 - tasche_T + 0.1                           # erstes Windungspaket (tief in der Tasche)
+x_fest = [x_w0 + i * teilung + d_f / 2.0 for i in range(n_feder)]          # kurze Schenkel (tief)
+x_bew = [x_w0 + i * teilung + L_pak - d_f / 2.0 for i in range(n_feder)]   # lange Schenkel (außen)
+d_bohr = w("NH_Achse_D") + w("Tol_Welle") + w("Loch_liegend")              # Lager im Turm (liegt im Druck)
+d_kleb = w("NH_Achse_D") + w("NH_Stift_Pass") + w("Loch_liegend")          # Sackloch in der Wand
+L1, L2 = w("NH_Stift_L1"), w("NH_Stift_L2")
+lager_L, kleb_L = w("NHH_Lager_L"), w("NHH_Kleb_L")
+lager_R, kleb_R = w("NHH_Lager_R"), w("NHH_Kleb_R")
+stift_L = (TX0 + lager_L - L1, TX0 + lager_L)                   # kurzer Stift links (X)
+stift_R = (TX1 - tasche_T - lager_R, TX1 - tasche_T - lager_R + L2)   # langer Stift rechts (X)
+NM, NW = w("NHH_Nocken_M"), w("NHH_Nocken_W")
+NR0, NR1 = w("NHH_Nocken_R0"), w("NHH_Nocken_R1")
+NH_hoch, NUT_T = w("NHH_Nocken_H"), w("NHH_Nut_T")
+v_fuss = -w("NH_Feder_Da") / 2.0 - w("NHH_Fuss_Luft")          # Oberkante Fuß unter den Windungen
+v_steg = -(NR1 + 0.5)                                           # Fuß unter dem Anschlagnocken
+v_steg_aus = -(NR1 + Luft) + 1.0                                # Aussparung dafür im Turm (reicht in die Nut)
+nut_x = TX0 + NUT_T                                             # Boden der Anschlagnut (X)
+fuss_x0 = nut_x + 0.1                                           # Fuß-Block beginnt hinter der Nut
+
+
+# --------------------------------------------------------------------------- Profile
+def profil_finger(rille=True):
+    """Querschnitt Finger (Bügel geschlossen): Oberseite eben, Stirn geneigt, Kralle auf dem Zylinder,
+    Unterseite zur Nabe, Nabe (R Rh)."""
+    r = (-math.sin(math.radians(NEIG)), -math.cos(math.radians(NEIG)))
+    yf = w("NHH_Front_Y") - Py
+    dx, dy = yf - S[0], Rh - S[1]
+    b = dx * r[0] + dy * r[1]
+    t = -b - math.sqrt(b * b - (dx * dx + dy * dy - Ri * Ri))
+    F = (yf + t * r[0], Rh + t * r[1])
+    a_f = math.degrees(math.atan2(F[1] - S[1], F[0] - S[0]))
+    a_r = w("NH_Kralle_W0")
+    Q = pol(Ri, a_r, S)
+    pts = [(0.0, Rh), (yf, Rh)]
+    if rille:
+        n = (math.cos(math.radians(NEIG)), -math.sin(math.radians(NEIG)))   # in den Finger hinein
+        m, hb, tf = t / 2.0, w("NHH_Rille_B") / 2.0, w("NHH_Rille_T")
+        for s, tief in ((m - hb, 0.0), (m - hb, tf), (m + hb, tf), (m + hb, 0.0)):
+            pts.append((yf + r[0] * s + n[0] * tief, Rh + r[1] * s + n[1] * tief))
+    pts.append(F)
+    kanten = [strecke(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+    kanten += [bogen(S, Ri, a_f, a_r), strecke(Q, (-Rh, 0.0)), bogen((0.0, 0.0), Rh, 180.0, 450.0)]
+    return flaeche(kanten), dict(F=F, Q=Q, a_f=a_f, t=t)
+
+
+f_finger, geo = profil_finger()
+oben_bis = vieleck([(-R_sch - 1, -R_sch - 1), (R_sch + 1, -R_sch - 1), (R_sch + 1, Rh), (-R_sch - 1, Rh)])
+f_scheibe = kreis(R_sch).common(oben_bis)
+# Steg: Finger-Profil hinter der geneigten Stirn (NHH_Steg_Y), vor dem Turm, ohne die Nabe
+tn = math.tan(math.radians(NEIG))
+ys = w("NHH_Steg_Y") - Py
+steg_bereich = vieleck([(ys + 5 * tn, Rh + 5), (Sy1, Rh + 5), (Sy1, GH - 5), (ys - (Rh - GH + 5) * tn, GH - 5)])
+f_steg = max(flaechen(f_finger.common(steg_bereich).cut(kreis(Rh + Luft))), key=lambda f: f.Area)
+
+
+# --------------------------------------------------------------------------- Einzelschlitze (Version 2)
+SP, TR = w("NHH_Schenkel_Spiel"), w("NHH_Trichter")
+
+
+def eintritt(f, p, richtung, s_max):
+    """Weg s entlang des Schenkels (ab p in Richtung 'richtung'), an dem er in die Fläche f eintritt."""
+    u = (math.cos(math.radians(richtung)), math.sin(math.radians(richtung)))
+    s = 0.0
+    while s <= s_max:
+        if f.isInside(P3((p[0] + s * u[0], p[1] + s * u[1])), 1e-6, True):
+            return s
+        s += 0.05
+    return s_max
+
+
+def trichter(p, richtung, s_e, x_mitte, grenze):
+    """Einlauftrichter vor einem Einzelschlitz: Pyramidenstumpf um die Schenkelachse. Bei s_e (Eintritt ins
+    Material) TR je Seite breiter als der Schlitz (in X und quer), bei s_e + TR so breit wie der Schlitz (45°),
+    nach außen bis s_e - 1. Nur innerhalb von 'grenze'."""
+    u = (math.cos(math.radians(richtung)), math.sin(math.radians(richtung)))
+    n = (-u[1], u[0])
+
+    def rechteck(sw, mehr):
+        bx, bn = d_f / 2.0 + SP + mehr, sl + mehr
+        c = (p[0] + sw * u[0], p[1] + sw * u[1])
+        ecken = [V(x_mitte + ex * bx, c[0] + en * bn * n[0], c[1] + en * bn * n[1])
+                 for ex, en in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        return Part.makePolygon(ecken + [ecken[0]])
+    k = Part.makeLoft([rechteck(s_e - 1.0, TR + 1.0), rechteck(s_e + TR, 0.0)], True)
+    return k.common(grenze)
+
+
+# --------------------------------------------------------------------------- D10H_Buegel (lokal: x ab NHH_X0)
+def erzeuge_buegel():
+    k = prisma(f_finger, 0.0, WAND).fuse([
+        prisma(f_scheibe, 0.0, WAND),
+        prisma(f_steg, WAND - 0.01, B - WAND + 0.01),
+        prisma(f_finger, B - WAND, B),
+        prisma(f_scheibe, B - WAND, B),
+        # Anschlagnocken an der Innenseite der linken Wand
+        prisma(ringsektor(NR0, NR1, NM - NW / 2.0, NM + NW / 2.0), WAND - 0.01, WAND + NH_hoch),
+    ])
+    wz = [
+        # Sacklöcher für die Stifte (außen geschlossen)
+        Part.makeCylinder(d_kleb / 2.0, kleb_L + 0.3 + 1.0, V(WAND - kleb_L - 0.3, 0, 0), XA),
+        Part.makeCylinder(d_kleb / 2.0, kleb_R + 0.3 + 1.0, V(B - WAND - 1.0, 0, 0), XA),
+    ]
+    # Version 2: je beweglichem (langem) Schenkel ein eigener Schlitz im Steg, nach hinten zur Achse offen,
+    # davor ein Einlauftrichter (nur zwischen den Wänden). Zwischen den Schlitzen bleibt der Steg stehen.
+    zwischen = Part.makeBox(B - 2 * WAND, 60, 60, V(WAND, -30, -30))
+    s_ein_b = eintritt(f_steg, T_m, A_bew, L_bew)
+    for xb in x_bew:
+        xl = xb - X0
+        wz.append(prisma(balken(T_m, A_bew, 2.0, L_bew + 0.4, sl), xl - d_f / 2.0 - SP, xl + d_f / 2.0 + SP))
+        wz.append(trichter(T_m, A_bew, s_ein_b, xl, zwischen))
+    return ein_koerper(k.removeSplitter().cut(wz), "D10H_Buegel")
+
+
+buegel_lokal = erzeuge_buegel()
+
+# --------------------------------------------------------------------------- D10H_Turm und D10H_Fuss (Welt)
+def lb_profil(y0, fase_vorn=True):
+    """Lagerbock-Kontur (relativ): vorn y0, hinten Y1r, Rundung R8 hinten oben, Fasen unten."""
+    f0 = FUGE if fase_vorn else 0.0
+    return flaeche([
+        strecke((y0 + f0, GH), (Y1r - FUGE, GH)),
+        strecke((Y1r - FUGE, GH), (Y1r, GH + FUGE)),
+        strecke((Y1r, GH + FUGE), (Y1r, Rh - R8)),
+        bogen((Y1r - R8, Rh - R8), R8, 0.0, 90.0),
+        strecke((Y1r - R8, Rh), (y0, Rh)),
+        strecke((y0, Rh), (y0, GH + f0)),
+        strecke((y0, GH + f0), (y0 + f0, GH)),
+    ])
+
+
+h_steg = huelle(f_steg, Luft, -D_leer - 1.0, W_offen + 1.0)
+h_finger = huelle(f_finger, Luft, -D_leer - 1.0, W_offen + 1.0)
+f_lb = lb_profil(Y0r)
+
+
+def erzeuge_turm():
+    turm = prisma(lb_profil(Ty0, fase_vorn=False), TX0, TX1)
+    # Rückenblöcke außen: hinter und über der Gelenkscheibe (von oben aufsetzbar)
+    ruecken = f_lb.common(vieleck([(0.0, GH - 1), (Y1r + 1, GH - 1), (Y1r + 1, Rh + 1), (0.0, Rh + 1)]))
+    ruecken = ruecken.cut(kreis(R_sl)).cut(h_finger)
+    ruecken = ruecken.cut(vieleck([(-1.0, GH - 1), (R_sl, GH - 1), (R_sl, 0.0), (-1.0, 0.0)]))
+    k = turm.fuse([prisma(ruecken, X0, TX0 + 0.01), prisma(ruecken, TX1 - 0.01, X1)])
+    wz = [prisma(h_steg, TX0 - SPALT - 0.01, TX1 + SPALT + 0.01)]
+    halb = d_bohr / 2.0
+    u_schlitz = vieleck([(-halb, GH - 1), (halb, GH - 1), (halb, 0.0), (-halb, 0.0)]).fuse(kreis(halb))
+    # Lager kurzer Stift (links) und langer Stift (rechts hinter der Tasche), nach unten offen
+    wz.append(prisma(u_schlitz, TX0 - 1.0, TX0 + lager_L + 0.3))
+    wz.append(prisma(u_schlitz, stift_R[0] - 0.3, TX1 - tasche_T + 0.01))
+    # Federtasche rechts, nach unten offen
+    tasche = vieleck([(-rp - 1.0, GH - 1), (rp, GH - 1), (rp, 0.0), (-rp - 1.0, 0.0)]).fuse(kreis(rp))
+    wz.append(prisma(tasche, TX1 - tasche_T, TX1 + 1.0))
+    # Fenster für die beweglichen (langen) Schenkel an der Vorderkante, über den ganzen Schwenkbereich
+    wz.append(prisma(huelle(balken(T_m, A_bew, 0.0, L_bew * 0.6, sl + 0.15), 0.0, -D_leer - 1.0, W_offen + 1.0),
+                     x_bew[0] - d_f / 2.0 - 0.4, TX1 + 1.0))
+    # Schlitz für die festen (kurzen) Schenkel, mit Einlaufschräge auf der unbelasteten Seite
+    # Einlaufschräge: Ohne Turm dreht die Feder den kurzen Schenkel im Uhrzeigersinn (Seite -n, zur tragenden
+    # Wand). Beim Aufsetzen drückt die Schräge ihn um NH_Feder_Vor + NHH_Mont_W zurück (Vorspannung).
+    vor_weg = L_fest * math.sin(math.radians(W_vor + MONT)) + 0.2
+    # Version 2: je festem (kurzem) Schenkel ein eigener Schlitz; unten, wo der Schenkel aus der Federtasche
+    # in den Turm tritt, ein Einlauftrichter (nur im Bereich der Tasche). Dazwischen bleibt Material stehen.
+    uf = (math.cos(math.radians(B_fest)), math.sin(math.radians(B_fest)))
+    tu = T_f[0] * uf[0] + T_f[1] * uf[1]
+    s_ein_f = -tu + math.sqrt(tu * tu - (T_f[0] ** 2 + T_f[1] ** 2) + rp * rp)
+    in_tasche = Part.makeBox(tasche_T + 1.0, 60, 60, V(TX1 - tasche_T, -30, -30))
+    for xf in x_fest:
+        wz.append(prisma(balken(T_f, B_fest, -0.5, L_fest + w("NH_Schlitz_Unter"), sl, extra=(2.0, -vor_weg)),
+                         max(xf - d_f / 2.0 - SP, TX1 - tasche_T), xf + d_f / 2.0 + SP))
+        wz.append(trichter(T_f, B_fest, s_ein_f, xf, in_tasche))
+    # Anschlagnut links (Enden = Anschläge offen / leer) und Einführweg des Nockens von unten
+    g1, g2 = NM - NW / 2.0, NM + NW / 2.0
+    wz.append(prisma(ringsektor(NR0 - Luft, NR1 + Luft, g1 - W_offen, g2 + D_leer), TX0 - 1.0, nut_x))
+    # (nicht genau am Nutende: gemeinsame Ecke mit der Nut ergäbe Flächen ohne Inhalt, STL nicht geschlossen)
+    # Radial halbe Luft (Ecken liegen innerhalb der Nut, nicht auf ihrem Rand)
+    leer = ringsektor(NR0 - Luft / 2.0, NR1 + Luft / 2.0, g1 + D_leer - MONT, g2 + D_leer - MONT)
+    wz.append(prisma(huelle_2d_unten(leer, GH - 1), TX0 - 1.0, nut_x))
+    # Aussparung für den Fuß (Block und Steg unter der Nut). Bündig mit dem Nutboden bzw. in die Nut hinein,
+    # sonst blieben 0,1 mm dünne Wände stehen (STL nicht geschlossen)
+    wz.append(prisma(vieleck([(-rp - 1.0, GH - 1), (rp, GH - 1), (rp, v_fuss), (-rp - 1.0, v_fuss)]), nut_x, TX1 + 1.0))
+    wz.append(prisma(vieleck([(-rp - 1.0, GH - 1), (rp, GH - 1), (rp, v_steg_aus), (-rp - 1.0, v_steg_aus)]), TX0 - 1.0, nut_x))
+    k = welt(k.removeSplitter()).cut([welt(s) for s in wz])
+    # Gewindeeinsätze von unten (Lage wie D10, Löcher im Deckel passen)
+    ye = (w("NH_Steg_Y0") + w("NH_Steg_Y1")) / 2.0
+    ein = [Part.makeCylinder(w("Einsatz_D") / 2.0, w("Einsatz_T") + 1, V(w("NH_X_Mitte") + dx * w("NH_Einsatz_dX"), ye,
+                                                                       GH_OK - 1)) for dx in (-1, 1)]
+    return ein_koerper(k.cut(ein), "D10H_Turm"), ye
+
+
+def erzeuge_fuss():
+    t = TOL
+    halb = d_bohr / 2.0
+    # Seitenteile unter den Gelenkscheiben (bündig mit Wand und Rückenblock)
+    # vorn (vor der Achse) höchstens bis NH_Z - 9, sonst bliebe zwischen Scheibe und Fingerbahn eine dünne Spitze
+    seite = vieleck([(Y0r, GH), (R_sl - 0.1, GH), (R_sl - 0.1, 0.0), (0.0, 0.0), (0.0, -9.0), (Y0r, -9.0)])
+    seite = seite.cut(kreis(R_sl)).cut(h_finger)
+    seite = max(flaechen(seite), key=lambda f: f.Area)
+    teile = [prisma(seite, X0, TX0), prisma(seite, TX1, X1),
+             # Block unter Stiften und Windungen
+             prisma(vieleck([(-rp + t, GH), (rp - t, GH), (rp - t, v_fuss - t), (-rp + t, v_fuss - t)]), fuss_x0 + t, TX1),
+             # Steg links unter der Anschlagnut zum Seitenteil
+             prisma(vieleck([(-rp + t, GH), (rp - t, GH), (rp - t, v_steg - t), (-rp + t, v_steg - t)]), TX0 - 0.01, fuss_x0 + t + 0.01)]
+    # Wiegen unter den Stiften
+    wiege = vieleck([(-halb + t, v_fuss - t - 0.01), (halb - t, v_fuss - t - 0.01), (halb - t, 0.0), (-halb + t, 0.0)])
+    wiege = wiege.cut(kreis(halb))
+    teile.append(prisma(wiege, fuss_x0 + t, TX0 + lager_L + 0.3 - t))
+    teile.append(prisma(wiege, stift_R[0] - 0.3 + t, TX1 - tasche_T - t))
+    k = teile[0].fuse(teile[1:]).removeSplitter()
+    return ein_koerper(welt(k), "D10H_Fuss")
+
+
+turm_form, y_einsatz = erzeuge_turm()
+fuss_form = erzeuge_fuss()
+
+
+def fuge_aussen(s):
+    """Schattenfuge: 45°-Fase an den Unterkanten der Außenseiten (X0, X1, hinten, vorn)."""
+    f = FUGE
+    keile = []
+    for x, sg in ((X0, 1), (X1, -1)):
+        kf = Part.Face(Part.makePolygon([V(x, 0, GH_OK), V(x + sg * f, 0, GH_OK),
+                                         V(x, 0, GH_OK + f), V(x, 0, GH_OK)]))
+        keile.append(kf.extrude(V(0, 120, 0)))
+    return s.cut(keile).removeSplitter()
+
+
+turm_form = fuge_aussen(turm_form)
+fuss_form = fuge_aussen(fuss_form)
+# Podest (14.10.2026 abends): gehört zum Fuß, liegt unter der ganzen Haube und hinten über den Schrauben, so dass der
+# Turm verschraubt werden kann. NHH_Sockel_Einzug eingezogen (Schattenfuge unter der Haube). 2 x M3 x 10 von unten
+# durch Deckel und Podest in die Einsätze des Turms.
+if w("NHH_Sockel_H") > 0:
+    e = w("NHH_Sockel_Einzug")
+    y_pod1 = w("NH_Steg_Y1") - e
+    podest = Part.makeBox(X1 - X0 - 2 * e, y_pod1 - w("NHH_Sockel_Y0"), w("NHH_Sockel_H"),
+                          V(X0 + e, w("NHH_Sockel_Y0"), w("Gehaeuse_H")))
+    for dx in (-1, 1):
+        podest = podest.cut(Part.makeCylinder(w("M3_D") / 2, 10, V(w("NH_X_Mitte") + dx * w("NH_Einsatz_dX"), y_einsatz,
+                                                                   w("Gehaeuse_H") - 1)))
+    fuss_form = ein_koerper(fuss_form.fuse(podest), "D10H_Fuss")
+
+# --------------------------------------------------------------------------- Objekte
+g_druck = H.gruppe("02_Druckteile_Haube")
+g_kauf = H.gruppe("01_Kaufteile_Haube")
+
+
+def lage_ausdruecke(o, x="§NHH_X0"):
+    o.Placement = App.Placement(V(0, 0, 0), App.Rotation(XA, 0))
+    H.ausdruck(o, "Placement.Base.x", x)
+    H.ausdruck(o, "Placement.Base.y", "§NH_Y")
+    H.ausdruck(o, "Placement.Base.z", "§NH_Z")
+    H.ausdruck(o, "Placement.Rotation.Angle", "-§Niederhalter_Winkel")
+
+
+def druckteil(name, form, gedreht=False):
+    o = H.teil("Part::Feature", name)
+    o.Shape = form
+    if gedreht:
+        lage_ausdruecke(o)
+    else:
+        o.Placement = App.Placement()
+    o.Label = name
+    if o not in g_druck.Group:
+        g_druck.addObject(o)
+    H._faerben(o, H.PLA)
+    return o
+
+
+buegel = druckteil("D10H_Buegel", buegel_lokal, gedreht=True)
+turm = druckteil("D10H_Turm", turm_form)
+fuss = druckteil("D10H_Fuss", fuss_form)
+
+
+def kaufteil(name, teile, farbe=H.STAHL):
+    if len(teile) == 1:
+        f = teile[0]
+    else:
+        f = H.teil("Part::MultiFuse", name)
+        f.Shapes = list(teile)
+        H._verstecken(teile)
+    f.Label = name
+    if f not in g_kauf.Group:
+        g_kauf.addObject(f)
+    H._faerben(f, farbe)
+    return f
+
+
+kaufteil("K_NHH_Stift_links", [H.zyl_x("k_nhh_stift_links", "§NH_Achse_D / 2", "§NH_Stift_L1",
+                                       "§NHH_Turm_X0 + §NHH_Lager_L - §NH_Stift_L1", "§NH_Y", "§NH_Z")])
+kaufteil("K_NHH_Stift_rechts", [H.zyl_x("k_nhh_stift_rechts", "§NH_Achse_D / 2", "§NH_Stift_L2",
+                                        "§NHH_Turm_X1 - §NH_Tasche_T - §NHH_Lager_R", "§NH_Y", "§NH_Z")])
+# Federn: Windungen und kurze Schenkel stehen still, die langen Schenkel drehen mit dem Bügel
+fest_teile, bew_teile = [], []
+for i in range(n_feder):
+    xa = x_w0 + i * teilung
+    rohr = Part.makeCylinder(w("NH_Feder_Da") / 2.0, L_pak, V(xa, Py, Pz), XA).cut(
+        Part.makeCylinder(w("NH_Feder_Di") / 2.0, L_pak + 2, V(xa - 1, Py, Pz), XA))
+    ri = (math.cos(math.radians(B_fest)), math.sin(math.radians(B_fest)))
+    fest_teile.append(rohr.fuse(Part.makeCylinder(d_f / 2.0, L_fest, V(x_fest[i], Py + T_f[0], Pz + T_f[1]),
+                                                  V(0, ri[0], ri[1]))))
+    rb = (math.cos(math.radians(A_bew)), math.sin(math.radians(A_bew)))
+    bew_teile.append(Part.makeCylinder(d_f / 2.0, L_bew, V(x_bew[i] - X0, T_m[0], T_m[1]), V(0, rb[0], rb[1])))
+koerper = H.teil("Part::Feature", "k_nhh_feder_fest")
+koerper.Shape = fest_teile[0].fuse(fest_teile[1:]) if n_feder > 1 else fest_teile[0]
+schenkel = H.teil("Part::Feature", "k_nhh_feder_schenkel")
+schenkel.Shape = bew_teile[0].fuse(bew_teile[1:]) if n_feder > 1 else bew_teile[0]
+lage_ausdruecke(schenkel)
+feder = H.teil("Part::MultiFuse", "K_NHH_Feder")
+feder.Shapes = [koerper, schenkel]
+kaufteil("K_NHH_Feder", [feder], (0.3, 0.3, 0.32))
+H._verstecken([koerper, schenkel])
+doc.recompute()
+
+# Sichtbarkeit: alter oder neuer Niederhalter (seit 15.10.2026 auch ohne GUI, wird mit der Datei gespeichert)
+ALT = ("D10_Buegel", "D10_Lagerbock", "K_NH_Stift_links", "K_NH_Stift_rechts", "K_NH_Magnet", "K_NH_Hall",
+       "K_NH_Feder")
+NEU = ("D10H_Buegel", "D10H_Turm", "D10H_Fuss", "K_NHH_Stift_links", "K_NHH_Stift_rechts", "K_NHH_Feder")
+for namen, sichtbar in ((ALT, ZEIGEN != "Haube"), (NEU, ZEIGEN == "Haube")):
+    for o in doc.Objects:
+        if o.Label in namen:
+            H._sichtbar(o, sichtbar)
+
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum, einheit="mm"):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-58s %6.2f %s (min. %.1f)\n" % (text, wert, einheit, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-58s %6.2f %s\n" % (text, wert, einheit))
+
+
+def form(o):
+    try:
+        return Part.getShape(o)
+    except Exception:
+        return getattr(o, "Shape", None)
+
+
+def buegel_bei(winkel, teil=None):
+    s = (teil if teil is not None else buegel_lokal).copy()
+    s.Placement = App.Placement(V(X0, Py, Pz), App.Rotation(XA, -winkel))
+    return s
+
+
+App.Console.PrintMessage("\nD10 Niederhalter Haube Prüfung:\n")
+# Einlegen: Spritze wird zuletzt senkrecht abgesenkt
+hE = w("NH_Einlege_H")
+ax_, ay, az = X0 - 5, w("Achse_Y"), w("Achse_Z")
+spritze_plus = Part.makeCylinder(Rz, B + 10, V(ax_, ay, az), XA).fuse([
+    Part.makeCylinder(Rz, B + 10, V(ax_, ay, az + hE), XA), Part.makeBox(B + 10, 2 * Rz, hE, V(ax_, ay - Rz, az))])
+luft_e = w("NH_Einlege_Luft")
+# Finger und Steg ohne Gelenkscheiben (die Scheiben drehen in sich, Abstand wird einzeln geprüft)
+bg_ohne = prisma(f_finger, 0.0, WAND).fuse([prisma(f_steg, WAND - 0.01, B - WAND + 0.01), prisma(f_finger, B - WAND, B)])
+lo, hi = 0.0, 60.0
+for _ in range(20):
+    m = (lo + hi) / 2.0
+    if buegel_bei(m, bg_ohne).distToShape(spritze_plus)[0] >= luft_e:
+        hi = m
+    else:
+        lo = m
+pruefe("Öffnungsanschlag über dem nötigen Winkel (%.1f°)" % hi, W_offen - hi, 1.0, "°")
+pruefe("Gelenkscheibe bis Einlegeweg der Spritze (Y)", (Py - ay - Rz) - R_sch, luft_e)
+pruefe("Turm und Fuß bis Spritze beim Einlegen", min(turm.Shape.distToShape(spritze_plus)[0],
+                                                     fuss.Shape.distToShape(spritze_plus)[0]), luft_e)
+pruefe("Kralle (Finger) über dem Zylinder", buegel_bei(0.0).distToShape(Part.makeCylinder(Rz, B + 10, V(ax_, ay, az), XA))[0],
+       0.2)
+# Stifte
+pruefe("Kurzer Stift links: in der Wand eingeklebt", kleb_L, 4.0)
+pruefe("Kurzer Stift links: Haut der Wand außen", WAND - kleb_L - 0.3, 1.2)
+pruefe("Kurzer Stift links: Lager im Turm", lager_L, 4.0)
+pruefe("Langer Stift rechts: in der Wand eingeklebt", kleb_R, 3.0)
+pruefe("Langer Stift rechts: Haut der Wand außen", WAND - kleb_R - 0.3, 1.2)
+pruefe("Langer Stift rechts: Lager im Turm hinter der Federtasche", lager_R, 3.0)
+pruefe("Turm zwischen den Stiftenden (X)", (stift_R[0] - 0.3) - (TX0 + lager_L + 0.3), 3.0)
+# Federn
+weg = W_vor + D_leer + W_offen
+pruefe("Federweg %.0f° + %.0f° + %.0f° bis zum Maximum" % (W_vor, D_leer, W_offen), w("NH_Feder_Max") - weg, 0.0, "°")
+di_min = w("NH_Feder_Di") * w("NH_Feder_n") / (w("NH_Feder_n") + weg / 360.0)
+pruefe("Feder voll gespannt: Innen-Ø zum Stift", di_min - w("NH_Achse_D"), 0.8)
+E = (T_m[0] + (L_bew + 0.4) * math.cos(math.radians(A_bew)), T_m[1] + (L_bew + 0.4) * math.sin(math.radians(A_bew)))
+pE = Part.Vertex(P3(E))
+innen = f_steg.isInside(P3(E), 1e-6, True)
+pruefe("Langer Schenkel: Schlitzende im Steg, Wand ringsum",
+       (min(e.distToShape(pE)[0] for e in f_steg.Edges) - sl) if innen else -1.0, 0.8)
+
+
+def oberkante(s, x, y):
+    """Höchster Punkt von s über (x, y)."""
+    st = Part.LineSegment(V(x, y, Pz - 30), V(x, y, Pz + 30)).toShape()
+    z = [v.Point.z for v in s.common(st).Vertexes] if s.BoundBox.isInside(V(x, y, Pz)) else []
+    return max(z) if z else float("nan")
+
+
+# Einzelschlitze (Version 2)
+pruefe("Einzelschlitz: Luft in X je Seite", SP, 0.15)
+if n_feder > 1:
+    pruefe("Einzelschlitze im Steg: Material zwischen den langen Schenkeln (X)",
+           min(x_bew[i + 1] - x_bew[i] for i in range(n_feder - 1)) - d_f - 2 * SP - 2 * TR, 1.5)
+    pruefe("Einzelschlitze im Turm: Material zwischen den kurzen Schenkeln (X)",
+           min(x_fest[i + 1] - x_fest[i] for i in range(n_feder - 1)) - d_f - 2 * SP - 2 * TR, 1.5)
+pruefe("Einzelschlitz rechts bis Innenseite der rechten Wand (X)", (X1 - WAND) - (x_bew[-1] + d_f / 2.0 + SP), 0.3)
+nicht_gemessen = []
+for a in ("NH_Feder_d", "NH_Feder_Di", "NH_Feder_L"):
+    z = H._zelle(a)
+    q = sh.getContents("D%d" % H._zeile(z)).lstrip("'") if z else "?"
+    if q not in ("gemessen", "Probe ok"):
+        nicht_gemessen.append("%s = %g (%s)" % (a, w(a), q))
+if nicht_gemessen:
+    App.Console.PrintWarning("  Hinweis   Die Einzelschlitze sitzen an den Schenkeln des Modells; diese Federwerte sind nicht "
+                             "gemessen: %s. Eingebaute Feder messen, in Messwerte eintragen und dieses Makro erneut "
+                             "ausführen.\n" % ", ".join(nicht_gemessen))
+Ef = (T_f[0] + (L_fest + w("NH_Schlitz_Unter")) * math.cos(math.radians(B_fest)),
+      T_f[1] + (L_fest + w("NH_Schlitz_Unter")) * math.sin(math.radians(B_fest)))
+pruefe("Kurzer Schenkel: Schlitz endet unter der Turmoberseite (Z)",
+       oberkante(turm.Shape, x_fest[0], Py + Ef[0]) - (Pz + Ef[1]), 1.0)
+pruefe("Fuß bis Windungen (Z)", (-w("NH_Feder_Da") / 2.0) - v_fuss, 0.5)
+# Anschlag
+pruefe("Anschlagnocken greift in die Nut (X)", NH_hoch - SPALT, 1.5)
+pruefe("Anschlagnut: Boden bis Nocken (X)", NUT_T - (NH_hoch - SPALT), 0.3)
+pruefe("Fuß-Steg unter dem Nocken (Z)", (-NR1) - Luft - v_steg, 0.0)
+pruefe("Stiftlager links bis Anschlagnut (radial)", NR0 - Luft - d_bohr / 2.0, 1.5)
+# Schrauben, Gehäuse
+pruefe("Einsatz bis Rückseite (Y)", w("NH_Basis_Y1") - y_einsatz - w("Einsatz_D") / 2.0, 1.5)
+pruefe("Einsatz bis Federtasche (Y)", (y_einsatz - w("Einsatz_D") / 2.0) - (Py + rp), 1.5)
+pruefe("Lagerbock bis Deckelrundung hinten (Y)", w("Gehaeuse_T") - w("Ecke_R") - w("NH_Basis_Y1"), 2.0)
+if H._zelle("FG_Wand_X0"):
+    pruefe("Haube bis Flanschgabel (X)", w("FG_Wand_X0") - X1, 3.0)
+if H._zelle("Halb_X"):
+    pruefe("Haube rechts der Deckelfuge (X)", X0 - w("Halb_X"), 2.0)
+
+# Montage: Turm senkrecht von oben über den Bügel (Leer-Stellung), Fuß senkrecht von unten
+stifte = [form(o) for o in doc.Objects if o.Label in ("K_NHH_Stift_links", "K_NHH_Stift_rechts")]
+fe_fest = koerper.Shape.copy()
+fe_bew = schenkel.Shape.copy()
+fe_bew.Placement = App.Placement(V(X0, Py, Pz), App.Rotation(XA, D_leer - MONT))
+bg_leer = buegel_bei(-(D_leer - MONT))
+paket = [bg_leer, fe_fest, fe_bew] + stifte
+m_fehler = []
+for dz in (0.3, 1.0, 2.5, 5.0, 8.0, 12.0, 16.0, 22.0, 30.0):
+    t_hoch = turm.Shape.copy()
+    t_hoch.translate(V(0, 0, dz))
+    for p in paket:
+        if t_hoch.BoundBox.intersect(p.BoundBox) and t_hoch.common(p).Volume > 0.01:
+            m_fehler.append("Turm %.1f mm über der Endlage" % dz)
+            break
+    f_tief = fuss.Shape.copy()
+    f_tief.translate(V(0, 0, -dz))
+    for p in paket + [turm.Shape]:
+        if f_tief.BoundBox.intersect(p.BoundBox) and f_tief.common(p).Volume > 0.01:
+            m_fehler.append("Fuß %.1f mm unter der Endlage" % dz)
+            break
+if m_fehler:
+    App.Console.PrintWarning("  MONTAGE: Kollision beim Aufsetzen: %s\n" % ", ".join(sorted(set(m_fehler))))
+else:
+    App.Console.PrintMessage("  ok        Turm von oben und Fuß von unten senkrecht montierbar (Bügel bei %.0f°)\n"
+                             % -(D_leer - MONT))
+
+# Überschneidungen über den Schwenkbereich
+zelle_w = sh.getCellFromAlias("Niederhalter_Winkel")
+alt_w = sh.getContents(zelle_w)
+bewegt = [buegel, feder]
+ausnahmen = set(ALT) | set(NEU)
+alle = []
+for gl in ("01_Kaufteile", "02_Druckteile", "02_Druckteile_Halbe"):
+    for o in H.gruppe(gl).Group:
+        if o.Label not in ausnahmen and o not in alle:
+            alle.append(o)
+alle += [turm, fuss] + [o for o in g_kauf.Group if o.Label.startswith("K_NHH_Stift")]
+stellungen = [(-D_leer, "leer"), (-D_leer / 2.0, ""), (0.0, "zu"), (W_offen / 3.0, ""),
+              (2.0 * W_offen / 3.0, ""), (W_offen, "offen")]
+bereich = App.BoundBox()
+for winkel, _n in stellungen:
+    bereich.add(buegel_bei(winkel).BoundBox)
+bereich.add(turm.Shape.BoundBox)
+bereich.add(fuss.Shape.BoundBox)
+bereich.enlarge(1.0)
+kiste = Part.makeBox(bereich.XLength, bereich.YLength, bereich.ZLength, V(bereich.XMin, bereich.YMin, bereich.ZMin))
+fest = []
+for o in alle:
+    s = form(o)
+    try:
+        if s is None or s.isNull() or not bereich.intersect(s.BoundBox):
+            continue
+        s = s.common(kiste) if s.BoundBox.XLength > 60 else s
+        if s.Volume > 0:
+            fest.append((o, s))
+    except Exception:
+        continue
+treffer = 0
+try:
+    for winkel, name in stellungen:
+        sh.set(zelle_w, "%.3f" % winkel)
+        doc.recompute()
+        for m in bewegt:
+            sm = form(m)
+            for o, s in fest:
+                if winkel < -0.01 and o.Label == "K_Spritze":
+                    continue
+                if o.Label.startswith("K_NHH_Stift"):
+                    continue
+                try:
+                    if not sm.BoundBox.intersect(s.BoundBox):
+                        continue
+                    v = sm.common(s).Volume
+                except Exception:
+                    continue
+                if v > 0.01:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %.0f° %s: %s mit %s, %.2f mm³\n"
+                                             % (winkel, name, m.Label, o.Label, v))
+finally:
+    sh.set(zelle_w, alt_w)
+    doc.recompute()
+# Feststehende Teile untereinander und mit dem Rest
+for a in (turm, fuss) + tuple(o for o in g_kauf.Group if o.Label.startswith("K_NHH_Stift")):
+    sa = form(a)
+    for o, s in fest:
+        if o is a or (o.Label.startswith("K_NHH_Stift") and a.Label.startswith("K_NHH_Stift")):
+            continue
+        try:
+            if not sa.BoundBox.intersect(s.BoundBox):
+                continue
+            v = sa.common(s).Volume
+        except Exception:
+            continue
+        if v > 0.01:
+            treffer += 1
+            App.Console.PrintWarning("  ÜBERSCHNEIDUNG: %s mit %s, %.2f mm³\n" % (a.Label, o.Label, v))
+v = form(koerper).common(turm.Shape).Volume + form(koerper).common(fuss.Shape).Volume
+if v > 0.01:
+    treffer += 1
+    App.Console.PrintWarning("  ÜBERSCHNEIDUNG: Federn (fest) mit Turm/Fuß, %.2f mm³\n" % v)
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen zwischen %.0f° (leer) und %.0f° (offen)\n" % (-D_leer, W_offen))
+d_zelle = 99.0
+for o in fest:
+    if o[0].Label == "K_Waegezelle":
+        d_zelle = min(turm.Shape.distToShape(o[1])[0], fuss.Shape.distToShape(o[1])[0])
+if d_zelle < 99.0:
+    pruefe("Turm und Fuß bis Wägezelle", d_zelle, 1.0)
+for o in (buegel, turm, fuss):
+    if not o.Shape.isValid():
+        App.Console.PrintWarning("  Form von %s ist ungültig, bitte melden\n" % o.Label)
+
+# Kräfte
+rate = math.radians(195000.0 * 0.94 * d_f ** 4 / (64.0 * 2.0 * r_w * w("NH_Feder_n"))) * n_feder
+hebel_k = math.hypot(S[0], S[1] + Ri)
+delta_zu = W_vor + D_leer
+App.Console.PrintMessage(
+    "  Federn zusammen %.2f Nmm/° (mit NH_Feder_d %.1f): leer %.1f Nmm, auf der Spritze %.1f Nmm (ca. %.2f N "
+    "auf beide Finger), offen %.1f Nmm\n" % (rate, d_f, rate * W_vor, rate * delta_zu, rate * delta_zu / hebel_k,
+                                            rate * weg))
+App.Console.PrintMessage(
+    "  Federn UMGEDREHT einbauen: langer Schenkel (%.1f mm) beweglich im Steg, kurzer (%.1f mm) fest nach oben "
+    "im Turm. Stifte: links 4 x %.0f, rechts 4 x %.0f (wie D10).\n" % (L_bew, L_fest, L1, L2))
+
+bb = buegel_lokal.BoundBox
+H.fertig("D10 Haube Version 2 fertig (Federschenkel in Einzelschlitzen). Bügel %.1f x %.1f x %.1f mm (%.1f cm³), "
+         "Turm %.1f cm³, Fuß %.1f cm³. Sichtbar: %s." % (bb.XLength, bb.YLength, bb.ZLength, buegel_lokal.Volume / 1000,
+                            turm.Shape.Volume / 1000, fuss.Shape.Volume / 1000,
+                            "neuer Niederhalter" if ZEIGEN == "Haube" else "alter Niederhalter"))

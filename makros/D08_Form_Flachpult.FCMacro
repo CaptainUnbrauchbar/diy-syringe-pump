@@ -1,0 +1,422 @@
+# -*- coding: utf-8 -*-
+# D08_Form_Flachpult.FCMacro – Antriebskopf D08 in der Formsprache des Gehäuses „Flachpult“ (FreeCAD 1.1)
+#
+# Zweck (15.10.2026, Wunsch des Nutzers): Kopf, Klappe und Klemmdeckel bekommen dieselben Rundungen wie das Gehäuse.
+# Ersetzt D08_Fasen (die Fasen sind jetzt Teil der Form). Innen ändert sich nichts: Servotaschen, Schlüsselloch,
+# Kondensator, Stange, Gewindeeinsätze, Schrauben und die Tasche der Klappe bleiben, wie D08_Antriebskopf_3,
+# D08_Korrektur_1 und D22_Druckpolster sie bauen (die Servos sind schon mit den Kondensatoren verlötet).
+#
+# Profil (Y-Z, über die ganze Länge in X gezogen, wie beim Gehäuse):
+#   - Front in der Ebene der Gehäusefront (12° gegen die Senkrechte, GH_Front_*), auch der Hals vorn parallel dazu.
+#   - Oben vorn ein weicher Bézierbogen wie oben an der Gehäusefront (FK_F_Vorn_H x FK_F_Vorn_B), hinten ein Bogen wie
+#     die Rundung Ecke_R des Gehäuses, im Maßstab des Kopfs (FK_F_Hinten_R).
+#   - Unten vorn ein langer Bogen in den Boden des Oberteils (FK_F_Unten_*), große Hohlkehlen in den Hals (FK_F_Kehle),
+#     Hals hinten wie bisher (FK_F_Hals_R), unten am Klemmdeckel kleine Bögen (FK_F_Boden).
+#   - Fase FK_F_Fase (= GH_Fase, 45°) an allen Kanten der Stirnseiten: vorn an Kopf und Klemmdeckel (Druckfläche),
+#     hinten an der Klappe. Keine Fase an den Teilungen (Kopf/Klappe, Kopf/Klemmdeckel): Die Teile stoßen bündig.
+#   - Damit die Rundungen größer werden können, ohne Wand zu verlieren, wächst der Kopf oben um FK_F_Oben_Zusatz und
+#     hinten um FK_F_Hinten_Zusatz. Die neue Form umschließt die alte ganz (Prüfung), alle Wände bleiben mindestens so
+#     dick wie bisher. Die Tasche der Klappe folgt dem neuen Umriss mit FK_Klappe_Rand Wand (nur größer, nie kleiner).
+#   - Piktogramm „Greifarme nicht ziehen“ (Stand 2, 15.10.2026 nachts) oben auf dem Kopf direkt hinter den Armen:
+#     Verbotszeichen mit Hand (FK_F_Pikto_D), mittig, FK_F_Pikto_T tief (d08g_piktogramm); Text optional (PIKTO_TEXT).
+#
+# Aufbau im Dokument: Die Außenformen sind Part::Feature (d08g_*_form, mit Kopf_Pos in X verschoben) und ersetzen die
+# Grundkörper der drei Teile; die Eckwerkzeuge von D08 und die Fasenwerkzeuge von D08_Fasen fallen weg.
+# Druck unverändert: Kopf auf der Druckfläche, Klappe auf der Außenseite, Klemmdeckel auf der Unterseite (die Front
+# 12° überhängend ist unkritisch). Farben: Kopf und Klemmdeckel weiß, Klappe blau (Farben).
+# Reihenfolge: nach D08_Antriebskopf_3, D08_Korrektur_1 und D22_Druckpolster. Nach jedem Lauf davon wiederholen.
+import sys, importlib, math
+import FreeCAD as App
+import Part
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+TEILE = {"kopf": "D08_Antriebskopf", "klappe": "D08_Klappe", "deckel": "D08_Klemmdeckel"}
+LISTEN = {"kopf": "d08_antriebskopf_werkzeuge", "klappe": "d08_klappe_werkzeuge", "deckel": "d08_klemmdeckel_werkzeuge"}
+teil = {k: doc.getObject(v) for k, v in TEILE.items()}
+wz = {k: doc.getObject(v) for k, v in LISTEN.items()}
+if None in teil.values() or None in wz.values() or doc.getObject("d08p_tasche") is None:
+    raise RuntimeError("Erst D08_Antriebskopf_3, D08_Korrektur_1 und D22_Druckpolster ausführen.")
+if H._zelle("GH_Front_Y0") is None:
+    raise RuntimeError("Erst Layout_Flachpult ausführen (GH_Front_* fehlt).")
+
+H.param_ergaenzen("Antriebskopf D08: Form wie das Gehäuse Flachpult", [
+    ("FK_F_Oben_Zusatz", "2", "mm", "Kopf oben höher als FK_Z1 (Platz für die große Rundung, Wand bleibt)", "Annahme"),
+    ("FK_F_Hinten_Zusatz", "2", "mm", "Oberteil hinten tiefer als FK_Oben_Y1 (Platz für die große Rundung)", "Annahme"),
+    ("FK_F_Vorn_dY", "0", "mm", "Front: Abstand zur Ebene der Gehäusefront (Y, 0 = in einer Ebene)", "Annahme"),
+    ("FK_F_Vorn_H", "10", "mm", "Bogen oben vorn: Höhe (wie oben an der Gehäusefront, Bézier)", "Annahme"),
+    ("FK_F_Vorn_B", "7", "mm", "Bogen oben vorn: Breite", "Annahme"),
+    ("FK_F_Hinten_R", "10", "mm", "Bogen oben hinten (wie Ecke_R am Gehäuse, Bézier)", "Annahme"),
+    ("FK_F_Unten_H", "10", "mm", "Bogen unten vorn am Oberteil: Höhe (Bézier)", "Annahme"),
+    ("FK_F_Unten_B", "12", "mm", "Bogen unten vorn am Oberteil: Breite", "Annahme"),
+    ("FK_F_Kehle", "8", "mm", "Hohlkehlen zwischen Oberteil und Hals (Bézier, vorn und hinten)", "Annahme"),
+    ("FK_F_Hals_R", "6", "mm", "Bogen hinten oben am Hals (Bézier)", "Annahme"),
+    ("FK_F_Boden", "2", "mm", "Bögen unten am Klemmdeckel (Bézier)", "Annahme"),
+    ("FK_F_Fase", "=GH_Fase", "mm", "Fase 45° an den Kanten der Stirnseiten (wie das Gehäuse)", "Formel"),
+    ("FK_F_Pikto_D", "18.8", "mm", "Piktogramm „Greifarme nicht ziehen“ oben auf dem Kopf: Verbotszeichen Ø", "Annahme"),
+    ("FK_F_Pikto_T", "0.6", "mm", "Piktogramm oben auf dem Kopf: Tiefe (Linien mindestens 1 mm breit)", "Annahme"),
+])
+doc.recompute()
+w = H.wert
+V = App.Vector
+X = V(1, 0, 0)
+
+# --------------------------------------------------------------------------- Maße (leere Spritze, Kopf_Pos 0)
+X0, XT, X1 = w("FK_X0"), w("FK_X_T"), w("FK_X1")
+ZT, ZM, Z0 = w("FK_Z1") + w("FK_F_Oben_Zusatz"), w("FK_Z_mitte"), w("FK_Z0")
+YB, YH0, YH1 = w("FK_Oben_Y1") + w("FK_F_Hinten_Zusatz"), w("FK_Hals_Y0"), w("FK_Y1")
+ZS_, SP = w("Stange_Z"), w("FK_Klemm_Spalt") / 2
+FY0, FY1, FZ1, ZSO = w("GH_Front_Y0"), w("GH_Front_Y1"), w("GH_Front_Z1"), w("GH_Sockel_H")
+K = (FY1 - FY0) / (FZ1 - ZSO)                       # dY/dZ der Front (tan 12°)
+DF = w("FK_F_Vorn_dY")
+
+
+def yf(z):
+    """Front des Kopfs (Ebene der Gehäusefront)."""
+    return FY0 + K * (z - ZSO) + DF
+
+
+def yn(z):
+    """Hals vorn, parallel zur Front, oben bei FK_Hals_Y0."""
+    return YH0 + K * (z - ZM)
+
+
+def bez(p0, p1, p2, x=0.0):
+    b = Part.BezierCurve()
+    b.setPoles([V(x, p0[0], p0[1]), V(x, p1[0], p1[1]), V(x, p2[0], p2[1])])
+    return b.toShape()
+
+
+def seg(p0, p1, x=0.0):
+    return Part.LineSegment(V(x, p0[0], p0[1]), V(x, p1[0], p1[1])).toShape()
+
+
+def profil(x=0.0):
+    """Außenumriss (Fläche in der Ebene X = x)."""
+    hv, bv, rb = w("FK_F_Vorn_H"), w("FK_F_Vorn_B"), w("FK_F_Hinten_R")
+    hu, bu, rk = w("FK_F_Unten_H"), w("FK_F_Unten_B"), w("FK_F_Kehle")
+    rh, ru = w("FK_F_Hals_R"), w("FK_F_Boden")
+    p = {
+        "v_oben0": (yf(ZT - hv), ZT - hv), "v_oben": (yf(ZT), ZT), "v_oben1": (yf(ZT) + bv, ZT),
+        "h_oben0": (YB - rb, ZT), "h_oben": (YB, ZT), "h_oben1": (YB, ZT - rb),
+        "kh0": (YB, ZM + rk), "kh": (YB, ZM), "kh1": (YB + rk, ZM),
+        "hals0": (YH1 - rh, ZM), "hals": (YH1, ZM), "hals1": (YH1, ZM - rh),
+        "bh0": (YH1, Z0 + ru), "bh": (YH1, Z0), "bh1": (YH1 - ru, Z0),
+        "bv0": (yn(Z0) + ru, Z0), "bv": (yn(Z0), Z0), "bv1": (yn(Z0 + ru), Z0 + ru),
+        "kv0": (yn(ZM - rk), ZM - rk), "kv": (YH0, ZM), "kv1": (YH0 - rk, ZM),
+        "u0": (yf(ZM) + bu, ZM), "u": (yf(ZM), ZM), "u1": (yf(ZM + hu), ZM + hu),
+    }
+    k = [bez(p["v_oben0"], p["v_oben"], p["v_oben1"], x), seg(p["v_oben1"], p["h_oben0"], x),
+         bez(p["h_oben0"], p["h_oben"], p["h_oben1"], x), seg(p["h_oben1"], p["kh0"], x),
+         bez(p["kh0"], p["kh"], p["kh1"], x), seg(p["kh1"], p["hals0"], x),
+         bez(p["hals0"], p["hals"], p["hals1"], x), seg(p["hals1"], p["bh0"], x),
+         bez(p["bh0"], p["bh"], p["bh1"], x), seg(p["bh1"], p["bv0"], x),
+         bez(p["bv0"], p["bv"], p["bv1"], x), seg(p["bv1"], p["kv0"], x),
+         bez(p["kv0"], p["kv"], p["kv1"], x), seg(p["kv1"], p["u0"], x),
+         bez(p["u0"], p["u"], p["u1"], x), seg(p["u1"], p["v_oben0"], x)]
+    return Part.Face(Part.Wire(k))
+
+
+def in_ebene(s, x):
+    return [e for e in s.Edges if abs(e.BoundBox.XMin - x) < 1e-4 and abs(e.BoundBox.XMax - x) < 1e-4]
+
+
+F = w("FK_F_Fase")
+
+
+def gefast(s, x, name):
+    if F <= 0:
+        return s
+    try:
+        t_ = s.makeChamfer(F, in_ebene(s, x))
+        if t_.isValid():
+            return t_
+    except Exception as e:
+        App.Console.PrintWarning("  Hinweis: Fase %s nicht möglich (%s)\n" % (name, e))
+    return s
+
+
+vorn = gefast(profil(X0).extrude(V(XT - X0, 0, 0)), X0, "vorn")
+hinten = gefast(profil(XT).extrude(V(X1 - XT, 0, 0)), X1, "hinten")
+gross = 400.0
+kopf_form = vorn.common(Part.makeBox(gross, gross, gross, V(X0 - 10, -gross / 2, ZS_ + SP)))
+deckel_form = vorn.common(Part.makeBox(gross, gross, ZS_ - SP + 100, V(X0 - 10, -gross / 2, -100)))
+klappe_form = hinten
+
+# Tasche der Klappe: neuer Umriss um FK_Klappe_Rand nach innen, oben und unten im Hals wie bisher (der Streifen
+# zwischen FK_Hals_Tasche_Z1 und dem Oberteil bleibt voll, nur der Übergang aus D08_Korrektur_1), Dome bleiben.
+RAND = w("FK_Klappe_Rand")
+innen = profil(XT - 1).makeOffset2D(-RAND, 0)
+lx_t = w("FK_Tasche_T") + 1
+t_roh = innen.extrude(V(lx_t, 0, 0))
+band = Part.makeBox(lx_t + 2, gross, (ZM + RAND) - w("FK_Hals_Tasche_Z1"), V(XT - 2, -gross / 2, w("FK_Hals_Tasche_Z1")))
+t_neu = t_roh.cut(band)
+PUNKTE = [(w("Achse_Y") - 10, w("FK_Z1") - 5), (w("Achse_Y") + 10, w("FK_Z1") - 5), (w("Stange_Y"), ZS_ + 13),
+          (w("Stange_Y") + 10, ZS_ + 14), (w("Achse_Y"), ZM + 5)]
+dome = [Part.makeCylinder(w("M3_Kopf_D") / 2 + w("FK_Dom_Wand"), lx_t + 4, V(XT - 2, py, pz), X) for py, pz in PUNKTE]
+t_neu = t_neu.cut(dome).removeSplitter()
+
+
+# --------------------------------------------------------------------------- Objekte
+def form_objekt(name, form):
+    o = doc.getObject(name) or doc.addObject("Part::Feature", name)
+    o.Shape = form
+    o.Placement = App.Placement()
+    o.setExpression("Placement.Base.x", "Param.Kopf_Pos")
+    H._verstecken([o])
+    return o
+
+
+# alte Außenform (für die Prüfung) vor dem Umbau merken: Grundkörper minus Eckwerkzeuge, bei Kopf_Pos 0
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+sh.set(zelle_pos, "0")
+doc.recompute()
+ECKEN = {"kopf": ["d08_r_ov", "d08_r_oh", "d08_r_uv", "d08_r_hh"],
+         "klappe": ["d08p_r_ov", "d08p_r_oh", "d08p_r_uv", "d08p_r_hh", "d08p_r_hv", "d08p_r_hu"],
+         "deckel": ["d08k_r_hv", "d08k_r_hu"]}
+alt_umriss = None
+basis_klappe = teil["klappe"].Base                   # Grundkörper aus D08_Antriebskopf_3 (beim ersten Lauf)
+ecken_da = all(doc.getObject(n) is not None for n in ECKEN["klappe"])
+if basis_klappe is not None and not basis_klappe.Name.startswith("d08g_") and ecken_da:
+    s_ = basis_klappe.Shape.cut([doc.getObject(n).Shape for n in ECKEN["klappe"]])
+    drähte = s_.slice(X, (XT + X1) / 2)
+    alt_umriss = Part.Face(max(drähte, key=lambda d_: Part.Face(d_).Area)) if drähte else None
+sh.set(zelle_pos, alt_pos)
+
+formen = {"kopf": form_objekt("d08g_kopf_form", kopf_form), "klappe": form_objekt("d08g_klappe_form", klappe_form),
+          "deckel": form_objekt("d08g_deckel_form", deckel_form)}
+tasche_neu = form_objekt("d08g_klappe_tasche", t_neu)
+
+
+# Piktogramm „Greifarme nicht ziehen“ (Stand 2, 15.10.2026 nachts) oben auf dem Kopf direkt hinter den Armen: bekanntes
+# Verbotszeichen mit Hand (wie „Nicht berühren“), darunter wahlweise PIKTO_TEXT in Arial Black. Ring und Balken 1,1/1,2 mm, die
+# Hand ist am Balken 0,7 mm freigestellt, Reste unter 1,5 mm² fallen weg (druckt die Düse nicht). Schrift mit
+# Versalhöhe PIKTO_VERSAL (Strich etwa 0,9 mm). FK_F_Pikto_T tief, lesbar von vorn (Zeilen entlang X).
+PIKTO_TEXT = ()                     # z. B. ("NICHT", "ZIEHEN"); () = nur das Zeichen (Wunsch des Nutzers, 15.10.)
+PIKTO_VERSAL = 3.6
+PIKTO_SCHRIFT = "C:/Windows/Fonts/ariblk.ttf"
+
+
+def strich(p, q, b):
+    p, q = V(p[0], p[1], 0), V(q[0], q[1], 0)
+    d = q - p
+    d.normalize()
+    n = V(-d.y, d.x, 0) * (b / 2)
+    return Part.Face(Part.makePolygon([p + n, q + n, q - n, p - n, p + n]))
+
+
+def scheibe(c, r):
+    return Part.Face(Part.Wire(Part.makeCircle(r, V(c[0], c[1], 0))))
+
+
+def stadion(p, q, b):
+    return [strich(p, q, b), scheibe(p, b / 2), scheibe(q, b / 2)]
+
+
+def rundrechteck(u0, v0, u1, v1, r):
+    innen = Part.makePolygon([V(u0 + r, v0 + r, 0), V(u1 - r, v0 + r, 0), V(u1 - r, v1 - r, 0), V(u0 + r, v1 - r, 0),
+                              V(u0 + r, v0 + r, 0)])
+    return Part.Face(innen.makeOffset2D(r, 0))
+
+
+def prisma(flaechen, t):
+    """Flächen (Ebene z = 0) zu Körpern von z = -t bis +1 vereinen."""
+    teile = []
+    for f in flaechen:
+        for ff in (f.Faces if hasattr(f, "Faces") else [f]):
+            g = ff.copy()
+            g.translate(V(0, 0, -t))
+            teile.append(g.extrude(V(0, 0, t + 1)))
+    return teile[0].multiFuse(teile[1:]).removeSplitter() if len(teile) > 1 else teile[0]
+
+
+def hand(s):
+    """Offene Hand (Innenseite, Daumen links), passt in einen Kreis r 6,5 * s."""
+    f = [rundrechteck(-4.1, -4.6, 4.1, 0.9, 1.4), rundrechteck(-2.9, -5.6, 2.9, -3.0, 0.4)]
+    for u, oben_ in ((-3.375, 4.9), (-1.125, 5.6), (1.125, 5.2), (3.375, 4.2)):
+        f += stadion((u, 0.4), (u, oben_ - 0.725), 1.45)
+    f += stadion((-3.3, -2.6), (-5.5, 0.2), 1.7)
+    for x_ in f:
+        x_.scale(s)
+    return f
+
+
+def verbot_hand(d, t, b_ring=1.1, b_balken=1.2, luft=0.7):
+    ra = d / 2
+    ri = ra - b_ring
+    a = math.radians(135)
+    p2, q2 = (ra * math.cos(a), ra * math.sin(a)), (-ra * math.cos(a), -ra * math.sin(a))
+    ring = prisma([scheibe((0, 0), ra)], t).cut(prisma([scheibe((0, 0), ri)], t + 2))
+    balken = prisma([strich(p2, q2, b_balken)], t).common(prisma([scheibe((0, 0), ri + 0.05)], t))
+    h = prisma(hand((ri - 1.0) / 6.5), t).cut(prisma([strich(p2, q2, b_balken + 2 * luft)], t + 2))
+    reste = [k_ for k_ in h.Solids if k_.Volume >= 1.5 * (t + 1)]
+    return ring.fuse([balken] + reste).removeSplitter()
+
+
+def text_koerper(zeilen, cap, abstand, breite_max, t):
+    """Zeilen zentriert in u, Oberkante der ersten Zeile bei v = 0. Rückgabe: Körper, Höhe, breiteste Zeile."""
+    ordner, datei = os.path.split(PIKTO_SCHRIFT)
+    teile, v_ober, b_max = [], 0.0, 0.0
+    for z_ in zeilen:
+        zeichen = Part.makeWireString(z_, ordner + "/", datei, 10.0, 0)
+        comp = Part.Compound([Part.makeFace(w_, "Part::FaceMakerBullseye") for w_ in zeichen if w_])
+        bb = comp.BoundBox
+        k_ = min(cap / bb.YLength, breite_max / bb.XLength)
+        comp.scale(k_)
+        bb = comp.BoundBox
+        comp.translate(V(-(bb.XMin + bb.XMax) / 2, v_ober - bb.YMax, 0))
+        teile += list(comp.Faces)
+        b_max = max(b_max, bb.XLength)
+        v_ober -= bb.YLength + abstand
+    return prisma(teile, t), -(v_ober + abstand), b_max
+
+
+oben = [f_ for f_ in kopf_form.Faces if isinstance(f_.Surface, Part.Plane) and f_.normalAt(0, 0).z > 0.999
+        and abs(f_.BoundBox.ZMax - ZT) < 1e-4]
+oben_bb = max(oben, key=lambda f_: f_.Area).BoundBox if oben else None
+pikto = None
+if oben_bb is not None:
+    tp, dp = w("FK_F_Pikto_T"), w("FK_F_Pikto_D")
+    px0, px1 = max(oben_bb.XMin, X0 + F), oben_bb.XMax           # flache Oberseite (vorn hinter der Fase)
+    zeichen_ = verbot_hand(dp, tp)
+    hoehe = dp
+    text_b = 0.0
+    if PIKTO_TEXT and os.path.isfile(PIKTO_SCHRIFT):
+        t_k, t_h, text_b = text_koerper(PIKTO_TEXT, PIKTO_VERSAL, 2.0, px1 - px0 - 2.6, tp)
+        t_k.translate(V(0, -dp / 2 - 2.6, 0))
+        zeichen_ = zeichen_.fuse(t_k).removeSplitter()
+        hoehe = dp + 2.6 + t_h
+    # Block mittig auf der Oberseite: Mitte des Zeichens um (Höhe - dp) / 2 nach hinten (+Y)
+    pikto_mitte = V((px0 + px1) / 2, (oben_bb.YMin + oben_bb.YMax) / 2 + (hoehe - dp) / 2, ZT)
+    pikto_form = zeichen_
+    # Verschiebung in die Geometrie übernehmen (copy=True): form_objekt setzt das Placement zurück
+    pikto_form.transformShape(App.Placement(pikto_mitte, App.Rotation()).toMatrix(), True)
+    pikto = form_objekt("d08g_piktogramm", pikto_form)
+
+for k in TEILE:
+    teil[k].Base = formen[k]
+    weg = set(ECKEN[k])
+    neu_l = [o for o in wz[k].Shapes if o.Name not in weg and not o.Name.startswith("d08f_")]
+    if k == "klappe" and tasche_neu not in neu_l:
+        neu_l.append(tasche_neu)
+    if k == "kopf" and pikto is not None and pikto not in neu_l:
+        neu_l.append(pikto)
+    wz[k].Shapes = neu_l
+doc.recompute()
+# Werkzeuge von D08_Fasen (ersetzt) löschen
+for o in list(doc.Objects):
+    if o.Name.startswith("d08f_") and all(p.isDerivedFrom("App::DocumentObjectGroup") for p in o.InList):
+        doc.removeObject(o.Name)
+doc.recompute()
+
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum, einheit="mm"):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-58s %6.2f %s (min. %.2f)\n" % (text, wert, einheit, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-58s %6.2f %s\n" % (text, wert, einheit))
+
+
+App.Console.PrintMessage("\nAntriebskopf D08, Form wie das Gehäuse:\n")
+neu_f = profil(0.0)
+if alt_umriss is not None:
+    alt_f = alt_umriss.copy()
+    alt_f.translate(V(-alt_f.BoundBox.XMin, 0, 0))
+    rest = alt_f.cut(neu_f).Area
+    pruefe("Neue Form umschließt die alte (Fläche außerhalb, mm², 0 = ok)", -rest, -0.05, "mm²")
+    App.Console.PrintMessage("  Info      Querschnitt %.0f cm² statt %.0f cm² (Wände nur dicker)\n"
+                             % (neu_f.Area / 100, alt_f.Area / 100))
+else:
+    App.Console.PrintWarning("  Hinweis: alte Außenform nicht gefunden (Makro lief schon), Umschließung nicht geprüft\n")
+# Taschen der Klappe: alte Tasche ganz in der neuen Außenform mit Rand
+sh.set(zelle_pos, "0")
+doc.recompute()
+try:
+    alt_t = doc.getObject("d08p_tasche").Shape
+    mitte = (XT + X1) / 2 - 1
+    k_alt = alt_t.slice(X, mitte)
+    f_innen = innen.copy()
+    f_innen.translate(V(mitte - f_innen.BoundBox.XMin, 0, 0))
+    if k_alt:
+        f_alt = Part.Face(max(k_alt, key=lambda d_: Part.Face(d_).Area))
+        draussen = f_alt.cut(profil(mitte).makeOffset2D(-RAND + 0.05, 0)).Area
+        pruefe("Tasche der Klappe: Wand rundum (bisherige Tasche bleibt innen, mm²)", -draussen, -0.05, "mm²")
+    pruefe("Wand oben über der Lasche des Servos (Z)", ZT - (w("FK_Servo_Zm") + w("Servo_Lasche_L") / 2 + w("Tol_Gleit")),
+           w("FK_Z1") - (w("FK_Servo_Zm") + w("Servo_Lasche_L") / 2 + w("Tol_Gleit")))
+    # Wand zwischen Außenform und Servotaschen (kleinster Abstand der Taschen zur Außenhaut des Kopfs)
+    mantel = [f_ for f_ in kopf_form.Faces if abs(f_.normalAt(0, 0).x) < 0.5]
+    try:
+        huelle_kopf = Part.makeShell(mantel) if mantel else None
+    except Exception:
+        huelle_kopf = Part.makeCompound(mantel) if mantel else None
+    taschen = [doc.getObject("d08_servo_%s" % n) for n in ("vorn", "hinten")] + \
+              [doc.getObject("d08_laschen_%s" % n) for n in ("vorn", "hinten")]
+    if huelle_kopf is not None and None not in taschen:
+        d_min = min(huelle_kopf.distToShape(t_.Shape)[0] for t_ in taschen)
+        pruefe("Kopf: Wand zwischen Außenform und Servotaschen", d_min, w("FK_Wand") - 0.05)
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+pruefe("Klappe: Fase hinten bis Tasche (Restwand an der Kante)", (RAND + w("FK_Klappe_Boden") - F) / math.sqrt(2), 1.0)
+if oben_bb is not None:
+    pb = pikto_form.BoundBox
+    pruefe("Piktogramm: Rand bis Fase vorn (X)", pb.XMin - px0, 1.0)
+    pruefe("Piktogramm: Rand bis Klappe (X)", px1 - pb.XMax, 1.0)
+    pruefe("Piktogramm: Rand bis Bögen vorn und hinten (Y)", min(pb.YMin - oben_bb.YMin, oben_bb.YMax - pb.YMax), 1.0)
+    pruefe("Piktogramm: eingeprägt in die Oberseite (Volumen, mm³)", pikto_form.common(kopf_form).Volume, 10.0, "mm³")
+    if PIKTO_TEXT:
+        App.Console.PrintMessage("  Info      Piktogramm: Verbotszeichen Ø %.1f mit Hand, Text „%s“ %.1f mm breit, Versal %.1f\n"
+                                 % (w("FK_F_Pikto_D"), " ".join(PIKTO_TEXT), text_b, PIKTO_VERSAL))
+else:
+    App.Console.PrintWarning("  ZU KNAPP  Oberseite des Kopfs nicht gefunden, kein Piktogramm\n")
+for k, o in teil.items():
+    s = o.Shape
+    if s.isNull() or not s.isValid() or len(s.Solids) != 1:
+        App.Console.PrintWarning("  Form von %s ungültig oder mehrteilig (%d Körper)\n" % (o.Label, len(s.Solids)))
+# Überschneidungen mit allen Kauf- und Druckteilen (leer, voll, Anschläge)
+eigene = list(teil.values())
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+        if hasattr(o, "Shape") and o.Shape.Solids and o not in eigene]
+treffer = 0
+try:
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub"), ("rechter Anschlag", "=Hub + X_Puffer")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a in eigene:
+            for b in alle + [x_ for x_ in eigene if x_ is not a]:
+                try:
+                    if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                        continue
+                    v = a.Shape.common(b.Shape).Volume
+                except Exception:
+                    continue
+                if v > 0.5:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.1f mm³\n" % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Anschläge, leer, voll)\n")
+bk = teil["klappe"].Shape.BoundBox
+H.fertig("Antriebskopf in der Form des Gehäuses: Front 12°, Bögen oben %.0f / %.0f, Hohlkehlen %.0f, Fase %.1f an den "
+         "Stirnseiten; Kopf %.1f x %.1f x %.1f mm." % (w("FK_F_Vorn_H"), w("FK_F_Hinten_R"), w("FK_F_Kehle"), F,
+                                                     bk.XMax - teil["kopf"].Shape.BoundBox.XMin, bk.YLength, bk.ZLength))

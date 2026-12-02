@@ -1,0 +1,260 @@
+# -*- coding: utf-8 -*-
+# D09_Arme_5.FCMacro – Greiferärmchen D09, Stand 5: Form an das Gehäuse angepasst (FreeCAD 1.1)
+#
+# Stand 5 (06.10.2026), auf Stand 4 (D09_Greiferaermchen_4) aufgesetzt, abschaltbar mit ZURUECK = True:
+#   - Ein Umriss statt Nabe + rechteckigem Steg + Bogen: Hülle aus Nabe und Band (gerade Tangente von der Nabe
+#     zum Band oben, unten die Kante des alten Stegs). Keine Stufe mehr zwischen Nabe und Steg.
+#   - Geschlossen bündig mit dem Antriebskopf: Der Bogen ist oben bei FA_Oben (= Oberseite des Kopfes FK_Z1)
+#     flach abgeschnitten. Der hintere Arm ist derselbe Arm um 180° gedreht (unten flach) – beide Teile gleich.
+#   - Bogen FA_Bogen (100°) statt FA_Umschlingung (120°): Offen ragt der vordere Arm rund 4 mm weniger über den
+#     Kopf, und er ist früher frei. Die beiden Lücken zwischen den Armen (je 80°) bleiben viel schmaler als der
+#     Kolbenflansch, die Lippe hält ihn weiter rundum.
+#   - Fase FA_Fase (45°) an allen Kanten der Außen- und der Kopfseite und an den Ecken des Umrisses, wie am
+#     Gehäuse; an der Kante der Stangenöffnung außen eine Einlaufschräge.
+# Unverändert: Nabe (Bohrung, Presssitz, Hornschraube, Senkung), Lippe und Tasche für den Kolbenflansch,
+# Kinematik (Greifer_Winkel), Servos, D08. Die Werkzeuge von Stand 4 (Tasche, Stange, Bohrung, Schraube,
+# Senkung) bleiben in der Liste.
+#
+# Reihenfolge: nach D09_Greiferaermchen_4. Nach jedem Lauf von D09_Greiferaermchen_4 oder einer Änderung von
+# FA_*, FK_*, Achse_* oder Kolbenflansch_D erneut ausführen (Umriss wird beim Lauf berechnet).
+# Druck: wie bisher auf der Außenseite (Seite der Hornschraube), ohne Stützen, PETG.
+import os
+import sys
+import math
+import importlib
+import FreeCAD as App
+import Part
+
+ZURUECK = False                       # True: Stand 4 wiederherstellen
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+PFX = "d09s5_"
+NAMEN = ("vorn", "hinten")
+basis = {n: doc.getObject("d09_arm_%s_basis" % n) for n in NAMEN}
+werkzeuge = {n: doc.getObject("d09_arm_%s_werkzeuge" % n) for n in NAMEN}
+arme = {n: doc.getObject("D09_Arm_%s" % n) for n in NAMEN}
+if None in list(basis.values()) + list(werkzeuge.values()) + list(arme.values()):
+    raise RuntimeError("Erst D09_Greiferaermchen_4 ausführen.")
+
+
+def stand4(n):
+    return [doc.getObject("d09_%s_%s" % (n, t)) for t in ("nabe", "steg", "bogen")]
+
+
+# --------------------------------------------------------------------------- Rückbau (läuft immer zuerst)
+for n in NAMEN:
+    if any(o.Name.startswith(PFX) for o in basis[n].Shapes):
+        basis[n].Shapes = stand4(n)
+    rest = [o for o in werkzeuge[n].Shapes if not o.Name.startswith(PFX)]
+    if rest != list(werkzeuge[n].Shapes):
+        werkzeuge[n].Shapes = rest
+doc.recompute()
+for o in list(doc.Objects):
+    if o.Name.startswith(PFX) and not o.InList:
+        doc.removeObject(o.Name)
+doc.recompute()
+if ZURUECK:
+    H.fertig("D09 Stand 5 entfernt, Greiferärmchen wieder Stand 4. Mit ZURUECK = False wieder einschalten.")
+
+# --------------------------------------------------------------------------- Parameter
+if not ZURUECK:
+    H.param_ergaenzen("Greiferärmchen D09 Stand 5", [
+        ("FA_Bogen", "100", "°", "Stand 5: Bogen je Arm (Stand 4: FA_Umschlingung); kleiner = offen weniger hoch",
+         "Annahme"),
+        ("FA_Oben", "=FK_Z1", "mm", "Stand 5: Arme geschlossen oben/unten flach, bündig mit dem Kopf", "Formel"),
+        ("FA_Fase", "0.6", "mm", "Stand 5: Fase 45° an den Kanten der Arme (wie DK_GS_Fase)", "Annahme"),
+    ])
+    doc.recompute()
+w = H.wert
+V = App.Vector
+
+
+def form_vorn():
+    """Vorderer Arm in Einbaulage, geschlossen, Kopf_Pos = 0 (Welt). Rückgabe: Platte, Nabenrest, Einlauf."""
+    ay, az = w("Achse_Y"), w("Achse_Z")
+    py = ay - w("FK_Servo_Y")
+    rn, ri, ra, rl = w("FA_Nabe_R"), w("FA_Band_Ri"), w("FA_Band_Ra"), w("FA_Lippe_Ri")
+    x0, x2, c = w("FA_X0"), w("FA_X2"), w("FA_Fase")
+    th0 = 180.0 - w("FA_Bogen")
+    zb = az - w("FA_B") / 2                              # Unterkante wie der Steg von Stand 4
+    d = ay - py
+    ny = -(ra - rn) / d                                  # äußere Tangente Nabe - Band (oben)
+    at = math.degrees(math.atan2(math.sqrt(1 - ny * ny), ny))
+    a_end = 360 + math.degrees(math.asin((zb - az) / rn))
+
+    def p(cu, cv, r, a):
+        return V(cu + r * math.cos(math.radians(a)), cv + r * math.sin(math.radians(a)), 0)
+
+    def bogen(cu, cv, r, a0, a1):
+        return Part.ArcOfCircle(Part.Circle(V(cu, cv, 0), V(0, 0, 1), r), math.radians(a0), math.radians(a1)).toShape()
+
+    def linie(a, b):
+        return Part.LineSegment(a, b).toShape()
+
+    yb = ay - ri
+    kanten = [linie(V(ay, az, 0), p(ay, az, ra, th0)), bogen(ay, az, ra, th0, at),
+              linie(p(ay, az, ra, at), p(py, az, rn, at)), bogen(py, az, rn, at, a_end),
+              linie(p(py, az, rn, a_end), V(yb, zb, 0)), linie(V(yb, zb, 0), V(yb, az, 0)),
+              linie(V(yb, az, 0), V(ay, az, 0))]
+    flaeche = Part.Face(Part.Wire(Part.__sortEdges__(kanten)))
+    platte = flaeche.extrude(V(0, 0, x2 - x0))
+    # lokal (u, v, w) = (Y, Z, X - x0) -> Welt
+    platte.transformShape(App.Matrix(0, 0, 1, x0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1))
+    oben = w("FA_Oben")
+    platte = platte.common(Part.makeBox(x2 - x0 + 2, 200, oben + 100, V(x0 - 1, -100, -100)))
+    platte = platte.removeSplitter()
+    # Fasen: alle Kanten der Außen- und der Kopfseite, dazu Ecken des Umrisses (Kanten entlang X, konvex)
+    gewaehlt = []
+    for e in platte.Edges:
+        xs = [v.Point.x for v in e.Vertexes] + [e.valueAt(e.FirstParameter + 0.5 * (e.LastParameter - e.FirstParameter)).x]
+        if all(abs(x_ - x0) < 1e-4 for x_ in xs) or all(abs(x_ - x2) < 1e-4 for x_ in xs):
+            gewaehlt.append(e)
+        elif len(e.Vertexes) == 2 and abs(abs(e.Vertexes[1].Point.x - e.Vertexes[0].Point.x) - (x2 - x0)) < 1e-4:
+            m = e.valueAt(0.5 * (e.FirstParameter + e.LastParameter))
+            fl = platte.ancestorsOfType(e, Part.Face)
+            if len(fl) != 2:
+                continue
+            n1 = fl[0].normalAt(*fl[0].Surface.parameter(m))
+            n2 = fl[1].normalAt(*fl[1].Surface.parameter(m))
+            if n1.getAngle(n2) > math.radians(20):
+                probe = m + (n1 + n2).normalize() * 0.05
+                if not platte.isInside(probe, 1e-6, False):
+                    gewaehlt.append(e)
+    try:
+        platte = platte.makeChamfer(c, gewaehlt)
+    except Exception as ex:
+        App.Console.PrintWarning("  Fasen an D09 nicht möglich (%s), Arm ohne Fasen\n" % ex)
+    nabe = Part.makeCylinder(rn, w("FA_Nabe_X1") - (x2 - c - 0.01), V(x2 - c - 0.01, py, az), V(1, 0, 0))
+    einlauf = Part.makeCone(rl + c + 1, rl, c + 1, V(x0 - 1, ay, az), V(1, 0, 0))
+    return platte, nabe, einlauf
+
+
+def feature(name, form):
+    o = doc.addObject("Part::Feature", PFX + name)
+    o.Shape = form
+    o.setExpression("Placement.Base.x", "Param.Kopf_Pos")   # wie die Teile von Stand 4: mit dem Kopf in X
+    H._verstecken([o])
+    return o
+
+
+if not ZURUECK:
+    platte_v, nabe_v, einlauf_v = form_vorn()
+    ay, az = w("Achse_Y"), w("Achse_Z")
+    for n in NAMEN:
+        formen = [platte_v.copy(), nabe_v.copy(), einlauf_v.copy()]
+        if n == "hinten":                                # derselbe Arm, um 180° um die Spritzenachse gedreht
+            for f in formen:
+                f.rotate(V(0, ay, az), V(1, 0, 0), 180)
+        pl = feature("%s_platte" % n, formen[0])
+        nb = feature("%s_nabe" % n, formen[1])
+        ei = feature("%s_einlauf" % n, formen[2])
+        basis[n].Shapes = [pl, nb]
+        werkzeuge[n].Shapes = list(werkzeuge[n].Shapes) + [ei]
+    doc.recompute()
+
+    # ----------------------------------------------------------------------- Prüfung
+    def pruefe(text, wert, minimum, einheit="mm"):
+        if wert < minimum - 1e-6:
+            App.Console.PrintWarning("  ZU KNAPP  %-56s %6.2f %s (min. %.1f)\n" % (text, wert, einheit, minimum))
+        else:
+            App.Console.PrintMessage("  ok        %-56s %6.2f %s\n" % (text, wert, einheit))
+
+    App.Console.PrintMessage("D09 Stand 5:\n")
+    pruefe("Band oben an der flachen Stelle (radial)", w("FA_Oben") - az - w("FA_Band_Ri"), 1.5)
+    pruefe("Lippe oben an der flachen Stelle (radial)", w("FA_Oben") - az - w("FA_Lippe_Ri"), 3)
+    pruefe("Lücke zwischen den Armen kleiner als der Kolbenflansch (Sehne)",
+           w("Kolbenflansch_D") - 2 * w("FA_Band_Ri") * math.sin(math.radians((180 - w("FA_Bogen")) / 2)), 5)
+
+    zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+    zelle_gw = sh.getCellFromAlias("Greifer_Winkel")
+    alt_pos, alt_gw = sh.getContents(zelle_pos), sh.getContents(zelle_gw)
+    kopf = doc.getObject("D08_Antriebskopf")
+    a_v, a_h = arme["vorn"], arme["hinten"]
+    frei_ab = None
+    try:
+        sh.set(zelle_pos, "0")
+        sh.set(zelle_gw, "0")
+        doc.recompute()
+        bv, bh, bk = a_v.Shape.BoundBox, a_h.Shape.BoundBox, kopf.Shape.BoundBox
+        pruefe("Vorderer Arm geschlossen: Oberkante unter Kopf-Oberseite", bk.ZMax - bv.ZMax, 0)
+        pruefe("Arme geschlossen: vorn innerhalb der Kopf-Vorderseite (Y)", bv.YMin - bk.YMin, 0)
+        pruefe("Hinterer Arm geschlossen: Unterkante über Kopf-Unterkante", bh.ZMin - bk.ZMin, 0)
+        r = w("Kolbenflansch_D") / 2 + 0.3
+        x0_, x1_ = w("FA_X0") - 1, w("FA_X2")
+        weg = Part.makeCylinder(r, x1_ - x0_, V(x0_, ay, az), V(1, 0, 0)).fuse(
+            Part.makeBox(x1_ - x0_, 2 * r, 80, V(x0_, ay - r, az)))
+        for gw in range(20, 91):
+            sh.set(zelle_gw, str(gw))
+            doc.recompute()
+            if a_v.Shape.common(weg).Volume < 0.5 and a_h.Shape.common(weg).Volume < 0.5:
+                frei_ab = gw
+                break
+        sh.set(zelle_gw, "=FA_Offen")
+        doc.recompute()
+        z_offen = a_v.Shape.BoundBox.ZMax
+        y_offen = min(a_v.Shape.BoundBox.YMin, a_h.Shape.BoundBox.YMin)
+    finally:
+        sh.set(zelle_gw, alt_gw)
+        sh.set(zelle_pos, alt_pos)
+        doc.recompute()
+    if frei_ab is None:
+        App.Console.PrintWarning("  ZU KNAPP  Spritze lässt sich bis 90° Öffnung nicht nach oben herausheben\n")
+    else:
+        pruefe("Öffnungswinkel FA_Offen über dem nötigen Winkel (%d°)" % frei_ab, w("FA_Offen") - frei_ab, 5, "°")
+    App.Console.PrintMessage("  Info      offen (%g°): vorderer Arm %.1f mm über dem Kopf, vorn %.1f mm vor dem Kopf\n"
+                             % (w("FA_Offen"), z_offen - w("FK_Z1"), max(0.0, w("FK_Y0") - y_offen)))
+
+    alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+            if hasattr(o, "Shape") and not o.Label.startswith("K_Servo") and o not in (a_v, a_h)]
+    treffer = 0
+    try:
+        for gw_text, gw in (("geschlossen", "0"), ("offen", "=FA_Offen")):
+            sh.set(zelle_gw, gw)
+            for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+                sh.set(zelle_pos, pos)
+                doc.recompute()
+                for a in (a_v, a_h):
+                    for b in alle:
+                        try:
+                            if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                                continue
+                            v = a.Shape.common(b.Shape).Volume
+                        except Exception:
+                            continue
+                        if v > 1.0:
+                            treffer += 1
+                            App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s, %s Spritze: %s mit %s, %.1f mm³\n"
+                                                     % (gw_text, stellung, a.Label, b.Label, v))
+    finally:
+        sh.set(zelle_gw, alt_gw)
+        sh.set(zelle_pos, alt_pos)
+        doc.recompute()
+    if not treffer:
+        App.Console.PrintMessage("  ok        keine Überschneidungen (geschlossen und %g° offen, leere und volle Spritze)\n"
+                                 % w("FA_Offen"))
+    gleich = abs(a_v.Shape.Volume - a_h.Shape.Volume)
+    pruefe("Beide Arme gleich (Volumenunterschied in mm³, 0 = ok)", -gleich, -0.5, "mm³")
+    for a in (a_v, a_h):
+        if not a.Shape.isValid() or len(a.Shape.Solids) != 1:
+            App.Console.PrintWarning("  Form von %s ist ungültig oder mehrteilig, bitte melden\n" % a.Label)
+    bb = a_v.Shape.BoundBox
+    H.fertig("D09 Stand 5 fertig: Arm je %.1f x %.1f mm, Höhe %.1f mm (auf der Außenseite drucken), Bogen %g°, "
+             "geschlossen bündig mit dem Kopf, Fase %.1f. Rückbau mit ZURUECK = True."
+             % (bb.YLength, bb.ZLength, bb.XLength, w("FA_Bogen"), w("FA_Fase")))

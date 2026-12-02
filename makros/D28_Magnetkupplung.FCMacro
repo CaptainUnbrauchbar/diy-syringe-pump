@@ -1,0 +1,464 @@
+# -*- coding: utf-8 -*-
+# D28_Magnetkupplung.FCMacro – Magnetkupplung zwischen Servo und Greiferärmchen D09 (FreeCAD 1.1)
+#
+# Zweck (15.10.2026, Wunsch des Nutzers): Die Arme sitzen nicht mehr fest auf der Servowelle. Reißt jemand von Hand
+# am Arm, rutscht eine Magnetkupplung durch, statt das Getriebe des Servos zu zerstören. Lässt man los (oder fährt
+# das Servo auf), schnappt der Arm wieder in dieselbe Lage. Abschaltbar mit ZURUECK = True (Arme wie D09_Arme_5).
+#
+# Stand 2 (15.10.2026 nachts): Mitnehmer mit Flügel statt runder Scheibe. Die Scheibe Ø 20 reichte bis 12 mm an die
+# Spritzenachse, der Kolbenflansch (R 15) wäre beim Heranfahren des Kopfs an sie gestoßen. Vor der Druckfläche darf
+# alles, was sich um die Servowelle dreht, nur bis KU_Nabe_R rund sein (FK_Servo_Y - Flansch-Radius - Luft). Die zwei
+# Magnete sitzen deshalb in einem Flügel, der von der Spritze weg zeigt (KU_Fluegel_W, vorn nach vorn oben, hinten nach
+# hinten unten) und sich beim Öffnen weiter von ihr wegdreht. Zwischen den Magneten eine radiale V-Rippe statt der
+# Kegel. Prüfung neu: Weg des Flanschs beim Heranfahren (offen) und beim Herausheben.
+#
+# Variante „kompakt“ (29.10.2026, Wunsch des Nutzers): Am echten Aufbau stieß der Kolbenflansch beim Heranfahren an
+# die Arme, wenn die Spritze etwas schief lag. Engste Stelle waren die runden Naben um die Servowelle: Mitnehmer und
+# Arm vorn R 6,5 ließen dem Flansch (R 15) nur 0,7 mm je Seite, die Lagernabe hinten am Arm 1,65 mm; der
+# Öffnungswinkel ändert daran nichts. KU_Kompakt = 1: Nabe KU_Nabe_R_kompakt (4,5) und Lagerwand KU_Nabe_Wand_kompakt
+# (1,1), Magnete, Flügel, Rippe, Hülse und Schraube unverändert. KU_Kompakt = 0: Naben wie gedruckt (Stand 2).
+# STL der Variante kompakt mit der Endung _kompakt.
+#
+# Aufbau je Arm (Maße bei Magneten 6 x 2, KU_Mag_T = 3 für 6 x 3 geht auch):
+#   - D28_Huelse (weiß, versteckt): wird wie bisher die Nabe auf die Keilwelle gepresst (Bohrung FA_Presszug kleiner,
+#     KU_Huelse_Wand), reicht durch das Loch der Kopfwand bis 0,3 vor den Servodom. Vorn ein Sechskantstift KU_SW,
+#     der durch den Arm bis in den Mitnehmer reicht. Die Schulter (KU_Spiel_X hinter dem Absatz im Arm) begrenzt den Arm.
+#   - D28_Mitnehmer (weiß, außen vor dem Arm): runde Nabe KU_Nabe_R mit Flügel (Hülle aus Nabe und Magnetsitzen),
+#     sitzt auf dem Sechskant; die Schraube M2,5 x KU_Schraube_L (gemessen 15.10.2026: die Welle des MG90S hat ein
+#     Gewinde M2,5; Kopf bis Ø KU_Kopf_D x KU_Kopf_T, z. B. ISO 4762 oder ISO 7380) hält Mitnehmer und Hülse auf
+#     der Welle (wie früher die Hornschraube). Auf der Seite zum Arm zwei Magnete im Flügel (Abstand KU_Mag_R) und
+#     dazwischen eine Rastrippe (V, Flanke KU_Rippe_W).
+#   - Arm D09 (blau): dreht frei auf der Hülse (KU_Lager_Spiel), vorn derselbe Umriss wie der Mitnehmer (bündig),
+#     darin die Gegenmagnete und die Rastkerbe (KU_Rippe_H tief). Die alte Nabe in der Kopfwand entfällt.
+#   Betrieb: Magnete ziehen den Arm an den Mitnehmer, die Rippe sitzt in der Kerbe, der Arm folgt dem Servo starr.
+#   Reißt jemand am Arm, gleitet die Rippe aus der Kerbe (der Arm weicht KU_Rippe_H - 0,1 zum Kopf aus, Platz
+#   KU_Spiel_X und FA_Kopf_Luft), die Magnete lösen sich weich. Beim Loslassen ziehen sie den Arm zurück, die Rippe
+#   rastet wieder. Beim Aufziehen drückt der Kolbenflansch den Arm gegen den Mitnehmer: Die Kraft geht wie bisher über
+#   Schraube und Keilwelle, nicht über die Magnete.
+# Platz: Hinter dem Arm ist kein Platz (Servodom 1,3 mm hinter der Druckfläche), und eine Kupplung im Kopf würde beim
+# Aufziehen ausrasten (der Flansch zieht den Arm vom Kopf weg). Daher sitzt der Mitnehmer außen, und er ist ein eigenes
+# Teil, weil der Arm über den Stift muss.
+#
+# Montage: Magnete (Pol beachten: Mitnehmer und Arm müssen sich anziehen) mit Sekundenkleber in die Taschen, Arm auf
+# den Stift der Hülse stecken, Hülse in Geschlossen-Stellung des Servos auf die Welle pressen, Mitnehmer auf den
+# Sechskant (Flügel wie der Arm), Schraube M2,5 x 10 durch Mitnehmer und Hülse in die Welle (die mitgelieferte
+# Hornschraube M2,5 x etwa 3,5 ist zu kurz).
+# Druck (PETG): Hülse stehend auf der Seite zum Servo, Mitnehmer auf der Außenseite (Rippe oben), Arm wie bisher auf
+# der Außenseite (Kerbe und Magnettaschen unten, kurze Brücken).
+# Reihenfolge: nach D09_Arme_5. Nach jedem Lauf von D09_Greiferaermchen_4 oder D09_Arme_5 wiederholen.
+import os
+import sys
+import math
+import importlib
+import FreeCAD as App
+import Part
+
+ZURUECK = False                       # True: Kupplung entfernen, Arme wieder fest auf der Welle (D09_Arme_5)
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+PFX = "d28_"
+NAMEN = ("vorn", "hinten")
+basis = {n: doc.getObject("d09_arm_%s_basis" % n) for n in NAMEN}
+werkzeuge = {n: doc.getObject("d09_arm_%s_werkzeuge" % n) for n in NAMEN}
+arme = {n: doc.getObject("D09_Arm_%s" % n) for n in NAMEN}
+if None in list(basis.values()) + list(werkzeuge.values()) + list(arme.values()):
+    raise RuntimeError("Erst D09_Greiferaermchen_4 (und D09_Arme_5) ausführen.")
+TEILE = ["D28_Huelse_%s" % n for n in NAMEN] + ["D28_Mitnehmer_%s" % n for n in NAMEN] + \
+        ["K_Magnete_Kupplung_%s" % n for n in NAMEN]
+ALT = ["D28_Scheibe_%s" % n for n in NAMEN]          # Stand 1 (runde Scheibe)
+
+
+def entfernen(name):
+    o = doc.getObject(name)
+    if o is None:
+        return
+    for g in list(o.InList):
+        if g.isDerivedFrom("App::DocumentObjectGroup"):
+            g.removeObject(o)
+    if not o.InList:
+        doc.removeObject(name)
+
+
+# --------------------------------------------------------------------------- Rückbau (läuft immer zuerst)
+for n in NAMEN:
+    b = list(basis[n].Shapes)
+    if any(o.Name.startswith(PFX) for o in b):
+        rest = [o for o in b if not o.Name.startswith(PFX)]
+        stand5 = any(o.Name.startswith("d09s5_") for o in rest)
+        nb = doc.getObject(("d09s5_%s_nabe" if stand5 else "d09_%s_nabe") % n)
+        if nb is not None and nb not in rest:
+            rest.append(nb)
+        basis[n].Shapes = rest
+    wl = [o for o in werkzeuge[n].Shapes if not o.Name.startswith(PFX)]
+    if wl != list(werkzeuge[n].Shapes):
+        werkzeuge[n].Shapes = wl
+doc.recompute()
+for o in list(doc.Objects):
+    if o.Name.startswith(PFX) and not o.InList:
+        doc.removeObject(o.Name)
+for t in ALT:
+    entfernen(t)
+if ZURUECK:
+    for t in TEILE:
+        entfernen(t)
+    doc.recompute()
+    H.fertig("Magnetkupplung entfernt: Arme wieder fest auf der Servowelle (D09_Arme_5). Mit ZURUECK = False wieder "
+             "einschalten.")
+
+# --------------------------------------------------------------------------- Parameter
+if not ZURUECK:
+    m25_umstellen = H._zelle("KU_SW") is not None and H._zelle("KU_Schraube_D") is None   # Stand für M2 (bis 15.10.)
+    H.param_ergaenzen("Greiferärmchen D09: Magnetkupplung D28", [
+        ("KU_Mag_D", "6", "mm", "Magnetkupplung: Magnet Ø (Neodym, je Arm 2 in der Scheibe und 2 im Arm)", "Annahme"),
+        ("KU_Mag_T", "2", "mm", "Magnetkupplung: Magnet dick (6 x 2; 3 für 6 x 3 geht auch)", "Annahme"),
+        ("KU_Mag_Spiel", "0.1", "mm", "Magnetkupplung: Luft je Seite um den Magneten (Kleber)", "Annahme"),
+        ("KU_Mag_Versenkt", "0.1", "mm", "Magnetkupplung: Magnet liegt so weit unter der Fläche", "Annahme"),
+        ("KU_SW", "4.5", "mm", "Magnetkupplung: Sechskantstift der Hülse, Schlüsselweite (Wand um die M2,5)", "Annahme"),
+        ("KU_SW_T", "2", "mm", "Magnetkupplung: Sechskant steckt so tief in der Scheibe", "Annahme"),
+        ("KU_SW_Spiel", "0.1", "mm", "Magnetkupplung: Luft je Fläche im Sechskantloch der Scheibe", "Annahme"),
+        ("KU_Luft", "0.2", "mm", "Magnetkupplung: Luft zwischen Sechskant (Ecken) und Bohrung im Arm", "Annahme"),
+        ("KU_Huelse_Wand", "1.4", "mm", "Magnetkupplung: Wand der Hülse um die Keilwelle", "Annahme"),
+        ("KU_Lager_Spiel", "0.15", "mm", "Magnetkupplung: Luft des Arms auf der Hülse (radial)", "Annahme"),
+        ("KU_Nabe_Wand", "1.6", "mm", "Magnetkupplung: Wand der Armnabe um die Hülse", "Annahme"),
+        ("KU_Wand", "0.6", "mm", "Magnetkupplung: Wand zwischen Magnettasche und Bohrung", "Annahme"),
+        ("KU_Rand", "0.8", "mm", "Magnetkupplung: Wand außen um die Magnettaschen", "Annahme"),
+        ("KU_Boden", "0.8", "mm", "Magnetkupplung: Boden hinter den Magnettaschen", "Annahme"),
+        ("KU_Spiel_X", "0.5", "mm", "Magnetkupplung: Arm kann so weit zum Kopf ausweichen (Schulter der Hülse)", "Annahme"),
+        ("KU_Nabe_R", "6.5", "mm", "Magnetkupplung: runde Nabe von Mitnehmer und Arm (Flansch kommt beim Heranfahren "
+         "vorbei: höchstens FK_Servo_Y - Kolbenflansch_D / 2 - 0,7)", "Annahme"),
+        ("KU_Mag_R", "6.6", "mm", "Magnetkupplung: Abstand der Magnete von der Servowelle", "Annahme"),
+        ("KU_Fluegel_W", "115", "°", "Magnetkupplung: Richtung des Flügels mit den Magneten am vorderen Arm (YZ: 0° = zur "
+         "Spritzenachse, 90° = oben; hinten um 180° gedreht)", "Annahme"),
+        ("KU_Rippe_H", "0.5", "mm", "Magnetkupplung: Tiefe der Rastkerbe im Arm (Rippe am Mitnehmer 0,1 niedriger)", "Annahme"),
+        ("KU_Rippe_W", "30", "°", "Magnetkupplung: Flanke der Rastrippe gegen die Fläche (flach = rutscht früher)", "Annahme"),
+        ("KU_Steg", "0.8", "mm", "Magnetkupplung: Steg unter dem Schraubenkopf in der Scheibe", "Annahme"),
+        ("KU_Schraube_L", "10", "mm", "Magnetkupplung: Schraube M2,5 in die Servowelle, Länge unter Kopf", "Annahme"),
+        ("KU_Schraube_D", "2.5", "mm", "Magnetkupplung: Gewinde der Servowelle MG90S (gemessen 2,45: M2,5)", "gemessen"),
+        ("KU_Kopf_D", "5", "mm", "Magnetkupplung: Schraubenkopf bis Ø (ISO 7045/7380 Ø 4,7-5, ISO 4762 Ø 4,5)", "Annahme"),
+        ("KU_Kopf_T", "2.5", "mm", "Magnetkupplung: Schraubenkopf bis so hoch (ISO 4762 Zylinderkopf 2,5)", "Annahme"),
+        # Variante kompakt (29.10.2026): kleinere Naben, mehr Platz für den Kolbenflansch beim Heranfahren
+        ("KU_Kompakt", "1", "", "Magnetkupplung: 0 = Naben wie gedruckt (R 6,5, Lagerwand 1,6), 1 = kompakt (kleinere Naben, "
+         "STL mit Endung _kompakt); Wechsel: Wert ändern, D28_Magnetkupplung ausführen", "fest"),
+        ("KU_Nabe_R_kompakt", "4.5", "mm", "Magnetkupplung kompakt: runde Nabe von Mitnehmer und Arm (Wand um den "
+         "Schraubenkopf 1,75)", "Annahme"),
+        ("KU_Nabe_Wand_kompakt", "1.1", "mm", "Magnetkupplung kompakt: Wand der Armnabe um die Hülse", "Annahme"),
+    ], ueberschreiben=({"KU_SW": "4.5"} if m25_umstellen else None))
+    doc.recompute()
+w = H.wert
+V = App.Vector
+X = V(1, 0, 0)
+
+if not ZURUECK:
+    # ----------------------------------------------------------------------- Maße (vorderer Arm, geschlossen, Kopf_Pos 0)
+    ay, az = w("Achse_Y"), w("Achse_Z")
+    ys = ay - w("FK_Servo_Y")                       # Achse der vorderen Servowelle (Y)
+    x0, x2 = w("FA_X0"), w("FA_X2")                 # Außenseite des Arms = Kupplungsfläche, Rückseite des Arms
+    sw = w("KU_SW")
+    r_sk = sw / math.sqrt(3)                        # Umkreis des Sechskants
+    r_b1 = r_sk + w("KU_Luft")                      # Bohrung im Arm vorn (um den Sechskant)
+    r_mp = w("KU_Mag_D") / 2 + w("KU_Mag_Spiel")    # Magnettasche
+    t_m = w("KU_Mag_T") + w("KU_Mag_Versenkt")      # Tiefe der Magnettaschen
+    r_m = w("KU_Mag_R")                             # Abstand der Magnete von der Servowelle
+    KOMPAKT = int(round(w("KU_Kompakt"))) == 1
+    r_nb = w("KU_Nabe_R_kompakt") if KOMPAKT else w("KU_Nabe_R")   # runde Nabe von Mitnehmer und Arm
+    r_mr = r_mp + w("KU_Rand")                      # Sitz um einen Magneten (Hülle)
+    r_w = (w("Servo_Welle_D") - w("FA_Presszug")) / 2
+    r_h = r_w + w("KU_Huelse_Wand")                 # Hülse außen
+    r_b2 = r_h + w("KU_Lager_Spiel")                # Bohrung im Arm hinten (Lager)
+    r_n = r_b2 + (w("KU_Nabe_Wand_kompakt") if KOMPAKT else w("KU_Nabe_Wand"))   # Armnabe hinten (bis zur Rückseite)
+    x_a = x0 + t_m + w("KU_Boden")                  # Ende des Kupplungsteils am Arm = Absatz der Armbohrung
+    x_sh = x_a + w("KU_Spiel_X")                    # Schulter der Hülse
+    x_n1 = w("FA_Nabe_X1")                          # Hülse endet 0,3 vor dem Servodom
+    x_welle = w("FK_Servo_X") - w("Servo_Dom_H") - w("Servo_Welle_L")      # Spitze der Servowelle
+    x_bohr = max(w("FA_Bohr_X0"), x_sh)             # Keilwellenbohrung ab hier
+    x_st1 = x0 - w("KU_SW_T")                       # Stirn des Sechskants = Grund des Sechskantlochs
+    x_st0 = x_st1 - w("KU_Steg")                    # Auflage des Schraubenkopfs
+    kopf_r, kopf_t = w("KU_Kopf_D") / 2 + 0.25, w("KU_Kopf_T") + 0.1
+    r_sl = (w("KU_Schraube_D") + 0.2) / 2              # Durchgang der Schraube
+    x_s0 = min(x_st0 - kopf_t, x0 - t_m - w("KU_Boden"))   # Außenseite des Mitnehmers
+    rh, rw = w("KU_Rippe_H"), math.radians(w("KU_Rippe_W"))
+    psi = math.radians(w("KU_Fluegel_W"))
+    F = w("FA_Fase")
+    # Magnete links und rechts der Rippe: halbe Sehne = Tasche + 0,5 + halbe Breite der Kerbe
+    halb = r_mp + 0.5 + rh / math.tan(rw)
+    if halb >= r_m:
+        raise RuntimeError("KU_Mag_R zu klein für zwei Magnete und die Rippe dazwischen")
+    delta = math.asin(halb / r_m)
+
+    def punkt(r, a):
+        """(Y, Z) im Abstand r von der vorderen Servowelle in Richtung a (Bogenmaß, 0 = +Y, 90° = +Z)."""
+        return ys + r * math.cos(a), az + r * math.sin(a)
+
+    MAG = [punkt(r_m, psi - delta), punkt(r_m, psi + delta)]
+
+    def zyl(r, xa, xb, y=None, z=None):
+        return Part.makeCylinder(r, xb - xa, V(xa, ys if y is None else y, az if z is None else z), X)
+
+    def sechskant(sw_, xa, xb):
+        r_ = sw_ / math.sqrt(3)
+        pts = [V(xa, ys + r_ * math.sin(math.radians(60 * i)), az + r_ * math.cos(math.radians(60 * i))) for i in range(6)]
+        return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(xb - xa, 0, 0))
+
+    def huelle(xa, xb):
+        """Prisma zwischen X = xa und xb: konvexe Hülle aus Nabe (r_nb) und den beiden Magnetsitzen (r_mr)."""
+        kreise = [(ys, az, r_nb), (MAG[0][0], MAG[0][1], r_mr), (MAG[1][0], MAG[1][1], r_mr)]   # gegen den Uhrzeigersinn
+        pts = []
+        for i in range(3):
+            (y1, z1, r1), (y2, z2, r2) = kreise[i], kreise[(i + 1) % 3]
+            lg = math.hypot(y2 - y1, z2 - z1)
+            ey, ez = (y2 - y1) / lg, (z2 - z1) / lg
+            k = (r1 - r2) / lg
+            q = math.sqrt(1 - k * k)
+            my, mz = k * ey + q * ez, k * ez - q * ey          # äußere Tangente (rechts der Laufrichtung)
+            pts += [V(xa, y1 + r1 * my, z1 + r1 * mz), V(xa, y2 + r2 * my, z2 + r2 * mz)]
+        teile = [Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(xb - xa, 0, 0))]
+        teile += [Part.makeCylinder(r_, xb - xa, V(xa, y_, z_), X) for y_, z_, r_ in kreise]
+        return teile[0].multiFuse(teile[1:]).removeSplitter()
+
+    def fase_ebene(form, x_ebene, c):
+        """Fase c an allen Außenkanten in der Ebene X = x_ebene."""
+        kanten = [e for e in form.Edges if abs(e.BoundBox.XMin - x_ebene) < 1e-4 and abs(e.BoundBox.XMax - x_ebene) < 1e-4]
+        try:
+            return form.makeChamfer(c, kanten) if kanten else form
+        except Exception as ex:
+            App.Console.PrintWarning("  Hinweis: Fase an der Kupplung nicht möglich (%s)\n" % ex)
+            return form
+
+    def rippe(x_fuss, hoehe, r0, r1, ueber=0.0):
+        """V-Prisma entlang der Flügelachse von r0 bis r1: Fuß bei x_fuss (ueber weiter nach -X), Spitze bei x_fuss + hoehe."""
+        b = (hoehe + ueber) / math.tan(rw)
+        ey, ez = math.cos(psi), math.sin(psi)
+        ty, tz = -ez, ey
+        y0_, z0_ = punkt(r0, psi)
+        pts = [V(x_fuss - ueber, y0_ + b * ty, z0_ + b * tz), V(x_fuss - ueber, y0_ - b * ty, z0_ - b * tz),
+               V(x_fuss + hoehe, y0_, z0_)]
+        return Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(0, (r1 - r0) * ey, (r1 - r0) * ez))
+
+    r_rippe0 = r_b1 + 0.5                              # Rippe von der Bohrung …
+    r_rippe1 = r_m * math.cos(delta) + r_mr - 0.8      # … bis kurz vor den Rand des Flügels
+    # Mitnehmer
+    mitnehmer = fase_ebene(huelle(x_s0, x0), x_s0, F)
+    mitnehmer = mitnehmer.fuse(rippe(x0, rh - 0.1, r_rippe0, r_rippe1, ueber=0.01))
+    mitnehmer = mitnehmer.cut([zyl(r_mp, x0 - t_m, x0 + 1, y, z) for y, z in MAG] +
+                              [sechskant(sw + 2 * w("KU_SW_Spiel"), x_st1, x0 + 1),
+                               zyl(r_sl, x_s0 - 1, x_st1 + 0.5), zyl(kopf_r, x_s0 - 1, x_st0)]).removeSplitter()
+    # Hülse
+    huelse = zyl(r_h, x_sh, x_n1).fuse(sechskant(sw, x_st1, x_sh + 0.01))
+    huelse = huelse.cut([zyl(r_sl, x_st1 - 1, x_bohr + 0.5), zyl(r_w, x_bohr, x_n1 + 1),
+                         Part.makeCone(r_w, r_w + 0.4, 0.4, V(x_n1 - 0.4, ys, az), X)]).removeSplitter()
+    # Arm: Kupplungsteil vorn (Umriss wie der Mitnehmer) und Nabe (Grundkörper), Werkzeuge
+    arm_plus = fase_ebene(huelle(x0, x_a), x_a, F).fuse(zyl(r_n, x0, x2)).removeSplitter()
+    arm_minus = [zyl(r_b1, x0 - 1, x_a + 0.01), zyl(r_b2, x_a, x2 + 1)]
+    arm_minus += [zyl(r_mp, x0 - 1, x0 + t_m, y, z) for y, z in MAG]
+    arm_minus += [rippe(x0, rh, r_rippe0 - 0.3, r_rippe1 + 0.3, ueber=0.5)]
+    arm_minus = arm_minus[0].multiFuse(arm_minus[1:]).removeSplitter()
+    # Magnete
+    magnete = Part.makeCompound([zyl(w("KU_Mag_D") / 2, x0 - w("KU_Mag_Versenkt") - w("KU_Mag_T"),
+                                     x0 - w("KU_Mag_Versenkt"), y, z) for y, z in MAG] +
+                                [zyl(w("KU_Mag_D") / 2, x0 + w("KU_Mag_Versenkt"),
+                                     x0 + w("KU_Mag_Versenkt") + w("KU_Mag_T"), y, z) for y, z in MAG])
+
+    # ----------------------------------------------------------------------- Objekte
+    def gedreht(form, n):
+        f = form.copy()
+        if n == "hinten":                           # wie D09_Arme_5: hinterer Arm = vorderer um 180° um die Spritzenachse
+            # Drehung in die Geometrie übernehmen (copy=True): Ein bloßes Shape-Placement würde drehteil() überschreiben
+            m = App.Placement(V(0, 0, 0), App.Rotation(X, 180), V(0, ay, az)).toMatrix()
+            f = f.transformShape(m, True) or f
+            if f.Placement.Rotation.Angle > 1e-9:
+                raise RuntimeError("Drehung des hinteren Teils nicht in die Geometrie übernommen")
+        return f
+
+    def hilfsform(name, form):
+        o = doc.addObject("Part::Feature", PFX + name)
+        o.Shape = form
+        o.setExpression("Placement.Base.x", "Param.Kopf_Pos")
+        H._verstecken([o])
+        return o
+
+    def drehteil(name, form, n, gruppe, farbe):
+        """Teil, das sich mit dem Servo dreht (Placement wie die Arme aus D09_Greiferaermchen_4)."""
+        o = doc.getObject(name)
+        if o is None:
+            o = doc.addObject("Part::Feature", name)
+        o.Shape = form
+        o.Label = name
+        yp = "(Param.Achse_Y %s Param.FK_Servo_Y)" % ("-" if n == "vorn" else "+")
+        o.Placement = App.Placement(V(0, 0, 0), App.Rotation(X, 0))
+        o.setExpression("Placement.Rotation.Angle", "Param.Greifer_Winkel")
+        o.setExpression("Placement.Base.x", "Param.Kopf_Pos")
+        o.setExpression("Placement.Base.y", "%s * (1 - cos(Param.Greifer_Winkel)) + Param.Achse_Z * sin(Param.Greifer_Winkel)"
+                        % yp)
+        o.setExpression("Placement.Base.z", "Param.Achse_Z * (1 - cos(Param.Greifer_Winkel)) - %s * sin(Param.Greifer_Winkel)"
+                        % yp)
+        g = H.gruppe(gruppe)
+        if o not in g.Group:
+            g.addObject(o)
+        H._faerben(o, farbe)
+        H._sichtbar(o, True)
+        return o
+
+    WEISS = (0.96, 0.96, 0.94)
+    neu = {}
+    for n in NAMEN:
+        plus_o = hilfsform("%s_armscheibe" % n, gedreht(arm_plus, n))
+        minus_o = hilfsform("%s_armwerkzeug" % n, gedreht(arm_minus, n))
+        nb_alt = [o for o in basis[n].Shapes if o.Name in ("d09s5_%s_nabe" % n, "d09_%s_nabe" % n)]
+        basis[n].Shapes = [o for o in basis[n].Shapes if o not in nb_alt] + [plus_o]
+        werkzeuge[n].Shapes = list(werkzeuge[n].Shapes) + [minus_o]
+        neu[n] = (drehteil("D28_Huelse_%s" % n, gedreht(huelse, n), n, "02_Druckteile", WEISS),
+                  drehteil("D28_Mitnehmer_%s" % n, gedreht(mitnehmer, n), n, "02_Druckteile", WEISS),
+                  drehteil("K_Magnete_Kupplung_%s" % n, gedreht(magnete, n), n, "01_Kaufteile", (0.55, 0.56, 0.58)))
+    doc.recompute()
+
+    # ----------------------------------------------------------------------- Prüfung
+    def pruefe(text, wert, minimum, einheit="mm"):
+        if wert < minimum - 1e-6:
+            App.Console.PrintWarning("  ZU KNAPP  %-60s %6.2f %s (min. %.2f)\n" % (text, wert, einheit, minimum))
+        else:
+            App.Console.PrintMessage("  ok        %-60s %6.2f %s\n" % (text, wert, einheit))
+
+    App.Console.PrintMessage("\nMagnetkupplung D28 (Stand 2%s: Nabe R %.1f, Lagernabe R %.2f, Flügel %g°, Magnete %g x %g in "
+                             "%.1f mm Abstand, %.0f° auseinander):\n"
+                             % (", Variante kompakt" if KOMPAKT else "", r_nb, r_n, w("KU_Fluegel_W"), w("KU_Mag_D"),
+                                w("KU_Mag_T"), r_m, 2 * math.degrees(delta)))
+    x_stange = w("Kopf_Flaeche_X") - w("Kolbenflansch_T") - w("Kolbenstange_Flansch_L")   # ab hier ist die Stange breit
+    pruefe("Nabe bis Kolbenflansch beim Heranfahren (radial, jede Drehlage)",
+           w("FK_Servo_Y") - r_nb - w("Kolbenflansch_D") / 2, 0.6)
+    pruefe("Armnabe hinten bis Kolbenflansch (radial, jede Drehlage)",
+           w("FK_Servo_Y") - r_n - (w("Kolbenflansch_D") / 2 + w("FA_Band_Luft")), 0.5)
+    pruefe("Nabe bis breiter Kolbenstange (radial, jede Drehlage)", w("FK_Servo_Y") - r_nb - w("Kolbenstange_D") / 2, 0.8)
+    pruefe("Kupplungsteil am Arm endet vor dem Kolbenflansch (X)", (w("Kopf_Flaeche_X") - w("Kolbenflansch_T")) - x_a, 0.5)
+    pruefe("Magnettasche bis Bohrung im Arm (Wand)", r_m - r_mp - r_b1, 0.5)
+    pruefe("Magnettaschen bis Rastkerbe (Wand, je Seite)", r_m * math.sin(delta) - r_mp - rh / math.tan(rw), 0.5)
+    pruefe("Rastrippe: Länge (radial)", r_rippe1 - r_rippe0, 3.0)
+    pruefe("Boden der Magnettasche im Arm vor der Lagerbohrung (X)", x_a - (x0 + t_m), 0.8)
+    pruefe("Boden der Magnettasche im Mitnehmer (X)", (x0 - t_m) - x_s0, 0.8)
+    pruefe("Sechskant: Wand um die Schraube (Schlüsselweite)", sw / 2 - r_sl, 0.8)
+    pruefe("Mitnehmer: Wand um den Schraubenkopf bis Magnettasche (radial)", r_m - r_mp - kopf_r, 0.6)
+    pruefe("Hülse: Wand um die Keilwelle", r_h - r_w, 1.2)
+    pruefe("Nabe: Wand um den Schraubenkopf (radial)", r_nb - kopf_r, 1.2)
+    pruefe("Nabe: Wand um das Sechskantloch (Ecken)", r_nb - (sw + 2 * w("KU_SW_Spiel")) / math.sqrt(3), 1.2)
+    pruefe("Armnabe hinten: Wand um die Hülse", r_n - r_b2, 1.0)
+    pruefe("Hülse im Loch der Kopfwand (radial)", w("FK_Loch_D") / 2 - r_h, 0.3)
+    pruefe("Lager: Arm auf der Hülse (Länge X)", x2 - x_sh, 2.5)
+    pruefe("Keilwelle steckt in der Hülse (X)", x_n1 - max(x_bohr, x_welle), 3.0)
+    pruefe("Rippe kommt ganz aus der Kerbe: Platz an der Schulter (X)", w("KU_Spiel_X") - (rh - 0.1), 0.05)
+    pruefe("Rippe kommt ganz aus der Kerbe: Band bis Kopf (X)", w("FA_Kopf_Luft") - (rh - 0.1), 0.05)
+    eingriff = x_st0 + w("KU_Schraube_L") - x_welle
+    pruefe("Schraube M%g x %g greift in die Servowelle" % (w("KU_Schraube_D"), w("KU_Schraube_L")), eingriff, 2.0)
+    if eingriff > w("Servo_Welle_L") + 0.5:
+        App.Console.PrintWarning("  ZU KNAPP  Schraube zu lang? %.1f mm in der Welle (Gewinde der Welle prüfen)\n" % eingriff)
+    # Haltemoment grob: Magnetpaar 6 x 2 (N42–N52) mit 0,2 mm Luft etwa 5 N, Reibung PETG 0,3, Rippe auf halber Länge
+    f_ax = 2 * 5.0 * (w("KU_Mag_T") / 2) ** 0.5
+    m_rutsch = f_ax * math.tan(rw + math.atan(0.3)) * (r_rippe0 + r_rippe1) / 2 / 1000
+    App.Console.PrintMessage("  Info      rutscht ab etwa %.2f Nm (Servo SG90/MG90S hält 0,18–0,22 Nm), am Band des Arms "
+                             "etwa %.0f N Handkraft\n" % (m_rutsch, m_rutsch * 1000 / (w("FK_Servo_Y"))))
+
+    # Formen
+    alle_eigenen = [o for n in NAMEN for o in neu[n]] + [arme[n] for n in NAMEN]
+    for o in alle_eigenen:
+        s = o.Shape
+        anzahl = 4 if o.Label.startswith("K_") else 1
+        if s.isNull() or not s.isValid() or len(s.Solids) != anzahl:
+            App.Console.PrintWarning("  Form von %s ungültig oder unerwartet viele Körper (%d)\n" % (o.Label, len(s.Solids)))
+
+    # Wege der Spritze bei offenen Armen (Kopf_Pos 0):
+    #   Heranfahren: Kolbenflansch (R + 0,3) kommt entlang X von weit vorn bis an die Druckfläche, durch Mitnehmer und Arme.
+    #   Herausheben: Flansch in Endlage und Kolbenstange (schmal am Flansch, davor breit) gehen nach oben.
+    zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+    zelle_gw = sh.getCellFromAlias("Greifer_Winkel")
+    alt_pos, alt_gw = sh.getContents(zelle_pos), sh.getContents(zelle_gw)
+    rf, rs = w("Kolbenflansch_D") / 2 + 0.3, w("Kolbenstange_D_Flansch") / 2 + 0.3
+    rs2 = w("Kolbenstange_D") / 2 + 0.3
+    xf0, xf1 = w("Kopf_Flaeche_X") - w("Kolbenflansch_T"), w("Kopf_Flaeche_X")
+    xv = x_s0 - 5                                    # vor dem Mitnehmer
+    wege = {
+        "Heranfahren": Part.makeCylinder(rf, xf1 - xv, V(xv, ay, az), X),
+        "Herausheben": Part.makeCylinder(rf, xf1 - xf0, V(xf0, ay, az), X).fuse([
+            Part.makeBox(xf1 - xf0, 2 * rf, 80, V(xf0, ay - rf, az)),
+            Part.makeCylinder(rs, xf0 - x_stange, V(x_stange, ay, az), X),
+            Part.makeBox(xf0 - x_stange, 2 * rs, 80, V(x_stange, ay - rs, az)),
+            Part.makeCylinder(rs2, x_stange - xv, V(xv, ay, az), X),
+            Part.makeBox(x_stange - xv, 2 * rs2, 80, V(xv, ay - rs2, az))]),
+    }
+    treffer = 0
+    try:
+        sh.set(zelle_pos, "0")
+        sh.set(zelle_gw, "=FA_Offen")
+        doc.recompute()
+        for name_w, weg in wege.items():
+            treffer = 0
+            for o in alle_eigenen:
+                if o.Label.startswith("K_"):
+                    continue
+                v = o.Shape.common(weg).Volume
+                if v > 0.1:
+                    treffer += 1
+                    App.Console.PrintWarning("  ZU KNAPP  %s: %s steht bei %g° offen im Weg der Spritze (%.1f mm³)\n"
+                                             % (name_w, o.Label, w("FA_Offen"), v))
+            if not treffer:
+                App.Console.PrintMessage("  ok        %-60s frei\n" % ("%s bei %g° offen (Arme, Mitnehmer, Hülsen)"
+                                                                         % (name_w, w("FA_Offen"))))
+    finally:
+        sh.set(zelle_gw, alt_gw)
+        sh.set(zelle_pos, alt_pos)
+        doc.recompute()
+
+    # Überschneidungen (geschlossen und offen, leere und volle Spritze); Hülse sitzt auf der Servowelle (Presssitz)
+    pruefteile = [o for o in alle_eigenen if not o.Label.startswith("K_")]
+    andere = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+              if hasattr(o, "Shape") and o.Shape.Solids and o not in pruefteile]
+    treffer = 0
+    gesehen = set()
+    try:
+        for gw_text, gw in (("geschlossen", "0"), ("halb offen", "=FA_Offen / 2"), ("offen", "=FA_Offen")):
+            sh.set(zelle_gw, gw)
+            for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+                sh.set(zelle_pos, pos)
+                doc.recompute()
+                for a in pruefteile:
+                    for b in andere + [p for p in pruefteile if p is not a]:
+                        key = tuple(sorted((a.Label, b.Label))) + (gw_text, stellung)
+                        if key in gesehen:
+                            continue
+                        gesehen.add(key)
+                        if a.Label.startswith("D28_Huelse") and b.Label.startswith("K_Servo"):
+                            continue
+                        try:
+                            if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                                continue
+                            v = a.Shape.common(b.Shape).Volume
+                        except Exception:
+                            continue
+                        if v > 0.2:
+                            treffer += 1
+                            App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s, %s Spritze: %s mit %s, %.2f mm³\n"
+                                                     % (gw_text, stellung, a.Label, b.Label, v))
+    finally:
+        sh.set(zelle_gw, alt_gw)
+        sh.set(zelle_pos, alt_pos)
+        doc.recompute()
+    if not treffer:
+        App.Console.PrintMessage("  keine Überschneidungen (geschlossen, halb und %g° offen, leere und volle Spritze)\n"
+                                 % w("FA_Offen"))
+    H.fertig("Magnetkupplung D28 (Stand 2, Flügel%s): Hülse und Mitnehmer je Arm, 4 Magnete %g x %g je Arm, Schraube M%g x %g. "
+             "Arme drehen frei auf der Hülse. Zurück mit ZURUECK = True."
+             % (", Variante kompakt" if KOMPAKT else "", w("KU_Mag_D"), w("KU_Mag_T"), w("KU_Schraube_D"), w("KU_Schraube_L")))

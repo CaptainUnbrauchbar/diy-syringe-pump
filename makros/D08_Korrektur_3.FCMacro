@@ -1,0 +1,310 @@
+# -*- coding: utf-8 -*-
+# D08_Korrektur_3.FCMacro – Stangenklemme des Antriebskopfs: Prismensitz, TPU-Polster, Spalt 1 mm (FreeCAD 1.1)
+#
+# Zweck (30.10.2026, Wunsch des Nutzers): Die Klemme zwischen Antriebskopf D08 und Klemmdeckel soll das Rohr so fest
+# wie möglich gegen Verdrehen halten, wie die Stangenklemme des Mitnehmers D05 seit D05_Korrektur_4. Bisher: runde
+# Bohrung in beiden Hälften (Klemmlänge 21 mm), 4 x M3 x 12, Spalt 0,5, dazu ein Querstift M3 x 5 von unten (dafür
+# müsste das Rohr angebohrt werden). Das Rohr bleibt wie beim Mitnehmer unbearbeitet.
+#
+# Neu (Haltemoment grob das 1,6-Fache ohne Polster, mit Polstern etwa das 4- bis 5-Fache):
+#   - Spalt FK_Spalt 1,0 statt 0,5: Ein Streifen von 1,0 mm um die Fuge wird aus Kopf und Deckel entfernt (je 0,25
+#     mehr). Bleibt der Spalt nach dem Anziehen offen, geht die ganze Schraubenkraft ins Rohr. Die Löcher der
+#     Gewindeeinsätze im Kopf werden um 0,55 vertieft (Einsatz bündig mit der neuen Unterseite).
+#   - Prismensitz statt runder Bohrung: Sechskant mit Schlüsselweite Stange_D, Spitzen an der Fuge. Das Rohr liegt in
+#     jeder Hälfte an zwei Schrägen 60° gegen die Klemmrichtung an; sie drücken mit der doppelten Schraubenkraft aufs
+#     Rohr (runde Bohrung 1,27-fach). Außen begrenzt auf FK_Prisma_R (Wand zu den Gewindeeinsätzen), oben und unten
+#     FK_Scheitel_Luft, damit das Rohr dort nicht aufliegt.
+#   - TPU-Polster (FK_KP = 1): in jeder Schräge eine Tasche mit einem Streifen TPU 95A (FK_KP_L x _B x _T), der
+#     FK_KP_Ueber über die Schräge steht. Fast die ganze Klemmlänge (17 von 21 mm, beim Mitnehmer 9,5): mehr Fläche
+#     gibt bei gleichem Überstand mehr Andruck. Höhere Reibung (µ ≈ 0,5–0,7 statt 0,2) und Federweg, damit die
+#     Klemmkraft bleibt, wenn sich der Kunststoff setzt. Taschen FK_KP_Press schmaler (halten die Streifen).
+#     FK_KP = 0: reiner Prismensitz.
+#   - Querstift: FK_Querstift = 0 (Vorgabe) lässt Kernloch und Senkung im Deckel weg (Rohr bleibt ganz). Mit 1 bleibt
+#     er wie in D08_Antriebskopf_3 (Formschluss, Rohr anbohren, Anleitung dort).
+#   Die vier Klemmschrauben M3 x 12 bleiben (für mehr ist auf 21 mm Klemmlänge kein Platz zwischen den Köpfen).
+#   Beim Fördern drückt das Rohrende weiter auf die Schulter im Kopf; die Polster tragen nur das Verdrehen und den Zug
+#   beim Aufziehen.
+#
+# Montage:
+#   1. Die 4 Gewindeeinsätze M3 von unten in den Kopf einschmelzen, bündig mit der Unterseite (Loch 0,55 tiefer als
+#      bisher). Aufgequollenen Kunststoff an den Polstertaschen entfernen (Wand knapp 1 mm).
+#   2. Die vier TPU-Streifen D08_Polster_* in die Taschen drücken (zwei oben im Kopf, zwei im Deckel).
+#   3. Rohr bis an die Schulter einschieben, Kabel wie bisher durch die Klappe.
+#   4. Deckel von unten ansetzen, 4 x M3 x 12 Zylinderkopf (ISO 4762) gleichmäßig über Kreuz anziehen. Mit Polstern
+#      liegt der Deckel beim Ansetzen etwa 2,2 mm unter dem Kopf; fest anziehen, der Spalt soll überall gleich und nicht
+#      unter 1 mm sein.
+#   5. Köpfe markieren, nach einem Tag nachziehen und nach einer Woche prüfen.
+#
+# Druck: Kopf und Deckel wie bisher (Kopf auf der Druckfläche, der Sechskant steht dann senkrecht; Deckel auf seiner
+# Unterseite, die Schrägen sind 30° gegen die Senkrechte, ohne Stützen); am besten in PETG wie D05. Polster aus
+# TPU 95A flach, 100 % Füllung; die vier STL sind gleich, ein paar Ersatzstreifen mitdrucken.
+#
+# Reihenfolge: nach D08_Form_Flachpult. Nach jedem Lauf von D08_Antriebskopf_3, D08_Korrektur_1, D22_Druckpolster
+# oder D08_Form_Flachpult wiederholen (die ersten zwei legen die Werkzeuglisten neu an).
+import sys, importlib, math
+import FreeCAD as App
+import os
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+kopf = doc.getObject("D08_Antriebskopf")
+deckel = doc.getObject("D08_Klemmdeckel")
+wz_kopf = doc.getObject("d08_antriebskopf_werkzeuge")
+wz_deckel = doc.getObject("d08_klemmdeckel_werkzeuge")
+if None in (kopf, deckel, wz_kopf, wz_deckel) or doc.getObject("d08g_deckel_form") is None:
+    raise RuntimeError("Erst D08_Antriebskopf_3, D08_Korrektur_1, D22_Druckpolster und D08_Form_Flachpult ausführen.")
+
+H.param_ergaenzen("Antriebskopf D08, Korrektur 3 (Stangenklemme: Prismensitz, TPU-Polster)", [
+    ("FK_Spalt", "1", "mm", "Stangenklemme: Spalt Kopf - Klemmdeckel (D08_Korrektur_3; die Formen teilen bei "
+     "Stange_Z ± FK_Klemm_Spalt / 2, der Rest wird abgetragen)", "Annahme"),
+    ("FK_Prisma_R", "6.4", "mm", "Stangenklemme: Prismensitz (Sechskant SW Stange_D, Anlage 60° gegen die "
+     "Klemmrichtung), außen auf diesen Radius begrenzt (Wand zu den Einsätzen)", "Annahme"),
+    ("FK_Scheitel_Luft", "0.2", "mm", "Stangenklemme: Luft am Scheitel oben und unten (Rohr liegt nur an den Schrägen)",
+     "Annahme"),
+    ("FK_Scheitel_B", "4", "mm", "Stangenklemme: Breite der Scheitelluft (Y)", "Annahme"),
+    ("FK_KP", "1", "", "Stangenklemme: TPU-Polster im Prismensitz, 1 = vier Taschen und Streifen, 0 = ohne (danach "
+     "D08_Korrektur_3 erneut ausführen)", "Annahme"),
+    ("FK_KP_L", "17", "mm", "Stangenklemme: TPU-Polster, Länge (X; Klemmlänge 21)", "Annahme"),
+    ("FK_KP_B", "3", "mm", "Stangenklemme: TPU-Polster, Breite (quer zur Stange, in der Schräge)", "Annahme"),
+    ("FK_KP_T", "1", "mm", "Stangenklemme: TPU-Polster, Dicke", "Annahme"),
+    ("FK_KP_Ueber", "0.3", "mm", "Stangenklemme: TPU-Polster, Überstand über die Schräge (beim Klemmen zusammengedrückt)",
+     "Annahme"),
+    ("FK_KP_Press", "0.1", "mm", "Stangenklemme: Tasche so viel schmaler als der Streifen (hält ihn)", "Annahme"),
+    ("FK_Klemm_Schraube_L", "12", "mm", "Stangenklemme: M3 x Länge (Zylinderkopf ISO 4762), von unten in die Einsätze",
+     "fest"),
+    ("FK_Querstift", "0", "", "Stangenklemme: Querstift M3 x FK_Stift_L von unten, 1 = ja (Rohr anbohren), 0 = nein "
+     "(seit D08_Korrektur_3, Rohr bleibt ganz)", "fest"),
+])
+zelle = H._zelle("FK_Klemm_Spalt")
+if zelle is not None:
+    sh.set("A%d" % H._zeile(zelle), "Lage der Fuge Kopf/Klemmdeckel (Stange_Z ± FK_Klemm_Spalt / 2); Spalt selbst "
+           "seit D08_Korrektur_3: FK_Spalt")
+doc.recompute()
+w = H.wert
+POLSTER = w("FK_KP") > 0.5
+STIFT = w("FK_Querstift") > 0.5
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    """X-Ausdruck für ein bewegtes Teil."""
+    return "(%s)%s" % (ausdr, K)
+
+
+X0, XT = "§FK_X0", "§FK_X_T"
+ZS, YS = "§Stange_Z", "§Stange_Y"
+ENDE = "§Kopf_Flaeche_X + §Stange_Kopf_Tiefe"         # Rohrende = Schulter im Kopf
+PX = "(%s + %s) / 2" % (X0, ENDE)                       # Mitte der Klemmlänge
+SITZ_L = "%s - %s + 1" % (ENDE, X0)                     # wie die runde Bohrung d08_stange: X0 - 1 bis Rohrende
+POLSTER_LAGE = (("vo", -60.0), ("ho", 60.0), ("vu", -120.0), ("hu", 120.0))   # Winkel von +Z, + = hinten (+Y)
+KLEMM = [(x("%s + 5" % X0), "%s %s §FK_Klemm_Schraube_Y" % (YS, s)) for s in ("-", "+")] + \
+        [(x("%s - 5" % ENDE), "%s %s §FK_Klemm_Schraube_Y" % (YS, s)) for s in ("-", "+")]   # wie D08_Antriebskopf_3
+
+
+def schraeg(name, phi, laenge, breite, r0, dicke, x0):
+    """Quader in der Schräge des Prismensitzes (wie D05_Korrektur_4): Dicke entlang der Anlagerichtung phi (Grad von
+    +Z) ab Radius r0 um die Stangenachse, Breite quer dazu (mittig), Länge in X ab x0."""
+    s, c = math.sin(math.radians(phi)), math.cos(math.radians(phi))
+    b = H.teil("Part::Box", name)
+    b.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation(App.Vector(1, 0, 0), -phi))
+    H.ausdruck(b, "Placement.Base.x", x0)
+    H.ausdruck(b, "Placement.Base.y", "%s - (%s) / 2 * (%.7f) + (%s) * (%.7f)" % (YS, breite, c, r0, s))
+    H.ausdruck(b, "Placement.Base.z", "%s + (%s) / 2 * (%.7f) + (%s) * (%.7f)" % (ZS, breite, s, r0, c))
+    H.ausdruck(b, "Length", laenge)
+    H.ausdruck(b, "Width", breite)
+    H.ausdruck(b, "Height", dicke)
+    return b
+
+
+# --------------------------------------------------------------------------- Prismensitz (beide Hälften)
+sk = H.teil("Part::Prism", "d08k3_sechskant")
+sk.Polygon = 6
+sk.Placement = App.Placement(App.Vector(0, 0, 0), H.ROT_X.multiply(App.Rotation(App.Vector(0, 0, 1), 30)))
+H.ausdruck(sk, "Placement.Base.x", x("%s - 1" % X0))
+H.ausdruck(sk, "Placement.Base.y", YS)
+H.ausdruck(sk, "Placement.Base.z", ZS)
+H.ausdruck(sk, "Circumradius", "§Stange_D / sqrt(3)")
+H.ausdruck(sk, "Height", SITZ_L)
+rund = H.zyl_x("d08k3_sitz_rund", "§FK_Prisma_R", SITZ_L, x("%s - 1" % X0), YS, ZS)
+sitz = H.teil("Part::Common", "d08k3_sitz")
+sitz.Base = sk
+sitz.Tool = rund
+scheitel = H.quader("d08k3_scheitel", SITZ_L, "§FK_Scheitel_B", "§Stange_D + 2 * §FK_Scheitel_Luft",
+                    x("%s - 1" % X0), "%s - §FK_Scheitel_B / 2" % YS, "%s - §Stange_D / 2 - §FK_Scheitel_Luft" % ZS)
+
+# --------------------------------------------------------------------------- Spalt 1 mm und tiefere Einsatzlöcher
+spalt = H.quader("d08k3_spalt", "%s - %s + 1" % (XT, X0), "§FK_Y1 - §FK_Hals_Y0 + 40", "§FK_Spalt",
+                 x("%s - 1" % X0), "§FK_Hals_Y0 - 20", "%s - §FK_Spalt / 2" % ZS)
+einsaetze = [H.zyl_z("d08k3_einsatz_%d" % (i + 1), "(§Einsatz_D + §Loch_liegend) / 2",
+                     "§FK_Spalt / 2 + §Einsatz_T + 0.3", px, py, ZS) for i, (px, py) in enumerate(KLEMM)]
+
+# --------------------------------------------------------------------------- Polstertaschen und Polster
+taschen, polster = [], []
+if POLSTER:
+    for n, phi in POLSTER_LAGE:
+        taschen.append(schraeg("d08k3_tasche_%s" % n, phi, "§FK_KP_L + 0.2", "§FK_KP_B - §FK_KP_Press",
+                               "§Stange_D / 2 - 1", "1 + §FK_KP_T - §FK_KP_Ueber", x("%s - (§FK_KP_L + 0.2) / 2" % PX)))
+        polster.append(schraeg("D08_Polster_%s" % n, phi, "§FK_KP_L", "§FK_KP_B", "§Stange_D / 2 - §FK_KP_Ueber",
+                               "§FK_KP_T", x("%s - §FK_KP_L / 2" % PX)))
+
+# --------------------------------------------------------------------------- Werkzeuglisten
+ALT_KOPF = ("d08_stange",)
+ALT_DECKEL = ("d08k_stange",) + (() if STIFT else ("d08k_stift", "d08k_stift_senkung"))
+neu_kopf = [sitz, scheitel, spalt] + einsaetze + taschen
+neu_deckel = [sitz, scheitel, spalt] + taschen
+wz_kopf.Shapes = [o for o in wz_kopf.Shapes if o.Name not in ALT_KOPF and not o.Name.startswith("d08k3_")] + neu_kopf
+rest = [o for o in wz_deckel.Shapes if o.Name not in ALT_DECKEL and not o.Name.startswith("d08k3_")]
+if STIFT:                                      # Querstift wieder einschalten: Werkzeuge aus D08_Antriebskopf_3
+    for n in ("d08k_stift", "d08k_stift_senkung"):
+        o = doc.getObject(n)
+        if o is not None and o not in rest:
+            rest.append(o)
+        elif o is None:
+            App.Console.PrintWarning("  Hinweis   %s fehlt: D08_Antriebskopf_3 und die Kette danach erneut ausführen\n" % n)
+wz_deckel.Shapes = rest + neu_deckel
+for n, _phi in POLSTER_LAGE:                    # Polster als Druckteile (TPU)
+    p = doc.getObject("D08_Polster_%s" % n)
+    if POLSTER:
+        H.bauteil("D08_Polster_%s" % n, [p], farbe=H.DUNKEL)
+H._verstecken([sk, rund, sitz, scheitel, spalt] + einsaetze + taschen)
+if not POLSTER:                                 # Polster und Taschen aus einem früheren Lauf entfernen
+    for name in ["d08k3_tasche_%s" % n for n, _ in POLSTER_LAGE] + ["D08_Polster_%s" % n for n, _ in POLSTER_LAGE]:
+        o = doc.getObject(name)
+        if o is not None and not [i for i in o.InList if not i.isDerivedFrom("App::DocumentObjectGroup")]:
+            for g in list(o.InList):
+                g.removeObject(o)
+            doc.removeObject(name)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+alt_pos = sh.getContents(zelle_pos)
+sh.set(zelle_pos, "0")
+doc.recompute()
+
+
+def pruefe(text, wert, minimum, einheit="mm"):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-58s %6.2f %s (min. %.1f)\n" % (text, wert, einheit, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-58s %6.2f %s\n" % (text, wert, einheit))
+
+
+def abstand(a, b):
+    return a.Shape.distToShape(b.Shape)[0]
+
+
+zs, z0 = w("Stange_Z"), w("FK_Z0")
+L = w("FK_Klemm_Schraube_L")
+kopf_auflage = z0 + w("M3_Kopf_T")                          # Kopf liegt im Deckel auf (Senkung von unten)
+einsatz_unten = zs + w("FK_Spalt") / 2                      # Unterseite des Kopfs = Anfang des Einsatzes
+anlegen = 2 * w("FK_KP_Ueber") / math.cos(math.radians(60)) if POLSTER else 0.0
+klemm_l = w("Kopf_Flaeche_X") + w("Stange_Kopf_Tiefe") - w("FK_X0")
+App.Console.PrintMessage("D08 Korrektur 3 (Stangenklemme, %s, %s):\n"
+                         % ("Prismensitz mit TPU-Polstern" if POLSTER else "Prismensitz ohne Polster",
+                            "mit Querstift" if STIFT else "ohne Querstift"))
+pruefe("Spalt Kopf - Klemmdeckel (Modell)", w("FK_Spalt"), 0.8)
+if POLSTER:
+    App.Console.PrintMessage("  Hinweis   Spalt beim ersten Anliegen der Polster %.1f mm, voll zusammengedrückt %.1f mm\n"
+                             % (w("FK_Spalt") + anlegen, w("FK_Spalt")))
+pruefe("Schraube M3 x %g im Einsatz bei Spalt FK_Spalt (Gewinde)" % L, kopf_auflage + L - einsatz_unten, 4)
+pruefe("Schraube greift beim Ansetzen (Polster unbelastet)", kopf_auflage + L - einsatz_unten - anlegen, 2.5)
+pruefe("Schraubenspitze unter dem Grund des Einsatzlochs",
+       (zs + w("FK_Spalt") / 2 + w("Einsatz_T") + 0.3) - (kopf_auflage + L), 0.3)
+pruefe("Deckel unter der Scheitelluft (Boden)", zs - w("Stange_D") / 2 - w("FK_Scheitel_Luft") - z0, 2.5)
+pruefe("Prismensitz: Anlage an der Schräge (Radius bis FK_Prisma_R)",
+       w("FK_Prisma_R") - w("Stange_D") / 2, 0.3)
+alte_einsaetze = [doc.getObject("d08_einsatz_%d" % i) for i in range(1, 5)]
+for i, e in enumerate(einsaetze):
+    gruppe_e = [e] + ([alte_einsaetze[i]] if alte_einsaetze[i] is not None else [])
+    pruefe("Einsatz %d bis Prismensitz" % (i + 1), min(min(abstand(g, sitz), abstand(g, scheitel)) for g in gruppe_e),
+           1.0)
+    if taschen:
+        pruefe("Einsatz %d bis Polstertasche" % (i + 1), min(abstand(g, t) for g in gruppe_e for t in taschen), 0.9)
+for i in range(1, 5):
+    lo, se = doc.getObject("d08k_loch_%d" % i), doc.getObject("d08k_senkung_%d" % i)
+    if lo is not None:
+        pruefe("Schraubenloch %d im Deckel bis Sitz und Taschen" % i,
+               min([abstand(lo, sitz)] + [abstand(lo, t) for t in taschen]), 1.0)
+    if se is not None and taschen:
+        pruefe("Senkung %d bis Polstertasche" % i, min(abstand(se, t) for t in taschen), 1.5)
+if taschen:
+    pruefe("Polstertasche bis Vorderseite und Rohrende (X)", (klemm_l - w("FK_KP_L") - 0.2) / 2, 1.5)
+    # Die Streifen sitzen mit FK_KP_Press Übermaß in den Taschen: nur kleine Überschneidung erlaubt
+    for p in polster:
+        v = p.Shape.common(kopf.Shape).Volume + p.Shape.common(deckel.Shape).Volume
+        if v > 1.5:
+            App.Console.PrintWarning("  ZU KNAPP  %s steckt %.2f mm³ im Kopf/Deckel (mehr als die Pressung)\n"
+                                     % (p.Label, v))
+        else:
+            App.Console.PrintMessage("  ok        %-58s %6.2f mm³\n" % ("%s: Pressung in der Tasche" % p.Label, v))
+
+# Überschneidungen: Klemmdeckel und Polster mit allem, der Kopf mit Deckel und Polstern (sonst nichts geändert);
+# an den Anschlägen, leer und voll
+pol_obj = [doc.getObject("D08_Polster_%s" % n) for n, _ in POLSTER_LAGE] if POLSTER else []
+BEWEGT = [deckel] + pol_obj
+ERLAUBT = {frozenset((o.Label, "K_Stange")) for o in BEWEGT + [kopf]}
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o not in alle and hasattr(o, "Shape") and o.Shape.Solids:
+        alle.append(o)
+paare = []
+for a in BEWEGT:
+    for b in alle:
+        if b is a or frozenset((a.Label, b.Label)) in ERLAUBT or (b in BEWEGT and (b, a) in paare):
+            continue
+        paare.append((a, b))
+paare += [(kopf, b) for b in BEWEGT]
+treffer = 0
+try:
+    for stellung, pos in (("linker Anschlag", "=-X_Puffer"), ("leer", "0"), ("voll", "=Hub"),
+                          ("rechter Anschlag", "=Hub + X_Puffer")):
+        sh.set(zelle_pos, pos)
+        doc.recompute()
+        for a, b in paare:
+            try:
+                if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                    continue
+                v = a.Shape.common(b.Shape).Volume
+            except Exception:
+                continue
+            # Streifen in ihrer Tasche: Pressung FK_KP_Press, gut 1 mm³ bei 17 mm Länge
+            presssitz = (a.Label.startswith("D08_Polster") and b in (kopf, deckel)) or \
+                        (b.Label.startswith("D08_Polster") and a in (kopf, deckel))
+            grenze = 1.5 if presssitz else 1.0
+            if v > grenze:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s: %s mit %s, %.1f mm³\n" % (stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (Anschläge, leer, voll)\n")
+st = doc.getObject("K_Stange")
+if st is not None:                              # das Rohr darf in Kopf und Deckel nur anliegen
+    for t in (kopf, deckel):
+        v = t.Shape.common(st.Shape).Volume
+        if v > 1.0:
+            App.Console.PrintWarning("  Stange steckt in %s: %.1f mm³\n" % (t.Label, v))
+for t in [kopf, deckel] + pol_obj:
+    if not t.Shape.isValid() or len(t.Shape.Solids) != 1:
+        App.Console.PrintWarning("  Form von %s ist ungültig oder mehrteilig, bitte melden\n" % t.Label)
+
+H.fertig("D08 Korrektur 3 fertig: Stangenklemme mit Prismensitz%s, Spalt %.1f mm, 4 x M3 x %g, %s."
+         % (" und 4 TPU-Polstern %g x %g x %g" % (w("FK_KP_L"), w("FK_KP_B"), w("FK_KP_T")) if POLSTER else "",
+            w("FK_Spalt"), L, "Querstift bleibt" if STIFT else "ohne Querstift"))

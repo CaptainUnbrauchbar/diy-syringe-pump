@@ -1,0 +1,674 @@
+# -*- coding: utf-8 -*-
+# D10_Niederhalter.FCMacro – Teil 10 der Spritzenpumpe, Version 4 (FreeCAD 1.1)
+#
+# Neuentwurf in der Formensprache des Deckels D12: flache Stirnseiten, große Rundung R8 an der
+# hinteren Oberkante, Bügel und Lagerbock bei geschlossenem Bügel oben bündig.
+#
+# Bügel D10_Buegel
+#   - Kralle statt Schale: liegt nur oben auf dem Zylinder (Innenradius Zylinder + NH_Kralle_Luft,
+#     von NH_Kralle_W0 bis zur Grifflippe vorn). Ohne Spritze fällt die Kralle frei in die Mulde,
+#     der Weg wird nur vom Leer-Anschlag begrenzt (NH_Leer_W).
+#   - Nabe (Radius bis zur Oberkante) mit Achsbohrung für zwei Stifte Ø4 (links 4 x 12,
+#     rechts 4 x 20), rechts die Federtasche, in der Mitte der Magnet Ø6 x 3 (diametral).
+#   - Verdeckte Anschläge: Nut in der Nabe (links), Zahn in der Wiege des Lagerbocks.
+#     Nutende vorn = Leer-Anschlag, Nutende hinten = Öffnungsanschlag.
+#   - Druck: auf der linken Stirnfläche liegend, ohne Stützen.
+#
+# Lagerbock D10_Lagerbock
+#   - Geschlossener Block auf dem Deckel (Z 80), vorn mit Abstand hinter der Mulde, damit die
+#     Spritze senkrecht eingelegt werden kann. Zwei Wangen tragen die eingeklebten Stifte.
+#   - Mitte: Bahn für den Bügel, Wiege um die Nabe, dahinter senkrechte Wand (Bügel wird von oben
+#     eingesetzt), hinterer Block mit 2 Gewindeeinsätzen von unten (M3 x 8 durch den Deckel).
+#   - Unter der Nabe: Tasche für den Hall-Sensor DRV5055 (stehend, Beinchen gerade durch den
+#     Schlitz im Deckel), Schlitz für den festen Federschenkel mit Einführschräge.
+#   - Druck: auf der Unterseite stehend, ohne Stützen.
+#
+# Schenkelfeder (0,8 x Di 6, 5 Windungen, 90°, max. 63°, rechtsgewickelt / "clockwise")
+#   - Windungspaket in der Federtasche rechts im Bügel, auf dem rechten Stift.
+#   - Beweglicher Schenkel (tief in der Tasche) auf NH_Schenkel_L1 kürzen, liegt im Schlitz der
+#     Nabe. Fester Schenkel (an der Taschenöffnung) auf NH_Schenkel_L2 kürzen, zeigt senkrecht nach
+#     unten in den Schlitz im Lagerbock.
+#   - Die Feder drückt den Bügel immer nach unten. Federweg = Vorspannung + Leerweg + Öffnung
+#     (muss unter NH_Feder_Max bleiben).
+#
+# Zwei Federn (30.09.2026, NH_Feder_Anzahl = 2): zwei gleiche Federn, gleich herum, direkt
+# hintereinander in der tieferen Federtasche (Bügel bleibt gleich breit). Beide beweglichen
+# Schenkel liegen im selben Schlitz der Nabe, beide festen Schenkel hängen durch dasselbe Fenster
+# in denselben Schlitz im Lagerbock. Doppelte Haltekraft bei gleichem Federweg.
+# Die Stifte bleiben 4 x 20 und 4 x 12 (Vorgabe): Damit
+# der lange Stift trotz der tiefen Tasche im Bügel führt, ist die Axialluft auf der Federseite
+# kleiner (NH_Spalt_Feder 0,5) und der Stift sitzt NH_Stift_Versatz tiefer in der Wange (bis kurz
+# vor den Magneten). Führung im Bügel dann ca. 3,4 mm, eingeklebt ca. 3,6 mm.
+#
+# Montage: Feder(n) nacheinander in die Tasche schieben (bewegliche Schenkel in den Schlitz), Magnet von unten
+# in die Nabe (Pole senkrecht bei geschlossenem Bügel), Hall-Sensor von unten in den Lagerbock.
+# Bügel ganz nach unten gekippt von oben einsetzen, dabei gleitet der feste Schenkel über die
+# Einführschräge in seinen Schlitz. Stifte von außen einschieben und in den Wangen einkleben.
+#
+# Reihenfolge: nach D09. Danach D12 erneut ausführen (Löcher und Hall-Schlitz folgen NH_Y).
+import sys, os, math, importlib
+import FreeCAD as App
+import Part
+
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+
+doc, sh = H.start()
+for _alias in ("Niederhalter_Winkel", "Mulde_R", "Zylinder_D", "Flansch_H"):
+    if H._zelle(_alias) is None:
+        raise RuntimeError("Tabelle unvollständig (%s fehlt), erst das Basis-Makro ausführen." % _alias)
+
+# --------------------------------------------------------------------------- Aufräumen
+# Hilfsobjekte der Versionen 2 und 3
+for n in ("d10_profil", "d10_buegel_basis", "d10_buegel_werkzeuge", "d10_lagerbock_basis",
+          "d10_lagerbock_werkzeuge", "d10_schale", "d10_schale_werkzeuge", "d10_arm", "d10_leiste",
+          "d10_nase", "d10_nase_rund", "d10_schenkel_beweglich", "d10_schenkel_fest", "d10_hall_beine",
+          "d10_nabe", "d10_rippe", "d10_verbinder", "d10_hebel", "d10_hebel_rund", "d10_schale_aussen",
+          "d10_schale_innen", "d10_schale_hinten", "d10_schale_vorn", "d10_federtasche_alt",
+          "d10_federtasche", "d10_federnut", "d10_schenkelspalt", "d10_mitnehmerloch", "d10_anschlagloch",
+          "k_nh_mitnehmer", "k_nh_anschlag", "K_NH_Mitnehmerstift", "K_NH_Anschlagstift", "K_NH_Feder001",
+          "k_nh_feder_ring", "k_nh_feder_aussen", "k_nh_feder_innen", "k_nh_schenkel_fest",
+          "k_nh_schenkel_beweglich", "k_nh_feder_beweglich"):
+    if doc.getObject(n) is not None:
+        doc.removeObject(n)
+# Objekte, deren Typ sich geändert hat (V3: K_NH_Feder war ein starrer Körper)
+for n, typ in (("D10_Buegel", "Part::Feature"), ("D10_Lagerbock", "Part::Feature"),
+               ("K_NH_Feder", "Part::MultiFuse"), ("k_nh_feder_fest", "Part::Feature"),
+               ("k_nh_feder_schenkel", "Part::Feature")):
+    o = doc.getObject(n)
+    if o is not None and o.TypeId != typ:
+        doc.removeObject(n)
+
+# --------------------------------------------------------------------------- Parameter
+alt_version = H.wert("NH_Version") if H._zelle("NH_Version") else 0.0
+if alt_version != alt_version:        # nan
+    alt_version = 0.0
+
+H.param_ergaenzen("Magnet und Hall-Sensor", [
+    ("Magnet_D", "6", "mm", "Magnet Durchmesser (diametral magnetisiert)", "Datenblatt"),
+    ("Magnet_T", "3", "mm", "Magnet Dicke", "Datenblatt"),
+    ("Hall_B", "4.5", "mm", "DRV5055 TO-92, Breite", "Platzhalter"),
+    ("Hall_H", "4.5", "mm", "DRV5055 TO-92, Körperhöhe", "Platzhalter"),
+    ("Hall_T", "3.6", "mm", "DRV5055 TO-92, Dicke", "Platzhalter"),
+    ("Hall_Elem_T", "0.8", "mm", "Hall-Element unter der beschrifteten Fläche", "Platzhalter"),
+])
+
+liste = [
+    ("NH_Version", "4", "", "Version des Makros D10 (Kralle, verdeckte Anschläge)", "fest"),
+    ("NH_X_Mitte", "110", "mm", "Mitte des Niederhalters in X", "Annahme"),
+    ("NH_B", "36", "mm", "Breite des Bügels in X", "Annahme"),
+    ("NH_P_dY", "27.5", "mm", "Drehachse hinter der Spritzenachse (Y)", "Annahme"),
+    ("NH_P_dZ", "10", "mm", "Drehachse über der Spritzenachse (Z)", "Annahme"),
+    ("NH_Kralle_Luft", "0.35", "mm", "Kralle: Luft über dem Zylinder (radial)", "Annahme"),
+    ("NH_Kralle_T", "3", "mm", "Kralle: Dicke über dem Zylinder", "Annahme"),
+    ("NH_Kralle_W0", "70", "°", "Kralle: hinteres Ende, Winkel um die Spritzenachse (0 = hinten, 90 = oben)", "Annahme"),
+    ("NH_Lippe_R", "3", "mm", "Grifflippe vorn, Radius (legt das vordere Ende der Kralle fest)", "Annahme"),
+    ("NH_Unterseite_W", "180", "°", "Unterseite des Arms trifft die Nabe (Winkel um die Drehachse, 180 = vorn)", "Annahme"),
+    ("NH_Kehle_R", "1.5", "mm", "Rundung zwischen Arm-Unterseite und Nabe", "Annahme"),
+    ("NH_Luft", "0.4", "mm", "Luft zwischen Bügel und Lagerbock (Wiege, Bahn, Anschlag)", "Annahme"),
+    ("NH_LB_Luft", "1.2", "mm", "Lagerbock-Vorderkante hinter der Mulde", "Annahme"),
+    ("NH_LB_Tiefe", "18", "mm", "Lagerbock hinter der Drehachse", "Annahme"),
+    ("NH_Kante_R", "=Ecke_R", "mm", "Lagerbock: Rundung hinten oben (wie Deckel)", "Formel"),
+    ("NH_Kante_r", "1.5", "mm", "Lagerbock: Rundung vorn oben", "Annahme"),
+    ("NH_Achse_D", "4", "mm", "Achsstifte (Zylinderstift Edelstahl Ø4)", "Kaufteil"),
+    ("NH_Stift_L1", "12", "mm", "Achsstift links (Ø4 x 12 mm)", "Kaufteil"),
+    ("NH_Stift_L2", "20", "mm", "Achsstift rechts (Ø4 x 20 mm, trägt die Feder)", "Kaufteil"),
+    ("NH_Stift_Pass", "-0.1", "mm", "Zugabe Stiftbohrung in den Wangen (Stift einkleben)", "Annahme"),
+    ("NH_Spalt", "1.0", "mm", "Axialspiel Bügel zur linken Wange", "Annahme"),
+    ("NH_Spalt_Feder", "0.5", "mm", "Axialspiel Bügel zur rechten Wange", "Annahme"),
+    ("NH_Lasche_T", "4", "mm", "Dicke linke Wange", "Annahme"),
+    ("NH_Lasche_T2", "4", "mm", "Dicke rechte Wange", "Annahme"),
+    ("NH_Offen_W", "31", "°", "Öffnungsanschlag (Bügel beim Einlegen von Hand halten)", "Annahme"),
+    ("NH_Leer_W", "26", "°", "Leer-Anschlag: Schwenkweg unter die Spritzenlage ohne Spritze", "Annahme"),
+    ("NH_Einlege_Luft", "0.5", "mm", "Luft zwischen Bügel und Spritze beim Einlegen", "Annahme"),
+    ("NH_Feder_Di", "6.0", "mm", "Schenkelfeder Innendurchmesser", "Kaufteil"),
+    ("NH_Feder_d", "0.8", "mm", "Schenkelfeder Drahtstärke", "Kaufteil"),
+    ("NH_Feder_n", "5", "", "Schenkelfeder Windungen", "Kaufteil"),
+    ("NH_Feder_Max", "63", "°", "Schenkelfeder maximaler Arbeitswinkel", "Kaufteil"),
+    ("NH_Feder_L", "4.8", "mm", "Schenkelfeder: Länge des Windungspakets (messen)", "Platzhalter"),
+    ("NH_Feder_Anzahl", "2", "", "Schenkelfedern hintereinander in der Federtasche (gleich gewickelt)", "Annahme"),
+    ("NH_Feder_Abstand", "0.2", "mm", "Luft zwischen den Windungspaketen", "Annahme"),
+    ("NH_Tasche_Luft", "0.3", "mm", "Federtasche: Luft über den Windungspaketen (axial)", "Annahme"),
+    ("NH_Stift_Versatz", "0.4", "mm", "Langer Stift sitzt so weit tiefer in der Wange (mehr Führung im Bügel)", "Annahme"),
+    ("NH_Feder_Vor", "5", "°", "Federvorspannung am Leer-Anschlag", "Annahme"),
+    ("NH_Schenkel_L1", "5.5", "mm", "Beweglicher Schenkel (im Bügel), Länge ab Windung", "Annahme"),
+    ("NH_Schenkel_L2", "12", "mm", "Fester Schenkel (im Lagerbock), Länge ab Windung", "Annahme"),
+    ("NH_Schenkel_Luft", "0.15", "mm", "Spiel je Seite in den Schenkelschlitzen", "Annahme"),
+    # 30.09.2026: Schlitz 0,5 mm tiefer (vorher 0,5 unter dem Schenkelende), Federn rutschten heraus
+    ("NH_Schlitz_Unter", "1.0", "mm", "Schlitz für die festen Schenkel: Boden unter dem Schenkelende", "Annahme"),
+    ("NH_Zahn_W", "28", "°", "Anschlagzahn, Breite als Winkel", "Annahme"),
+    ("NH_Zahn_M", "280", "°", "Anschlagzahn, Mitte (Winkel um die Drehachse, 270 = unten)", "Annahme"),
+    ("NH_Nut_R", "4.6", "mm", "Anschlagnut in der Nabe, Innenradius", "Annahme"),
+    ("NH_Nut_X0", "1", "mm", "Anschlagnut, Abstand zur linken Bügelseite", "Annahme"),
+    ("NH_Nut_B", "6", "mm", "Anschlagnut, Breite in X", "Annahme"),
+    ("NH_Magnet_W", "315", "°", "Einführschlitz Magnet, Richtung bei geschlossenem Bügel", "Annahme"),
+    ("NH_Hall_Dach", "0.8", "mm", "Wand zwischen Hall-Tasche und Wiege", "Annahme"),
+    ("NH_Hall_Elem_H", "1.5", "mm", "Hall-Element unter der Oberkante (Sensor stehend)", "Platzhalter"),
+    ("NH_Einsatz_dX", "8", "mm", "M3-Gewindeeinsätze, Abstand von der Mitte (X)", "Annahme"),
+    ("NH_Feder_Da", "=NH_Feder_Di + 2 * NH_Feder_d", "mm", "Schenkelfeder Außendurchmesser", "Formel"),
+    ("NH_Tasche_D", "=NH_Feder_Da + 1.2", "mm", "Federtasche im Bügel, Durchmesser", "Formel"),
+    ("NH_Tasche_T", "=NH_Feder_Anzahl * NH_Feder_L + (NH_Feder_Anzahl - 1) * NH_Feder_Abstand + NH_Tasche_Luft", "mm", "Federtasche im Bügel, Tiefe (alle Federn)", "Formel"),
+    ("NH_Einlege_H", "=Gehaeuse_H - Achse_Z + Flansch_H / 2 + 1", "mm",
+     "Spritze wird zuletzt senkrecht abgesenkt (Flansch durch das Fenster)", "Formel"),
+    ("NH_Y", "=Achse_Y + NH_P_dY", "mm", "Drehachse Y", "Formel"),
+    ("NH_Z", "=Achse_Z + NH_P_dZ", "mm", "Drehachse Z", "Formel"),
+    ("NH_Z_Top", "=Achse_Z + Zylinder_D / 2 + NH_Kralle_Luft + NH_Kralle_T", "mm",
+     "Oberkante Bügel (geschlossen) und Lagerbock", "Formel"),
+    ("NH_Nabe_R", "=NH_Z_Top - NH_Z", "mm", "Radius der Nabe (reicht bis zur Oberkante)", "Formel"),
+    ("NH_X0", "=NH_X_Mitte - NH_B / 2", "mm", "Bügel links", "Formel"),
+    ("NH_X1", "=NH_X_Mitte + NH_B / 2", "mm", "Bügel rechts", "Formel"),
+    ("NH_LB_X0", "=NH_X0 - NH_Spalt - NH_Lasche_T", "mm", "Lagerbock links", "Formel"),
+    ("NH_LB_X1", "=NH_X1 + NH_Spalt_Feder + NH_Lasche_T2", "mm", "Lagerbock rechts", "Formel"),
+    ("NH_Basis_Y0", "=Achse_Y + Mulde_R + NH_LB_Luft", "mm", "Lagerbock Vorderkante", "Formel"),
+    ("NH_Basis_Y1", "=NH_Y + NH_LB_Tiefe", "mm", "Lagerbock Hinterkante", "Formel"),
+    ("NH_Steg_Y0", "=NH_Y + NH_Nabe_R + NH_Luft", "mm", "Lagerbock: Wand hinter der Nabe (Block mit Einsätzen)", "Formel"),
+    ("NH_Steg_Y1", "=NH_Basis_Y1", "mm", "Lagerbock: Hinterkante des Blocks mit Einsätzen", "Formel"),
+    ("NH_Steg_Z1", "=NH_Z_Top", "mm", "Oberkante Lagerbock", "Formel"),
+    ("NH_Hall_Z", "=NH_Z - NH_Nabe_R - NH_Luft - NH_Hall_Dach", "mm", "Oberkante Hall-Sensor (stehend, am Taschendach)", "Formel"),
+    ("NH_Hall_A", "=NH_Z - NH_Hall_Z + NH_Hall_Elem_H", "mm", "Drehachse bis Hall-Element", "Formel"),
+]
+# Umstellung von Version 3 (oder älter): geänderte Werte einmalig setzen. Bei weiteren Läufen
+# bleiben eigene Werte in der Tabelle erhalten.
+geaendert = ("NH_P_dY", "NH_Nabe_R", "NH_Lasche_T", "NH_Lasche_T2", "NH_Spalt", "NH_Spalt_Feder",
+             "NH_Stift_L1", "NH_Stift_L2", "NH_Offen_W", "NH_Leer_W", "NH_Y", "NH_Z", "NH_LB_X0", "NH_LB_X1",
+             "NH_Basis_Y0", "NH_Basis_Y1", "NH_Steg_Y0", "NH_Steg_Y1", "NH_Steg_Z1", "NH_Hall_Z", "NH_Hall_A")
+info = {a: (e, t, q) for a, _w, e, t, q in liste}
+werte = {a: _w for a, _w, e, t, q in liste}
+ueber = {"NH_Version": "4", "NH_Tasche_T": "=NH_Feder_Anzahl * NH_Feder_L + (NH_Feder_Anzahl - 1) * NH_Feder_Abstand + NH_Tasche_Luft",   # 30.09.2026: Platz für NH_Feder_Anzahl Federn
+         # 30.09.2026: Stift 4 x 20 bleibt, dafür weniger Axialluft auf der Federseite
+         "NH_Spalt_Feder": "0.5", "NH_Feder_Abstand": "0.2"}
+if alt_version < 4:
+    for a in geaendert:
+        ueber[a] = werte[a]
+H.param_ergaenzen("Niederhalter D10", liste, ueberschreiben=ueber)
+if alt_version < 4:
+    for a in geaendert + ("NH_Version",):
+        z = H._zelle(a)
+        if z:
+            r = H._zeile(z)
+            sh.set("A%d" % r, info[a][1])
+            sh.set("C%d" % r, info[a][0])
+            sh.set("D%d" % r, info[a][2])
+
+for alias in ("NH_Arm_W", "NH_Arm_L", "NH_Arm_T", "NH_Leiste_R", "NH_Leiste_Y", "NH_Leiste_Z",
+              "NH_Nase_W", "NH_Nase_B", "NH_Nase_R", "NH_Steg_T", "NH_Feder_R_fest", "NH_Feder_W_fest",
+              "NH_Mitn_D", "NH_Mitn_L", "NH_Mitn_R", "NH_Mitn_W", "NH_Mitn_Ueber", "NH_Anschl_D", "NH_Anschl_L",
+              "NH_Anschl_R", "NH_Anschl_W", "NH_Anschl_Ueber", "NH_Block_B", "NH_Block_L", "NH_Block_WA",
+              "NH_Block_WB", "NH_Feder_dY", "NH_Feder_dZ", "NH_Feder_Nut_W", "NH_Schale_Luft", "NH_Schale_T",
+              "NH_Schale_W1", "NH_Lasche_R", "NH_Basis_T"):
+    z = H._zelle(alias)
+    if z is not None:
+        sh.set("A%d" % H._zeile(z), "nicht mehr verwendet (D10 Version 4)")
+doc.recompute()
+
+w = H.wert
+V = App.Vector
+XA = V(1, 0, 0)
+
+# --------------------------------------------------------------------------- 2D-Helfer (Ebene YZ)
+def pol(r, a, c=(0.0, 0.0)):
+    return (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a)))
+
+
+def P3(p, x=0.0):
+    return V(x, p[0], p[1])
+
+
+def strecke(p, q):
+    return Part.LineSegment(P3(p), P3(q)).toShape()
+
+
+def bogen(c, r, a0, a1):
+    """Kreisbogen um c von Winkel a0 nach a1 (Grad, Richtung wie angegeben)."""
+    return Part.Arc(P3(pol(r, a0, c)), P3(pol(r, (a0 + a1) / 2.0, c)), P3(pol(r, a1, c))).toShape()
+
+
+def flaeche(kanten):
+    return Part.Face(Part.Wire(kanten))
+
+
+def vieleck(punkte):
+    return Part.Face(Part.makePolygon([P3(p) for p in list(punkte) + [punkte[0]]]))
+
+
+def ringsektor(c, r1, r2, a1, a2):
+    return flaeche([bogen(c, r2, a1, a2), strecke(pol(r2, a2, c), pol(r1, a2, c)),
+                    bogen(c, r1, a2, a1), strecke(pol(r1, a1, c), pol(r2, a1, c))])
+
+
+def balken(p, richtung, s0, s1, halb):
+    """Rechteck um die Strecke p + s * richtung (s0..s1) mit halber Breite 'halb'."""
+    u = (math.cos(math.radians(richtung)), math.sin(math.radians(richtung)))
+    n = (-u[1], u[0])
+    a = (p[0] + s0 * u[0], p[1] + s0 * u[1])
+    b = (p[0] + s1 * u[0], p[1] + s1 * u[1])
+    return vieleck([(a[0] + halb * n[0], a[1] + halb * n[1]), (b[0] + halb * n[0], b[1] + halb * n[1]),
+                    (b[0] - halb * n[0], b[1] - halb * n[1]), (a[0] - halb * n[0], a[1] - halb * n[1])])
+
+
+def prisma(f, x0, x1):
+    g = f.copy()
+    g.translate(V(x0, 0, 0))
+    return g.extrude(V(x1 - x0, 0, 0))
+
+
+def ein_koerper(s, name):
+    s = s.removeSplitter()
+    if len(s.Solids) != 1:
+        App.Console.PrintWarning("  %s besteht aus %d Körpern, bitte melden\n" % (name, len(s.Solids)))
+    return s
+
+
+# --------------------------------------------------------------------------- Maße
+B = w("NH_B")
+Py, Pz = w("NH_Y"), w("NH_Z")
+Rh = w("NH_Nabe_R")
+Zt = w("NH_Z_Top")
+Ri = w("Zylinder_D") / 2.0 + w("NH_Kralle_Luft")
+S = (w("Achse_Y") - Py, w("Achse_Z") - Pz)           # Spritzenachse relativ zur Drehachse
+rL = w("NH_Lippe_R")
+Luft = w("NH_Luft")
+D_leer, W_offen, W_vor = w("NH_Leer_W"), w("NH_Offen_W"), w("NH_Feder_Vor")
+d_f = w("NH_Feder_d")
+r_w = (w("NH_Feder_Di") + d_f) / 2.0                  # Drahtmitte der Windungen
+L1, L2 = w("NH_Schenkel_L1"), w("NH_Schenkel_L2")
+sl = d_f / 2.0 + w("NH_Schenkel_Luft")                # halbe Schlitzbreite
+B_fest = 270.0                                        # fester Schenkel zeigt senkrecht nach unten
+delta_zu = W_vor + D_leer                             # Federweg bei geschlossenem Bügel
+A_bew = B_fest + 90.0 - delta_zu                      # beweglicher Schenkel (Bügel, geschlossen)
+x_tb = B - w("NH_Tasche_T")                           # Taschengrund (Bügel lokal)
+x_w0 = x_tb + 0.1                                     # Windungspaket beginnt
+x_m = x_w0 + d_f / 2.0                                # beweglicher Schenkel (X-Mitte)
+x_f = x_w0 + w("NH_Feder_L") - d_f / 2.0              # fester Schenkel (X-Mitte)
+g1 = w("NH_Zahn_M") - w("NH_Zahn_W") / 2.0
+g2 = w("NH_Zahn_M") + w("NH_Zahn_W") / 2.0
+
+# --------------------------------------------------------------------------- Profil des Bügels
+def buegel_profil():
+    """Querschnitt des Bügels, Drehachse im Ursprung, Bügel geschlossen (Winkel 0)."""
+    sin_af = (Rh - rL - S[1]) / (Ri + rL)
+    if sin_af >= 1.0:
+        raise RuntimeError("NH_Lippe_R zu klein für NH_Kralle_T (Lippe muss unter die Oberkante reichen).")
+    a_f = 180.0 - math.degrees(math.asin(sin_af))     # vorderes Ende der Kralle
+    CL = pol(Ri + rL, a_f, S)                         # Mittelpunkt der Grifflippe
+    a_r = w("NH_Kralle_W0")
+    Q = pol(Ri, a_r, S)                               # hinteres Ende der Kralle
+    Hp = pol(Rh, w("NH_Unterseite_W"))
+    # Kehle zwischen Unterseite (Q -> Hp) und Nabe
+    rk = w("NH_Kehle_R")
+    ux, uy = Hp[0] - Q[0], Hp[1] - Q[1]
+    lu = math.hypot(ux, uy)
+    ux, uy = ux / lu, uy / lu
+    nx, ny = uy, -ux                                   # nach außen (unter die Linie)
+    qx, qy = Q[0] + rk * nx, Q[1] + rk * ny
+    bq = ux * qx + uy * qy
+    cq = qx * qx + qy * qy - (Rh + rk) ** 2
+    t = -bq - math.sqrt(bq * bq - cq)                  # kleinere Lösung = vor der Nabe
+    C = (qx + t * ux, qy + t * uy)
+    F1 = (Q[0] + t * ux, Q[1] + t * uy)
+    aC = math.degrees(math.atan2(C[1], C[0]))
+    F2 = pol(Rh, aC)
+    a1 = math.degrees(math.atan2(F1[1] - C[1], F1[0] - C[0]))
+    a2 = math.degrees(math.atan2(F2[1] - C[1], F2[0] - C[0]))
+    while a2 > a1:
+        a2 -= 360.0                                    # Kehle im Uhrzeigersinn
+    a_h0 = aC % 360.0
+    kanten = [
+        strecke((0.0, Rh), (CL[0], Rh)),               # Oberseite
+        bogen(CL, rL, 90.0, a_f + 180.0),              # Grifflippe
+        bogen(S, Ri, a_f, a_r),                        # Kralle
+        strecke(Q, F1),                                # Unterseite
+        bogen(C, rk, a1, a2),                          # Kehle
+        bogen((0.0, 0.0), Rh, a_h0, 450.0),            # Nabe
+    ]
+    return flaeche(kanten), dict(a_f=a_f, a_r=a_r, CL=CL, Q=Q)
+
+
+profil, geo = buegel_profil()
+
+# --------------------------------------------------------------------------- D10_Buegel
+def erzeuge_buegel():
+    k = prisma(profil, 0.0, B)
+    werkzeuge = []
+    # Achsbohrung
+    werkzeuge.append(Part.makeCylinder((w("NH_Achse_D") + w("Tol_Welle")) / 2.0, B + 2, V(-1, 0, 0), XA))
+    # Federtasche rechts
+    werkzeuge.append(Part.makeCylinder(w("NH_Tasche_D") / 2.0, B + 1 - x_tb, V(x_tb, 0, 0), XA))
+    # Schlitz für den beweglichen Schenkel, zur Stirnseite offen (Feder axial einschieben)
+    T0 = pol(r_w, A_bew + 90.0)
+    werkzeuge.append(prisma(balken(T0, A_bew, -1.0, L1 + 0.4, sl), x_tb, B + 1))
+    # Aussparung für den festen Schenkel über den ganzen Schwenkbereich (+ freie Feder beim Einsetzen)
+    th_a, th_b = -(D_leer + W_vor + 2.0), W_offen + 2.0
+    r_e = Rh + 0.6
+    s_e = math.sqrt(r_e ** 2 - r_w ** 2)
+    a_e = math.degrees(math.atan2(s_e, r_w))
+    ta, tb = B_fest + th_a - 90.0, B_fest + th_b - 90.0
+    f = flaeche([strecke(pol(r_w, ta), pol(r_e, ta + a_e)),
+                 bogen((0.0, 0.0), r_e, ta + a_e, tb + a_e),
+                 strecke(pol(r_e, tb + a_e), pol(r_w, tb)),
+                 bogen((0.0, 0.0), r_w, tb, ta)])
+    f = f.makeOffset2D(d_f / 2.0 + 0.25)
+    werkzeuge.append(prisma(f, x_f - d_f / 2.0 - 0.25, B + 1))
+    # Magnet in der Nabenmitte mit Einführschlitz
+    rm = w("Magnet_D") / 2.0 + w("Tol_Fest")
+    tm = w("Magnet_T") + 2 * w("Tol_Fest")
+    werkzeuge.append(Part.makeCylinder(rm, tm, V(B / 2.0 - tm / 2.0, 0, 0), XA))
+    werkzeuge.append(prisma(balken((0.0, 0.0), w("NH_Magnet_W"), 0.0, Rh + 1.0, rm), B / 2.0 - tm / 2.0, B / 2.0 + tm / 2.0))
+    # Anschlagnut (links in der Nabe)
+    nx0 = w("NH_Nut_X0")
+    werkzeuge.append(prisma(ringsektor((0.0, 0.0), w("NH_Nut_R"), Rh + 1.0, g1 - D_leer, g2 + W_offen),
+                            nx0, nx0 + w("NH_Nut_B")))
+    return ein_koerper(k.cut(werkzeuge), "D10_Buegel")
+
+
+buegel_lokal = erzeuge_buegel()
+
+
+def lage_ausdruecke(o):
+    o.Placement = App.Placement(V(0, 0, 0), App.Rotation(XA, 0))
+    H.ausdruck(o, "Placement.Base.x", "§NH_X0")
+    H.ausdruck(o, "Placement.Base.y", "§NH_Y")
+    H.ausdruck(o, "Placement.Base.z", "§NH_Z")
+    H.ausdruck(o, "Placement.Rotation.Angle", "-§Niederhalter_Winkel")
+
+
+g_druck = H.gruppe("02_Druckteile")
+buegel = H.teil("Part::Feature", "D10_Buegel")
+buegel.Shape = buegel_lokal
+lage_ausdruecke(buegel)
+buegel.Label = "D10_Buegel"
+if buegel not in g_druck.Group:
+    g_druck.addObject(buegel)
+H._faerben(buegel, H.PLA)
+
+# --------------------------------------------------------------------------- D10_Lagerbock
+X0, X1 = w("NH_X0"), w("NH_X1")
+LX0, LX1 = w("NH_LB_X0"), w("NH_LB_X1")
+GH = w("Gehaeuse_H")
+Y0, Y1 = w("NH_Basis_Y0"), w("NH_Basis_Y1")
+P = (Py, Pz)
+
+
+def welt(f, winkel=0.0):
+    g = f.copy()
+    g.translate(V(0, Py, Pz))
+    if winkel:
+        g.rotate(V(0, Py, Pz), XA, -winkel)
+    return g
+
+
+def erzeuge_lagerbock():
+    R, r = w("NH_Kante_R"), w("NH_Kante_r")
+    aussen = flaeche([
+        strecke((Y0, GH), (Y1, GH)),
+        strecke((Y1, GH), (Y1, Zt - R)),
+        bogen((Y1 - R, Zt - R), R, 0.0, 90.0),
+        strecke((Y1 - R, Zt), (Y0 + r, Zt)),
+        bogen((Y0 + r, Zt - r), r, 90.0, 180.0),
+        strecke((Y0, Zt - r), (Y0, GH)),
+    ])
+    k = prisma(aussen, LX0, LX1)
+
+    # Bahn des Bügels: Profil mit Luft, über den Schwenkbereich gedreht, dazu Wiege und der Raum
+    # über der Achse (Bügel wird von oben eingesetzt)
+    # Nur der Teil des Bügels, der den Lagerbock erreichen kann (Abstand zur Achse), wird gedreht.
+    r_max = max(math.hypot(y - Py, z - Pz) for y in (Y0, Y1) for z in (GH, Zt)) + 1.0
+    prof_luft = profil.makeOffset2D(Luft).common(Part.Face(Part.Wire(Part.makeCircle(r_max, V(0, 0, 0), XA))))
+    lo, hi = -(D_leer + 1.0), W_offen + 1.0
+    n = int(math.ceil((hi - lo) / 2.0))
+    flaechen = [welt(prof_luft, lo + (hi - lo) * i / n) for i in range(n + 1)]
+    flaechen.append(vieleck([(Y0 - 1.0, Pz), (Py + Rh + Luft, Pz), (Py + Rh + Luft, Zt + 1.0), (Y0 - 1.0, Zt + 1.0)]))
+    flaechen.append(Part.Face(Part.Wire(Part.makeCircle(Rh + Luft, V(0, Py, Pz), XA))))
+    bahn = flaechen[0].fuse(flaechen[1:]).removeSplitter()
+    werkzeuge = [prisma(bahn, X0 - w("NH_Spalt"), X1 + w("NH_Spalt_Feder"))]
+
+    # Stiftbohrungen (liegen im Druck)
+    rs = (w("NH_Achse_D") + w("NH_Stift_Pass") + w("Loch_liegend")) / 2.0
+    werkzeuge.append(Part.makeCylinder(rs, LX1 - LX0 + 2, V(LX0 - 1, Py, Pz), XA))
+    # Hall-Sensor stehend, Tasche von unten
+    hb = w("Hall_B") + 2 * w("Tol_Fest")
+    ht = w("Hall_T") + 2 * w("Tol_Fest")
+    werkzeuge.append(Part.makeBox(hb, ht, w("NH_Hall_Z") - GH + 1, V(w("NH_X_Mitte") - hb / 2, Py - ht / 2, GH - 1)))
+    # Gewindeeinsätze von unten
+    ye = (w("NH_Steg_Y0") + w("NH_Steg_Y1")) / 2.0
+    for dx in (-1, 1):
+        werkzeuge.append(Part.makeCylinder(w("Einsatz_D") / 2.0, w("Einsatz_T") + 2,
+                                           V(w("NH_X_Mitte") + dx * w("NH_Einsatz_dX"), ye, GH - 1)))
+    # Schlitz für den festen Schenkel. Seit 30.09.2026 ohne Einführschräge vorn: Die halb abgesenkte
+    # Stufe davor ließ die Schenkel nach vorn herausrutschen. Die Vorderwand geht jetzt gerade bis
+    # unter die Bahn des Bügels, der Boden liegt NH_Schlitz_Unter unter dem Schenkelende.
+    Tf = pol(r_w, B_fest - 90.0, P)
+    ys0 = Tf[0] - sl
+    ys1 = Tf[0] + d_f / 2.0 + 1.0
+    zu = Pz - L2 - w("NH_Schlitz_Unter")
+    schlitz = vieleck([(ys0, zu), (ys1, zu), (ys1, Pz), (ys0, Pz)])
+    werkzeuge.append(prisma(schlitz, X0 + x_f - d_f / 2.0 - 0.25, X1 + w("NH_Spalt_Feder")))
+
+    k = k.cut(werkzeuge)
+    # Anschlagzahn in der Wiege
+    nx0 = X0 + w("NH_Nut_X0")
+    zahn = prisma(ringsektor(P, w("NH_Nut_R") + Luft, Rh + Luft + 1.0, g1, g2),
+                  nx0 + Luft, nx0 + w("NH_Nut_B") - Luft)
+    return ein_koerper(k.fuse(zahn), "D10_Lagerbock")
+
+
+lagerbock = H.teil("Part::Feature", "D10_Lagerbock")
+lagerbock.Shape = erzeuge_lagerbock()
+lagerbock.Label = "D10_Lagerbock"
+if lagerbock not in g_druck.Group:
+    g_druck.addObject(lagerbock)
+H._faerben(lagerbock, H.PLA)
+
+# --------------------------------------------------------------------------- Kaufteile
+H.kaufteil("K_NH_Stift_links", [
+    H.zyl_x("k_nh_stift_links", "§NH_Achse_D / 2", "§NH_Stift_L1", "§NH_LB_X0", "§NH_Y", "§NH_Z")])
+H.kaufteil("K_NH_Stift_rechts", [
+    H.zyl_x("k_nh_stift_rechts", "§NH_Achse_D / 2", "§NH_Stift_L2", "§NH_LB_X1 - §NH_Stift_L2 - §NH_Stift_Versatz",
+            "§NH_Y", "§NH_Z")])
+H.kaufteil("K_NH_Magnet", [
+    H.zyl_x("k_nh_magnet", "§Magnet_D / 2", "§Magnet_T", "§NH_X_Mitte - §Magnet_T / 2", "§NH_Y", "§NH_Z")],
+    (0.75, 0.2, 0.2))
+H.kaufteil("K_NH_Hall", [
+    H.quader("k_nh_hall", "§Hall_B", "§Hall_T", "§Hall_H", "§NH_X_Mitte - §Hall_B / 2",
+             "§NH_Y - §Hall_T / 2", "§NH_Hall_Z - §Hall_H")], H.DUNKEL)
+
+# Schenkelfeder: Windungen und fester Schenkel stehen still, der bewegliche Schenkel dreht mit
+koerper = H.teil("Part::Feature", "k_nh_feder_fest")
+n_feder = max(1, int(round(w("NH_Feder_Anzahl"))))
+teilung = w("NH_Feder_L") + w("NH_Feder_Abstand")      # Abstand von Feder zu Feder in X
+Tf = pol(r_w, B_fest - 90.0, P)
+T0 = pol(r_w, A_bew + 90.0)
+fest_teile, bew_teile = [], []
+for i in range(n_feder):
+    dx = i * teilung
+    rohr = Part.makeCylinder(w("NH_Feder_Da") / 2.0, w("NH_Feder_L"), V(X0 + x_w0 + dx, Py, Pz), XA).cut(
+        Part.makeCylinder(w("NH_Feder_Di") / 2.0, w("NH_Feder_L") + 2, V(X0 + x_w0 + dx - 1, Py, Pz), XA))
+    fest_teile.append(rohr.fuse(Part.makeCylinder(d_f / 2.0, L2, P3(Tf, X0 + x_f + dx), V(0, 0, -1))))
+    bew_teile.append(Part.makeCylinder(d_f / 2.0, L1, P3(T0, x_m + dx),
+                                       V(0, math.cos(math.radians(A_bew)), math.sin(math.radians(A_bew)))))
+koerper.Shape = fest_teile[0].fuse(fest_teile[1:]) if n_feder > 1 else fest_teile[0]
+schenkel = H.teil("Part::Feature", "k_nh_feder_schenkel")
+schenkel.Shape = bew_teile[0].fuse(bew_teile[1:]) if n_feder > 1 else bew_teile[0]
+lage_ausdruecke(schenkel)
+feder = H.teil("Part::MultiFuse", "K_NH_Feder")
+feder.Shapes = [koerper, schenkel]
+H.kaufteil("K_NH_Feder", [feder])
+H._verstecken([koerper, schenkel])
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+def pruefe(text, wert, minimum, einheit="mm"):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-50s %6.2f %s (min. %.1f)\n" % (text, wert, einheit, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-50s %6.2f %s\n" % (text, wert, einheit))
+
+
+def form(o):
+    try:
+        return Part.getShape(o)
+    except Exception:
+        return getattr(o, "Shape", None)
+
+
+def buegel_bei(winkel):
+    s = buegel_lokal.copy()
+    s.Placement = App.Placement(V(X0, Py, Pz), App.Rotation(XA, -winkel))
+    return s
+
+
+# Spritze, die zuletzt senkrecht abgesenkt wird (Flansch durch das Fenster in die Gabel)
+hE = w("NH_Einlege_H")
+rz = w("Zylinder_D") / 2.0
+ax, ay, az = LX0 - 5, w("Achse_Y"), w("Achse_Z")
+spritze_plus = Part.makeCylinder(rz, LX1 - LX0 + 10, V(ax, ay, az), XA).fuse([
+    Part.makeCylinder(rz, LX1 - LX0 + 10, V(ax, ay, az + hE), XA),
+    Part.makeBox(LX1 - LX0 + 10, 2 * rz, hE, V(ax, ay - rz, az))])
+luft_e = w("NH_Einlege_Luft")
+lo, hi = 0.0, 60.0
+for _ in range(24):
+    m = (lo + hi) / 2.0
+    if buegel_bei(m).distToShape(spritze_plus)[0] >= luft_e:
+        hi = m
+    else:
+        lo = m
+noetig = hi
+
+App.Console.PrintMessage("\nD10 Niederhalter (Version 4) Prüfung:\n")
+pruefe("Lagerbock bis Mulde (Y)", Y0 - w("Achse_Y") - w("Mulde_R"), 1.0)
+pruefe("Lagerbock bis Spritze beim Einlegen", lagerbock.Shape.distToShape(spritze_plus)[0], luft_e)
+pruefe("Öffnungsanschlag über dem nötigen Winkel (%.1f°)" % noetig, W_offen - noetig, 1.0, "°")
+pruefe("Stift links trägt im Bügel (X)", w("NH_Stift_L1") - w("NH_Lasche_T") - w("NH_Spalt"), 6.0)
+pruefe("Stift rechts trägt im Bügel hinter der Tasche (X)",
+       w("NH_Stift_L2") - w("NH_Lasche_T2") - w("NH_Spalt_Feder") - w("NH_Tasche_T") + w("NH_Stift_Versatz"),
+       6.0 if w("NH_Feder_Anzahl") < 2 else 3.0)   # zwei Federn, Stift 4 x 20 vorgegeben: kürzer, Kräfte klein
+pruefe("Langer Stift in der Wange eingeklebt (X)", w("NH_Lasche_T2") - w("NH_Stift_Versatz"), 3.0)
+pruefe("Stifte bis Magnet (X)", min(w("NH_X_Mitte") - w("Magnet_T") / 2 - LX0 - w("NH_Stift_L1"),
+                                     LX1 - w("NH_Stift_L2") - w("NH_Stift_Versatz") - w("NH_X_Mitte")
+                                     - w("Magnet_T") / 2 - w("Tol_Fest")), 0.4)
+pruefe("Wand um die Federtasche", Rh - w("NH_Tasche_D") / 2.0, 2.0)
+pruefe("Federtasche bis Magnet (X)", B / 2.0 - (w("Magnet_T") / 2 + w("Tol_Fest")) - w("NH_Tasche_T"), 2.0)
+pruefe("Wand über dem Schlitz des beweglichen Schenkels", Rh - math.hypot(r_w, L1 + 0.4) - sl, 0.8)
+_zu = Pz - L2 - w("NH_Schlitz_Unter")
+_ys0 = Py - r_w - sl
+_zc = Pz - math.sqrt((Rh + Luft) ** 2 - (_ys0 - Py) ** 2)
+pruefe("Boden unter dem Schlitz des festen Schenkels (Z)", _zu - w("Gehaeuse_H"), 1.5)
+pruefe("Vorderwand des Schenkelschlitzes, Höhe (hält die Schenkel)", _zc - _zu, 3.0)
+pruefe("Anschlagnut: Wand um die Achsbohrung", w("NH_Nut_R") - (w("NH_Achse_D") + w("Tol_Welle")) / 2.0, 1.5)
+pruefe("Hall-Tasche unter der Wiege (Dach)", w("NH_Hall_Dach"), 0.6)
+ye = (w("NH_Steg_Y0") + w("NH_Steg_Y1")) / 2.0
+pruefe("Einsatz bis Wand hinter der Nabe (Y)", ye - w("Einsatz_D") / 2 - w("NH_Steg_Y0"), 1.5)
+pruefe("Einsatz bis Rückseite Lagerbock (Y)", Y1 - ye - w("Einsatz_D") / 2, 1.5)
+pruefe("Lagerbock bis Deckelrundung hinten (Y)", w("Gehaeuse_T") - w("Ecke_R") - Y1, 2.0)
+if H._zelle("FG_Wand_X0"):
+    pruefe("Lagerbock bis Flanschgabel (X)", w("FG_Wand_X0") - LX1, 3.0)
+
+feder_max = w("NH_Feder_Max")
+weg = W_vor + D_leer + W_offen
+pruefe("Federweg %.0f° + %.0f° + %.0f° bis zum Maximum" % (W_vor, D_leer, W_offen), feder_max - weg, 0.0, "°")
+di_min = w("NH_Feder_Di") * w("NH_Feder_n") / (w("NH_Feder_n") + weg / 360.0)
+pruefe("Feder voll gespannt: Innen-Ø zum Stift", di_min - w("NH_Achse_D"), 0.8)
+
+# Kollisionen über den Schwenkbereich
+zelle_w = sh.getCellFromAlias("Niederhalter_Winkel")
+alt_w = sh.getContents(zelle_w)
+bewegt = [buegel, feder]
+alle = []
+for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group:
+    if o not in alle and o not in bewegt:
+        alle.append(o)
+stellungen = [(-D_leer, "leer"), (-D_leer / 2.0, ""), (0.0, "zu"), (W_offen / 3.0, ""),
+              (2.0 * W_offen / 3.0, ""), (W_offen, "offen")]
+# Die festen Teile nur im Bereich, den der Bügel überstreicht (spart Rechenzeit beim Deckel)
+bereich = App.BoundBox()
+for winkel, _n in stellungen:
+    bereich.add(buegel_bei(winkel).BoundBox)
+bereich.enlarge(1.0)
+kiste = Part.makeBox(bereich.XLength, bereich.YLength, bereich.ZLength, V(bereich.XMin, bereich.YMin, bereich.ZMin))
+fest = []
+for o in alle:
+    s = form(o)
+    try:
+        if s is None or s.isNull() or not bereich.intersect(s.BoundBox):
+            continue
+        s = s.common(kiste) if s.BoundBox.XLength > 60 else s
+        if s.Volume > 0:
+            fest.append((o, s))
+    except Exception:
+        continue
+treffer = 0
+try:
+    for winkel, name in stellungen:
+        sh.set(zelle_w, "%.3f" % winkel)
+        doc.recompute()
+        for m in bewegt:
+            sm = form(m)
+            for o, s in fest:
+                if winkel < -0.01 and o.Label == "K_Spritze":
+                    continue                 # unter der Spritzenlage nur ohne Spritze
+                if m is feder and o.Label.startswith("K_NH_Stift"):
+                    continue
+                try:
+                    if not sm.BoundBox.intersect(s.BoundBox):
+                        continue
+                    v = sm.common(s).Volume
+                except Exception:
+                    continue
+                if v > 0.01:
+                    treffer += 1
+                    App.Console.PrintWarning("  ÜBERSCHNEIDUNG bei %.0f° %s: %s mit %s, %.2f mm³\n"
+                                             % (winkel, name, m.Label, o.Label, v))
+finally:
+    sh.set(zelle_w, alt_w)
+    doc.recompute()
+# Kaufteile im Lagerbock (stehen still)
+for lbl in ("K_NH_Stift_links", "K_NH_Stift_rechts", "K_NH_Hall"):
+    for o in alle:
+        if o.Label == lbl:
+            v = lagerbock.Shape.common(form(o)).Volume
+            if v > 0.01:
+                treffer += 1
+                App.Console.PrintWarning("  ÜBERSCHNEIDUNG: D10_Lagerbock mit %s, %.2f mm³\n" % (lbl, v))
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen zwischen %.0f° (leer) und %.0f° (offen)\n" % (-D_leer, W_offen))
+for o in (buegel, lagerbock):
+    if not o.Shape.isValid():
+        App.Console.PrintWarning("  Form von %s ist ungültig, bitte melden\n" % o.Label)
+
+# Feder und Sensor
+rate = math.radians(195000.0 * 0.94 * d_f ** 4 / (64.0 * 2.0 * r_w * w("NH_Feder_n")))   # Nmm/° je Feder
+rate *= max(1, int(round(w("NH_Feder_Anzahl"))))                                   # alle Federn
+hebel_k = math.hypot(S[0], S[1] + Ri)
+hebel_l = math.hypot(geo["CL"][0] - rL, geo["CL"][1])
+App.Console.PrintMessage(
+    "  Federn zusammen %.2f Nmm/°: leer %.1f Nmm, auf der Spritze %.1f Nmm (ca. %.2f N auf den Zylinder), "
+    "offen %.1f Nmm (ca. %.1f N an der Grifflippe)\n"
+    % (rate, rate * W_vor, rate * delta_zu, rate * delta_zu / hebel_k, rate * weg, rate * weg / hebel_l))
+d_h = w("NH_Hall_A")
+b_mt = 1200.0 * math.pi * (w("Magnet_D") / 2) ** 2 * w("Magnet_T") / (4 * math.pi * d_h ** 3)
+App.Console.PrintMessage(
+    "  Hall-Sensor %.1f mm unter der Achse: ca. ±%.1f mT. Magnetpole senkrecht bei geschlossenem Bügel: "
+    "zu ca. 1,65 V, leer ca. %.2f V, offen ca. %.2f V daneben (DRV5055A1, Seite je nach Polung)\n"
+    % (d_h, b_mt, 0.1 * b_mt * math.sin(math.radians(D_leer)), 0.1 * b_mt * math.sin(math.radians(W_offen))))
+App.Console.PrintMessage(
+    "  Feder kürzen: beweglicher Schenkel %.1f mm, fester Schenkel %.1f mm (ab Windung).\n" % (L1, L2))
+
+bl = lagerbock.Shape.BoundBox
+bb = buegel_lokal.BoundBox
+H.fertig("D10 Version 4 fertig. Lagerbock %.1f x %.1f x %.1f mm, Bügel %.1f x %.1f x %.1f mm. "
+         "Kralle reicht %.1f mm vor den Lagerbock. Danach D12 erneut ausführen."
+         % (bl.XLength, bl.YLength, bl.ZLength, bb.XLength, bb.YLength, bb.ZLength, Y0 - (Py + bb.YMin)))

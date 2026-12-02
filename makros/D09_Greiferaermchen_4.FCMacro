@@ -1,0 +1,286 @@
+# -*- coding: utf-8 -*-
+# D09_Greiferaermchen_4.FCMacro – Teil 9 der Spritzenpumpe, Stand 4 (FreeCAD 1.1)
+#
+# Stand 4 (29.09.2026): Lange, gebogene Greifarme wie beim B. Braun Perfusor Space. Sie fassen den
+# Kolbenflansch am Rand, statt nur mit einem kurzen Finger hinter ihn zu haken. Servos und D08 bleiben.
+#   - Jeder Arm hat ein Band, das sich mit FA_Band_Luft um FA_Umschlingung (120°) des Flanschrands
+#     legt, und eine Lippe hinter dem Flansch (Radius FA_Lippe_Ri bis zum Band). Nach vorn ist die
+#     Druckfläche des Kopfes der Anschlag: Der Flansch sitzt zwischen Kopf und Lippe und wird am Umfang
+#     zentriert. Die Lippe hält ihn beim Aufziehen.
+#   - Diagonal angeordnet, weil die Servos links und rechts der Spritze sitzen: Der vordere Arm läuft
+#     über die Oberseite (Winkel 180 - 120 ... 180°), der hintere unter der Unterseite durch
+#     (360 - 120 ... 360°). Winkel in der Ansicht YZ, 0° = +Y (hinten), 90° = +Z (oben).
+#   - Öffnen: Beide Servos drehen in dieselbe Richtung (Greifer_Winkel positiv, Y -> Z). Der vordere
+#     Arm schwenkt nach oben vorn und gibt den Weg nach oben frei, der hintere nach unten hinten.
+#     FA_Offen ist der Öffnungswinkel für die Firmware; die Prüfung rechnet, ab welchem Winkel die
+#     Spritze nach oben herausgehoben werden kann.
+#   - Kinematik: Greifer_Winkel dreht beide Arme um ihre Servowelle (ersetzt D09_Greifer_Kinematik).
+#   - K_Spritze: Die Kolbenstange ist auf den letzten Kolbenstange_Flansch_L vor dem Kolbenflansch nur
+#     Kolbenstange_D_Flansch breit (gemessen 22 auf 9 mm), davor Kolbenstange_D.
+#
+# Nabe wie bisher: Bohrung etwas unter dem Wellen-Ø (FA_Presszug) auf die Verzahnung pressen, dazu die
+# Hornschraube M2 von außen in die Welle. Die Nabe reicht durch das Loch in der Kopfwand bis 0,3 mm
+# vor den Servodom.
+#
+# Montage: Ärmchen in Stellung „geschlossen“ auf die Wellen pressen (Servo vorher auf den
+# Geschlossen-Wert fahren), Hornschrauben eindrehen. Ein Polster auf der Druckfläche darf nicht
+# größer als der Kolbenflansch sein (das Band liegt außen um den Flansch).
+# Druck: auf der Außenseite (Rückseite der Lippe, Seite der Hornschraube), ohne Stützen, PETG.
+#
+# Reihenfolge: nach D08_Antriebskopf_3 und D08_Korrektur_1. Nach einer Änderung von FA_Umschlingung
+# dieses Makro erneut ausführen (die Lage der Bögen wird beim Lauf berechnet).
+import sys, importlib
+import FreeCAD as App
+import os
+# sp_helfer.py suchen: zuerst neben diesem Makro, dann im FreeCAD-Makroordner
+_ordner = []
+try:
+    _ordner.append(os.path.dirname(os.path.abspath((lambda: 0).__code__.co_filename)))
+except Exception:
+    pass
+_ordner.append(App.getUserMacroDir(True))
+for _o in _ordner:
+    if os.path.isfile(os.path.join(_o, "sp_helfer.py")):
+        if _o not in sys.path:
+            sys.path.insert(0, _o)
+        break
+else:
+    raise RuntimeError("sp_helfer.py nicht gefunden. Datei neben dieses Makro oder in den "
+                       "Makroordner legen: %s" % App.getUserMacroDir(True))
+import sp_helfer as H
+importlib.reload(H)
+import Part
+
+doc, sh = H.start()
+if H._zelle("Servo_Nase_D") is None:
+    raise RuntimeError("Erst D08_Antriebskopf_3 ausführen.")
+
+H.param_ergaenzen("Servo und Kolben (Ergänzung)", [
+    ("Servo_Welle_D", "4.8", "mm", "Servowelle Außen-Ø der Verzahnung", "Platzhalter"),
+    ("Servo_Welle_L", "4.2", "mm", "Servowelle Länge über dem Dom", "Datenblatt"),
+    ("Kolbenstange_D", "20", "mm", "Kolbenstange der Spritze, größte Breite", "Platzhalter"),
+    ("Kolbenstange_D_Flansch", "22", "mm", "Kolbenstange: Breite kurz vor dem Kolbenflansch", "gemessen"),
+    ("Kolbenstange_Flansch_L", "9", "mm", "Kolbenstange: so weit ab Kolbenflansch bleibt sie schmal (höchstens 22,5)",
+     "gemessen"),
+])
+
+H.param_ergaenzen("Greiferärmchen D09", [
+    ("FA_Luft", "0.5", "mm", "Luft zwischen Lippe und Kolbenflansch (X)", "Annahme"),
+    ("FA_T", "3.5", "mm", "Dicke der Lippe hinter dem Flansch (X)", "Annahme"),
+    ("FA_B", "6", "mm", "Breite des Stegs von der Nabe zum Band", "Annahme"),
+    ("FA_Wand", "2", "mm", "Wand der Nabe", "Annahme"),
+    ("FA_Presszug", "0.2", "mm", "Nabenbohrung kleiner als die Welle", "Annahme"),
+    ("FA_X1", "=Kopf_Flaeche_X - Kolbenflansch_T - FA_Luft", "mm", "Innenseite der Lippe (zum Kolbenflansch), leere Spritze", "Formel"),
+    ("FA_X0", "=FA_X1 - FA_T", "mm", "Außenseite Ärmchen, leere Spritze", "Formel"),
+    ("FA_Nabe_R", "=Servo_Welle_D / 2 + FA_Wand", "mm", "Nabenradius", "Formel"),
+    ("FA_Senk_D", "4.5", "mm", "Senkung für den Kopf der Hornschraube (M2)", "Annahme"),
+    ("FA_Steg", "1.2", "mm", "Steg unter dem Kopf der Hornschraube", "Annahme"),
+    ("FA_Nabe_X1", "=FK_Servo_X - Servo_Dom_H - 0.3", "mm", "Nabe endet 0,3 mm vor dem Servodom", "Formel"),
+    ("FA_Bohr_X0", "=FK_Servo_X - Servo_Dom_H - Servo_Welle_L - 0.3", "mm", "Grund der Nabenbohrung", "Formel"),
+    ("FA_Umschlingung", "120", "°", "Band umschließt so viel des Flanschrands je Arm", "Annahme"),
+    ("FA_Band_Luft", "0.3", "mm", "Band: Luft zum Rand des Kolbenflanschs (radial)", "Annahme"),
+    ("FA_Band_T", "2.5", "mm", "Band: Wanddicke (radial)", "Annahme"),
+    ("FA_Kopf_Luft", "0.5", "mm", "Band endet so weit vor der Druckfläche des Kopfes (X)", "Annahme"),
+    ("FA_Band_Ri", "=Kolbenflansch_D / 2 + FA_Band_Luft", "mm", "Band innen (Radius um die Spritzenachse)", "Formel"),
+    ("FA_Band_Ra", "=FA_Band_Ri + FA_Band_T", "mm", "Band außen (Radius um die Spritzenachse)", "Formel"),
+    ("FA_Lippe_Ri", "=Kolbenstange_D_Flansch / 2 + 1.5", "mm", "Lippe hinter dem Flansch: innen (Radius)", "Formel"),
+    ("FA_X2", "=FK_X0 - FA_Kopf_Luft", "mm", "Vorderkante des Bands (zum Kopf), leere Spritze", "Formel"),
+    ("FA_Offen", "70", "°", "Öffnungswinkel beider Arme (Firmware), Greifer_Winkel beim Einlegen", "Annahme"),
+], ueberschreiben={"FA_Nabe_X1": "=FK_Servo_X - Servo_Dom_H - 0.3",
+                  "FA_Bohr_X0": "=FK_Servo_X - Servo_Dom_H - Servo_Welle_L - 0.3"})
+for _a, _t in (("FA_T", "Dicke der Lippe hinter dem Flansch (X)"),
+               ("FA_B", "Breite des Stegs von der Nabe zum Band"),
+               ("FA_X1", "Innenseite der Lippe (zum Kolbenflansch), leere Spritze")):
+    sh.set("A%d" % H._zeile(H._zelle(_a)), "'" + _t)
+doc.recompute()
+
+w = H.wert
+K = " + §Kopf_Pos"
+
+
+def x(ausdr):
+    return "(%s)%s" % (ausdr, K)
+
+
+# --------------------------------------------------------------------------- Servo und Spritze ergänzen
+for name, ys in (("vorn", "§Achse_Y - §FK_Servo_Y"), ("hinten", "§Achse_Y + §FK_Servo_Y")):
+    ks = doc.getObject("K_Servo_%s" % name)
+    welle = H.zyl_x("k_servo_%s_welle" % name, "§Servo_Welle_D / 2", "§Servo_Welle_L",
+                    x("§FK_Servo_X - §Servo_Dom_H - §Servo_Welle_L"), ys, "§Achse_Z")
+    H._verstecken([welle])
+    if ks is None:
+        App.Console.PrintWarning("K_Servo_%s fehlt (D08 ausführen)\n" % name)
+    elif welle not in ks.Shapes:
+        ks.Shapes = list(ks.Shapes) + [welle]
+
+# Kolbenstange: vorn (am Kolbenflansch) schmal, dahinter breit
+spritze = doc.getObject("K_Spritze")
+stange = doc.getObject("k_spr_stange")
+if stange is not None and spritze is not None:
+    H.ausdruck(stange, "Radius", "§Kolbenstange_D / 2")
+    H.ausdruck(stange, "Height", "§Flansch_T + §Kolben_Abstand_leer + §Zylinder_Lang - 10.5 - §Kolbenstange_Flansch_L")
+    schmal = H.zyl_x("k_spr_stange_flansch", "§Kolbenstange_D_Flansch / 2", "§Kolbenstange_Flansch_L",
+                     x("§Kopf_Flaeche_X - §Kolbenflansch_T - §Kolbenstange_Flansch_L"), "§Achse_Y", "§Achse_Z")
+    H._verstecken([schmal])
+    if schmal not in spritze.Shapes:
+        spritze.Shapes = list(spritze.Shapes) + [schmal]
+
+
+# --------------------------------------------------------------------------- Ärmchen
+def sektor_x(name, r, laenge, x0, y, z, theta0):
+    """Zylindersektor entlang +X um (y, z), von Winkel theta0 über FA_Umschlingung (YZ: 0° = +Y, 90° = +Z)."""
+    c = H.teil("Part::Cylinder", name)
+    c.Placement = App.Placement(App.Vector(0, 0, 0),
+                                App.Rotation(App.Vector(1, 0, 0), theta0 - 270).multiply(H.ROT_X))
+    H.ausdruck(c, "Placement.Base.x", x0)
+    H.ausdruck(c, "Placement.Base.y", y)
+    H.ausdruck(c, "Placement.Base.z", z)
+    H.ausdruck(c, "Radius", r)
+    H.ausdruck(c, "Height", laenge)
+    H.ausdruck(c, "Angle", "§FA_Umschlingung")
+    return c
+
+
+U = w("FA_Umschlingung")
+AY, AZ = "§Achse_Y", "§Achse_Z"
+RM = "(§FA_Band_Ri + §FA_Band_Ra) / 2"                       # Steg endet in der Mitte des Bands
+# name, Drehpunkt Y, Steg (Y-Anfang, Y-Länge), Startwinkel des Bogens
+ARME = (
+    ("vorn", "§Achse_Y - §FK_Servo_Y", ("§Achse_Y - §FK_Servo_Y", "§FK_Servo_Y - %s" % RM), 180 - U),
+    ("hinten", "§Achse_Y + §FK_Servo_Y", ("§Achse_Y + %s" % RM, "§FK_Servo_Y - %s" % RM), 360 - U),
+)
+LX = "§FA_X2 - §FA_X0"
+arme = []
+for name, y_welle, (steg_y0, steg_ly), theta0 in ARME:
+    plus = [
+        H.zyl_x("d09_%s_nabe" % name, "§FA_Nabe_R", "§FA_Nabe_X1 - §FA_X0", x("§FA_X0"), y_welle, AZ),
+        H.quader("d09_%s_steg" % name, LX, steg_ly, "§FA_B", x("§FA_X0"), steg_y0, "%s - §FA_B / 2" % AZ),
+        sektor_x("d09_%s_bogen" % name, "§FA_Band_Ra", LX, x("§FA_X0"), AY, AZ, theta0),
+    ]
+    minus = [
+        # Tasche für den Kolbenflansch (vor der Lippe bis zum Kopf) und Durchgang für die Kolbenstange
+        H.zyl_x("d09_%s_tasche" % name, "§FA_Band_Ri", "§FA_X2 - §FA_X1 + 1", x("§FA_X1"), AY, AZ),
+        H.zyl_x("d09_%s_stange" % name, "§FA_Lippe_Ri", LX + " + 2", x("§FA_X0 - 1"), AY, AZ),
+        H.zyl_x("d09_%s_bohrung" % name, "(§Servo_Welle_D - §FA_Presszug) / 2",
+                "§FA_Nabe_X1 - §FA_Bohr_X0 + 1", x("§FA_Bohr_X0"), y_welle, AZ),
+        H.zyl_x("d09_%s_schraube" % name, "1.1", "§FA_Bohr_X0 - §FA_X0 + 2", x("§FA_X0 - 1"), y_welle, AZ),
+        H.zyl_x("d09_%s_senkung" % name, "§FA_Senk_D / 2", "§FA_Bohr_X0 - §FA_Steg - §FA_X0 + 1",
+                x("§FA_X0 - 1"), y_welle, AZ),
+    ]
+    arm = H.bauteil("D09_Arm_%s" % name, plus, minus)
+    # Kinematik: Greifer_Winkel dreht den Arm um seine Servowelle (beide in dieselbe Richtung, Y -> Z)
+    yp = "(Param.Achse_Y %s Param.FK_Servo_Y)" % ("-" if name == "vorn" else "+")
+    arm.Placement = App.Placement(App.Vector(0, 0, 0), App.Rotation(App.Vector(1, 0, 0), 0))
+    arm.setExpression("Placement.Rotation.Angle", "Param.Greifer_Winkel")
+    arm.setExpression("Placement.Base.y", "%s * (1 - cos(Param.Greifer_Winkel)) + Param.Achse_Z * sin(Param.Greifer_Winkel)" % yp)
+    arm.setExpression("Placement.Base.z", "Param.Achse_Z * (1 - cos(Param.Greifer_Winkel)) - %s * sin(Param.Greifer_Winkel)" % yp)
+    arme.append(arm)
+
+# Hilfsobjekte der alten Stände entfernen
+for n in ("d09_vorn_finger", "d09_vorn_spitze", "d09_hinten_finger", "d09_hinten_spitze"):
+    o = doc.getObject(n)
+    if o is not None and not o.InList:
+        doc.removeObject(n)
+doc.recompute()
+
+# --------------------------------------------------------------------------- Prüfung
+
+
+def pruefe(text, wert, minimum, einheit="mm"):
+    if wert < minimum - 1e-6:
+        App.Console.PrintWarning("  ZU KNAPP  %-52s %6.2f %s (min. %.1f)\n" % (text, wert, einheit, minimum))
+    else:
+        App.Console.PrintMessage("  ok        %-52s %6.2f %s\n" % (text, wert, einheit))
+
+
+App.Console.PrintMessage("D09 Abstände:\n")
+pruefe("Lippe überdeckt den Kolbenflansch (radial)", w("Kolbenflansch_D") / 2 - w("FA_Lippe_Ri"), 1.5)
+pruefe("Lippe bis Kolbenstange am Flansch (radial)", w("FA_Lippe_Ri") - w("Kolbenstange_D_Flansch") / 2, 1)
+pruefe("Lippe endet vor der breiten Stelle der Kolbenstange (X)",
+       w("Kolbenstange_Flansch_L") - w("FA_Luft") - w("FA_T"), 1)
+pruefe("Band: Luft zum Flanschrand (radial)", w("FA_Band_Luft"), 0.2)
+pruefe("Band reicht über die Vorderseite des Flanschs (X)", w("FA_X2") - w("Kopf_Flaeche_X"), 0.3)
+pruefe("Band bis Kopf-Vorderseite (X)", w("FK_X0") - w("FA_X2"), 0.3)
+pruefe("Nabe bis Band: Steglänge (radial)", w("FK_Servo_Y") - w("FA_Nabe_R") - w("FA_Band_Ra"), 0)
+pruefe("Nabenwand um die Welle", w("FA_Nabe_R") - (w("Servo_Welle_D") - w("FA_Presszug")) / 2, 1.5)
+pruefe("Steg unter der Hornschraube", w("FA_Steg"), 1.0)
+pruefe("Nabenwand um die Senkung", w("FA_Nabe_R") - w("FA_Senk_D") / 2, 1.5)
+pruefe("Welle steckt in der Nabe", w("FA_Nabe_X1") - (w("FA_Bohr_X0") + 0.3), 2)
+pruefe("Ärmchen bis Gehäuse (X, leere Spritze)", w("FA_X0") - w("Gehaeuse_L"), 0.5)
+pruefe("Nabe im Loch der Kopfwand, radial", w("FK_Loch_D") / 2 - w("FA_Nabe_R"), 0.3)
+pruefe("Nabe bis Servodom (X)", w("FK_Servo_X") - w("Servo_Dom_H") - w("FA_Nabe_X1"), 0.3)
+
+zelle_pos = sh.getCellFromAlias("Kopf_Pos")
+zelle_gw = sh.getCellFromAlias("Greifer_Winkel")
+alt_pos, alt_gw = sh.getContents(zelle_pos), sh.getContents(zelle_gw)
+
+
+def hubweg():
+    """Raum, den Kolbenflansch und Stange beim Herausheben nach oben überstreichen (leere Spritze)."""
+    r = w("Kolbenflansch_D") / 2 + 0.3
+    x0, x1 = w("FA_X0") - 1, w("FA_X2")
+    ay, az = w("Achse_Y"), w("Achse_Z")
+    zyl = Part.makeCylinder(r, x1 - x0, App.Vector(x0, ay, az), App.Vector(1, 0, 0))
+    box = Part.makeBox(x1 - x0, 2 * r, 80, App.Vector(x0, ay - r, az))
+    return zyl.fuse(box)
+
+
+# Ab welchem Winkel ist der Weg nach oben frei?
+frei_ab = None
+try:
+    sh.set(zelle_pos, "0")
+    weg = None
+    for gw in range(0, 91, 5):
+        sh.set(zelle_gw, str(gw))
+        doc.recompute()
+        if weg is None:
+            weg = hubweg()
+        if all(a.Shape.common(weg).Volume < 0.5 for a in arme):
+            frei_ab = gw
+            break
+finally:
+    sh.set(zelle_gw, alt_gw)
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if frei_ab is None:
+    App.Console.PrintWarning("  ZU KNAPP  Spritze lässt sich bis 90° Öffnung nicht nach oben herausheben\n")
+else:
+    pruefe("Öffnungswinkel FA_Offen über dem nötigen Winkel (%d°)" % frei_ab, w("FA_Offen") - frei_ab, 5, "°")
+
+# Überschneidungen geschlossen und offen, bei leerer und voller Spritze
+# (Ärmchen sitzen mit Presssitz auf der Welle, daher ohne K_Servo)
+alle = [o for o in H.gruppe("01_Kaufteile").Group + H.gruppe("02_Druckteile").Group
+        if hasattr(o, "Shape") and not o.Label.startswith("K_Servo") and o not in arme]
+treffer = 0
+try:
+    for gw_text, gw in (("geschlossen", "0"), ("offen", "=FA_Offen")):
+        sh.set(zelle_gw, gw)
+        for stellung, pos in (("leer", "0"), ("voll", "=Hub")):
+            sh.set(zelle_pos, pos)
+            doc.recompute()
+            for a in arme:
+                for b in alle:
+                    try:
+                        if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                            continue
+                        v = a.Shape.common(b.Shape).Volume
+                    except Exception:
+                        continue
+                    if v > 1.0:
+                        treffer += 1
+                        App.Console.PrintWarning("  ÜBERSCHNEIDUNG %s, %s Spritze: %s mit %s, %.1f mm³\n"
+                                                 % (gw_text, stellung, a.Label, b.Label, v))
+finally:
+    sh.set(zelle_gw, alt_gw)
+    sh.set(zelle_pos, alt_pos)
+    doc.recompute()
+if not treffer:
+    App.Console.PrintMessage("  keine Überschneidungen (geschlossen und %g° offen)\n" % w("FA_Offen"))
+for a in arme:
+    if not a.Shape.isValid() or len(a.Shape.Solids) != 1:
+        App.Console.PrintWarning("  Form von %s ist ungültig oder mehrteilig, bitte melden\n" % a.Label)
+
+bb = arme[0].Shape.BoundBox
+H.fertig("D09 Stand 4 fertig. Ärmchen je %.1f x %.1f mm, Höhe %.1f mm (auf der Außenseite drucken), "
+         "Umschlingung %g°, öffnen %g° (beide Servos gleiche Drehrichtung)."
+         % (bb.YLength, bb.ZLength, bb.XLength, w("FA_Umschlingung"), w("FA_Offen")))
