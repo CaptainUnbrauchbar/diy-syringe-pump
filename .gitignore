@@ -48,3 +48,6 @@ docs/entwuerfe/
 docs/archiv/
 docs/bilder/
 docs/portfolio.zip
+
+# Claude skills: private, kept locally (backup in the private agent-kit repo)
+.claude/skills/
